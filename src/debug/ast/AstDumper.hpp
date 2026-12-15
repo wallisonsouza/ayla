@@ -111,6 +111,8 @@ private:
     // Other nodes
     dispatcher.bind<ast::NamedPattern, &AstDumper::dump_named_pattern>();
     dispatcher.bind<ast::EnumVariantPattern, &AstDumper::dump_enum_variant_pattern>();
+    dispatcher.bind<ast::LiteralPattern, &AstDumper::dump_literal_pattern>();
+    dispatcher.bind<ast::WildcardPattern, &AstDumper::dump_wildcard_pattern>();
 
     dispatcher.bind<ast::Type, &AstDumper::dump_type>();
 
@@ -181,6 +183,8 @@ private:
 
   // Other nodes
   void dump_named_pattern(const ast::NamedPattern *node);
+  void dump_literal_pattern(const ast::LiteralPattern *node);
+  void dump_wildcard_pattern(const ast::WildcardPattern *node);
   void dump_type(const ast::Type *node);
   void dump_object_literal(const ast::ObjectLiteral *node);
   void dump_object_field(const ast::ObjectField *node);
