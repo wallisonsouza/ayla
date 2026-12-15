@@ -36,6 +36,12 @@ Match<ast::PatternNode *> Parser::parse_pattern() {
     literal = parse_literal_expression();
     break;
 
+  case TokenKind::MINUS:
+    // Negative numeric patterns, for example -1.
+    if (tokens.check(TokenKind::NUMBER_LITERAL, 1))
+      literal = parse_unary_expression();
+    break;
+
   case TokenKind::NULL_LITERAL: {
     auto *token = tokens.consume();
     auto *node = context.get_ast().alloc<ast::NullLiteral>();
