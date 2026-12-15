@@ -12,9 +12,6 @@
 #include "celestia/syntax/parser/Parser.hpp"
 #include "celestia/syntax/parser/ParserContext.hpp"
 
-
-
-
 namespace celestia::syntax {
 
 Match<std::vector<ast::GenericParameter *>> Parser::parse_generic_parameters() {
@@ -70,7 +67,7 @@ Match<std::vector<ast::GenericParameter *>> Parser::parse_generic_parameters() {
 
 Match<ast::Declaration *> Parser::parse_declaration() {
 
-  auto specifiers = parse_specifiers();
+  auto prefixies = parse_prefixes();
 
   auto &tokens = context.tokens();
 
@@ -81,10 +78,6 @@ Match<ast::Declaration *> Parser::parse_declaration() {
   case TokenKind::IMPORT_KEYWORD: return upcast<ast::Declaration>(parse_import_declaration());
 
   case TokenKind::IMPL_KEYWORD: return upcast<ast::Declaration>(parse_impl_declaration());
-
-  case TokenKind::LET_KEYWORD:
-  case TokenKind::MUT_KEYWORD:
-  case TokenKind::CONST_KEYWORD: return upcast<ast::Declaration>(parse_variable_declaration(specifiers));
 
   default: break;
   }
@@ -114,59 +107,52 @@ Match<ast::Declaration *> Parser::parse_declaration() {
 
   switch (tokens.kind()) {
 
-  case TokenKind::FUN_KEYWORD: return upcast<ast::Declaration>(parse_function_declaration(name, specifiers));
+  case TokenKind::LET_KEYWORD: return upcast<ast::Declaration>(parse_variable_declaration(prefixies));
 
-  case TokenKind::CAP_KEYWORD: return upcast<ast::Declaration>(parse_capability_declaration(name, specifiers));
+  case TokenKind::FUN_KEYWORD: return upcast<ast::Declaration>(parse_function_declaration(name, prefixies));
 
-  case TokenKind::STRUCT_KEYWORD: return upcast<ast::Declaration>(parse_struct_declaration(name, specifiers));
+  case TokenKind::CAP_KEYWORD: return upcast<ast::Declaration>(parse_capability_declaration(name, prefixies));
 
-  case TokenKind::TYPE_KEYWORD: return upcast<ast::Declaration>(parse_type_declaration(name, specifiers));
+  case TokenKind::STRUCT_KEYWORD: return upcast<ast::Declaration>(parse_struct_declaration(name, prefixies));
 
-  case TokenKind::ENUM_KEYWORD: return upcast<ast::Declaration>(parse_enum_declaration(name, specifiers));
+  case TokenKind::TYPE_KEYWORD: return upcast<ast::Declaration>(parse_type_declaration(name, prefixies));
+
+  case TokenKind::ENUM_KEYWORD: return upcast<ast::Declaration>(parse_enum_declaration(name, prefixies));
 
   default: synchronize_declaration(); return Match<ast::Declaration *>::fail();
   }
 }
 
-DeclarationSpecifiers Parser::parse_specifiers() {
+std::vector<ast::DeclarationPrefix *> Parser::parse_prefixes() {
 
-  DeclarationSpecifiers specifiers;
+  std::vector<ast::DeclarationPrefix *> prefixes;
 
   auto &tokens = context.tokens();
 
   while (Token *tok = tokens.current()) {
+    ast::PrefixKind kind;
 
     switch (tok->kind()) {
+    case TokenKind::PUBLIC: kind = ast::PrefixKind::Public; break;
 
-    case TokenKind::PUBLIC:
-      specifiers.visibility = Visibility::Public;
-      tokens.consume();
-      break;
+    case TokenKind::PRIVATE: kind = ast::PrefixKind::Private; break;
 
-    case TokenKind::PRIVATE:
-      specifiers.visibility = Visibility::Private;
-      tokens.consume();
-      break;
+    case TokenKind::STATIC: kind = ast::PrefixKind::Static; break;
 
-    case TokenKind::STATIC:
-      specifiers.modifiers.add(Modifier::Static);
-      tokens.consume();
-      break;
+    case TokenKind::EXTERN: kind = ast::PrefixKind::Extern; break;
 
-    case TokenKind::EXPORT_KEYWORD: tokens.consume(); break;
+    case TokenKind::EXPORT_KEYWORD: kind = ast::PrefixKind::Export; break;
 
-    case TokenKind::EXTERN:
-      specifiers.modifiers.add(Modifier::Extern);
-      tokens.consume();
-      break;
-
-    default: return specifiers;
+    default: return prefixes;
     }
+
+    tokens.consume();
+
+    prefixes.push_back(context.arena().alloc<ast::DeclarationPrefix>(kind));
   }
 
-  return specifiers;
+  return prefixes;
 }
-
 // Enum variant
 Match<ast::EnumVariant *> Parser::parse_enum_variant() {
 
@@ -200,7 +186,7 @@ Match<ast::EnumVariant *> Parser::parse_enum_variant() {
   return Match<ast::EnumVariant *>::ok(context.get_ast().alloc<ast::EnumVariant>(name, std::move(arguments)));
 }
 // Enum declaration
-Match<ast::EnumDeclaration *> Parser::parse_enum_declaration(ast::Identifier *name, DeclarationSpecifiers specifiers) {
+Match<ast::EnumDeclaration *> Parser::parse_enum_declaration(ast::Identifier *name, std::vector<ast::DeclarationPrefix *> prefixes) {
 
   auto &tokens = context.tokens();
 
@@ -231,7 +217,7 @@ Match<ast::EnumDeclaration *> Parser::parse_enum_declaration(ast::Identifier *na
     return Match<ast::EnumDeclaration *>::fail();
   }
 
-  return Match<ast::EnumDeclaration *>::ok(context.get_ast().alloc<ast::EnumDeclaration>(name, std::move(generic_parameters), std::move(variants_result.value()), specifiers));
+  return Match<ast::EnumDeclaration *>::ok(context.get_ast().alloc<ast::EnumDeclaration>(name, std::move(generic_parameters), std::move(variants_result.value())));
 }
 
 // Module declaration
@@ -331,7 +317,7 @@ Match<ast::FieldDeclaration *> Parser::parse_field_declaration() {
 }
 
 // Variable declaration
-Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(DeclarationSpecifiers specifiers) {
+Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(std::vector<ast::DeclarationPrefix *> prefixes) {
 
   auto &tokens = context.tokens();
 
@@ -364,7 +350,7 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(Declaration
     initializer = initializer_result;
   }
 
-  auto *node = context.get_ast().alloc<ast::VariableDeclaration>(pattern_result.value(), initializer, specifiers);
+  auto *node = context.get_ast().alloc<ast::VariableDeclaration>(pattern_result.value(), initializer);
 
   node->slice = pattern_result.value()->slice;
 
@@ -374,7 +360,7 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(Declaration
 }
 
 // Capability member
-Match<ast::Declaration *> Parser::parse_capability_member(DeclarationSpecifiers specifiers) {
+Match<ast::Declaration *> Parser::parse_capability_member(std::vector<ast::DeclarationPrefix *> prefixes) {
 
   auto &tokens = context.tokens();
 
@@ -408,7 +394,7 @@ Match<ast::Declaration *> Parser::parse_capability_member(DeclarationSpecifiers 
 
   case TokenKind::TYPE_KEYWORD: {
 
-    auto result = parse_type_declaration(name, specifiers);
+    auto result = parse_type_declaration(name, prefixes);
 
     if (result.is_error()) { return Match<ast::Declaration *>::fail(); }
 
@@ -417,7 +403,7 @@ Match<ast::Declaration *> Parser::parse_capability_member(DeclarationSpecifiers 
 
   case TokenKind::FUN_KEYWORD: {
 
-    auto result = parse_function_declaration(name, specifiers, false);
+    auto result = parse_function_declaration(name, prefixes, false);
 
     if (result.is_error()) { return Match<ast::Declaration *>::fail(); }
 
@@ -556,7 +542,7 @@ Match<ast::ImplDeclaration *> Parser::parse_impl_declaration() {
 }
 
 // Capability declaration
-Match<ast::CapabilityDeclaration *> Parser::parse_capability_declaration(ast::Identifier *name, DeclarationSpecifiers specifiers) {
+Match<ast::CapabilityDeclaration *> Parser::parse_capability_declaration(ast::Identifier *name, std::vector<ast::DeclarationPrefix *> prefixes) {
 
   auto &tokens = context.tokens();
 
@@ -597,7 +583,7 @@ Match<ast::CapabilityDeclaration *> Parser::parse_capability_declaration(ast::Id
       break;
     }
 
-    auto member_result = parse_capability_member(specifiers);
+    auto member_result = parse_capability_member(prefixes);
 
     if (member_result.is_error()) { return Match<ast::CapabilityDeclaration *>::fail(); }
 
@@ -620,11 +606,11 @@ Match<ast::CapabilityDeclaration *> Parser::parse_capability_declaration(ast::Id
 
   debug::Trace::log(debug::Category::Parser, "creating CapabilityDeclaration with {} members", members.size());
 
-  return Match<ast::CapabilityDeclaration *>::ok(context.get_ast().alloc<ast::CapabilityDeclaration>(name, std::move(generic_parameters_result.value()), std::move(members), specifiers));
+  return Match<ast::CapabilityDeclaration *>::ok(context.get_ast().alloc<ast::CapabilityDeclaration>(name, std::move(generic_parameters_result.value()), std::move(members)));
 }
 
 // Type declaration
-Match<ast::TypeDeclaration *> Parser::parse_type_declaration(ast::Identifier *name, DeclarationSpecifiers specifiers) {
+Match<ast::TypeDeclaration *> Parser::parse_type_declaration(ast::Identifier *name, std::vector<ast::DeclarationPrefix *> prefixes) {
 
   auto &tokens = context.tokens();
 
@@ -635,11 +621,11 @@ Match<ast::TypeDeclaration *> Parser::parse_type_declaration(ast::Identifier *na
   // type<T, U>
   auto generic_parameters_result = parse_generic_parameters();
 
-  return Match<ast::TypeDeclaration *>::ok(context.get_ast().alloc<ast::TypeDeclaration>(name, std::move(generic_parameters_result.value()), specifiers));
+  return Match<ast::TypeDeclaration *>::ok(context.get_ast().alloc<ast::TypeDeclaration>(name, std::move(generic_parameters_result.value())));
 }
 
 // Struct declaration
-Match<ast::StructDeclaration *> Parser::parse_struct_declaration(ast::Identifier *name, DeclarationSpecifiers specifiers) {
+Match<ast::StructDeclaration *> Parser::parse_struct_declaration(ast::Identifier *name, std::vector<ast::DeclarationPrefix *> prefixes) {
 
   auto &tokens = context.tokens();
 
@@ -748,11 +734,11 @@ Match<ast::StructDeclaration *> Parser::parse_struct_declaration(ast::Identifier
     return Match<ast::StructDeclaration *>::fail();
   }
 
-  return Match<ast::StructDeclaration *>::ok(context.get_ast().alloc<ast::StructDeclaration>(name, std::move(generic_parameters), std::move(compositions), std::move(fields), specifiers));
+  return Match<ast::StructDeclaration *>::ok(context.get_ast().alloc<ast::StructDeclaration>(name, std::move(generic_parameters), std::move(compositions), std::move(fields)));
 }
 
 // Function declaration
-Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::Identifier *name, DeclarationSpecifiers specifiers, bool require_body) {
+Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::Identifier *name, std::vector<ast::DeclarationPrefix *> prefixes, bool require_body) {
 
   auto &tokens = context.tokens();
 
@@ -865,7 +851,7 @@ Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::Identi
   debug::Trace::log(debug::Category::Parser, "creating FunctionDeclaration");
 
   return Match<ast::FunctionDeclaration *>::ok(
-      context.get_ast().alloc<ast::FunctionDeclaration>(name, std::move(generic_parameters_result.value()), std::move(parameters.value()), return_type, body, specifiers));
+      context.get_ast().alloc<ast::FunctionDeclaration>(name, std::move(generic_parameters_result.value()), std::move(parameters.value()), return_type, body));
 }
 
 } // namespace celestia::syntax

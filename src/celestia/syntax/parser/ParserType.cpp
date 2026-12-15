@@ -5,7 +5,6 @@
 #include "celestia/ast/types/FunctionType.hpp"
 #include "celestia/ast/types/GenericType.hpp"
 #include "celestia/ast/types/NamedType.hpp"
-#include "celestia/syntax/parser/ParseStatus.hpp"
 
 namespace celestia::syntax {
 

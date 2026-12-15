@@ -5,6 +5,7 @@
 #include "celestia/ast/declaration/StructDeclaration.hpp"
 #include "celestia/ast/declaration/TypeDeclaration.hpp"
 #include "celestia/ast/declaration/VariableDeclaration.hpp"
+#include "celestia/core/modifiers/Visibility.hpp"
 #include "celestia/semantic/collector/SymbolCollector.hpp"
 #include "celestia/semantic/collector/SymbolCollectorDiagnostics.hpp"
 
@@ -14,7 +15,7 @@ void SymbolCollector::collect_function_declaration(ast::FunctionDeclaration *nod
 
   assert(node && node->name);
 
-  auto symbol = declare_symbol(node->name, SymbolKind::Function, node->specifiers.visibility, node);
+  auto symbol = declare_symbol(node->name, SymbolKind::Function, Visibility::Private, node);
 
   if (!symbol.is_valid()) return;
 
@@ -66,7 +67,7 @@ void SymbolCollector::collect_struct_declaration(ast::StructDeclaration *node) {
 
   assert(node && node->name);
 
-  auto symbol = declare_symbol(node->name, SymbolKind::Struct, node->specifiers.visibility, node);
+  auto symbol = declare_symbol(node->name, SymbolKind::Struct, Visibility::Private, node);
 
   if (!symbol.is_valid()) return;
 
@@ -91,7 +92,7 @@ void SymbolCollector::collect_type_declaration(ast::TypeDeclaration *node) {
 
   assert(node && node->name);
 
-  auto symbol = declare_symbol(node->name, SymbolKind::Type, node->specifiers.visibility, node);
+  auto symbol = declare_symbol(node->name, SymbolKind::Type, Visibility::Private, node);
 
   if (!symbol.is_valid()) return;
 
@@ -120,7 +121,7 @@ void SymbolCollector::collect_enum_declaration(ast::EnumDeclaration *node) {
   assert(node && node->name);
 
   // The enum symbol belongs to the enclosing scope.
-  auto symbol = declare_symbol(node->name, SymbolKind::Enum, node->specifiers.visibility, node);
+  auto symbol = declare_symbol(node->name, SymbolKind::Enum, Visibility::Private, node);
 
   if (!symbol.is_valid()) return;
 
@@ -161,7 +162,7 @@ void SymbolCollector::collect_capability_declaration(ast::CapabilityDeclaration 
 
   assert(node && node->name);
 
-  auto symbol = declare_symbol(node->name, SymbolKind::Capability, node->specifiers.visibility, node);
+  auto symbol = declare_symbol(node->name, SymbolKind::Capability, Visibility::Private, node);
 
   if (!symbol.is_valid()) return;
 

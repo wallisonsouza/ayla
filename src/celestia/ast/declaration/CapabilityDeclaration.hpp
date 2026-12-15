@@ -16,21 +16,11 @@ struct CapabilityDeclaration : Declaration {
 
   std::vector<GenericParameter *> generic_parameters;
 
-  DeclarationSpecifiers specifiers;
-
   std::vector<Declaration *> members;
 
-  CapabilityDeclaration(
-      Identifier *name,
-      std::vector<GenericParameter *> generic_parameters,
-      std::vector<Declaration *> members,
-      DeclarationSpecifiers specifiers)
+  CapabilityDeclaration(Identifier *name, std::vector<GenericParameter *> generic_parameters, std::vector<Declaration *> members)
 
-      : Declaration(NodeKind::CapabilityDeclaration),
-        name(name),
-        generic_parameters(std::move(generic_parameters)),
-        specifiers(specifiers),
-        members(std::move(members)) {}
+      : Declaration(NodeKind::CapabilityDeclaration), name(name), generic_parameters(std::move(generic_parameters)), members(std::move(members)) {}
 };
 
 } // namespace celestia::ast

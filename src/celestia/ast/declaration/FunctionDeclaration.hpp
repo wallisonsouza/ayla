@@ -20,8 +20,6 @@ struct FunctionDeclaration : Declaration {
 
   std::vector<GenericParameter *> generic_parameters;
 
-  DeclarationSpecifiers specifiers;
-
   std::vector<PatternNode *> parameters;
 
   Type *return_type;
@@ -32,10 +30,8 @@ struct FunctionDeclaration : Declaration {
                       std::vector<GenericParameter *> generic_parameters = {},
                       std::vector<PatternNode *> parameters = {},
                       Type *return_type = nullptr,
-                      BlockExpression *body = nullptr,
-                      DeclarationSpecifiers specifiers = {})
+                      BlockExpression *body = nullptr)
 
-      : Declaration(NodeKind::FunctionDeclaration), name(name), generic_parameters(std::move(generic_parameters)), specifiers(specifiers), parameters(std::move(parameters)), return_type(return_type),
-        body(body) {}
+      : Declaration(NodeKind::FunctionDeclaration), name(name), generic_parameters(std::move(generic_parameters)), parameters(std::move(parameters)), return_type(return_type), body(body) {}
 };
 } // namespace celestia::ast

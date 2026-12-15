@@ -1,8 +1,6 @@
 #pragma once
 
 #include "celestia/ast/ASTFwd.hpp"
-
-#include "celestia/syntax/parser/DeclarationSpecifiers.hpp"
 #include "celestia/syntax/parser/Match.hpp"
 #include "celestia/syntax/parser/ParserContext.hpp"
 #include "celestia/syntax/parser/ParserDiagnostics.hpp"
@@ -25,7 +23,7 @@ public:
   ast::ModuleDeclaration *parse_explicit_module();
   void parse_module_body(ast::ModuleDeclaration *module);
   ast::ModuleDeclaration *create_implicit_module();
-  DeclarationSpecifiers parse_specifiers();
+  std::vector<ast::DeclarationPrefix *> parse_prefixes();
 
   // names
   Match<celestia::ast::Identifier *> parse_identifier();
@@ -54,23 +52,23 @@ public:
 
   Match<ast::ImplDeclaration *> parse_impl_declaration();
 
-  Match<ast::VariableDeclaration *> parse_variable_declaration(DeclarationSpecifiers specifiers);
+  Match<ast::VariableDeclaration *> parse_variable_declaration(std::vector<ast::DeclarationPrefix *> prefixes);
 
   Match<ast::EnumVariant *> parse_enum_variant();
 
-  Match<ast::EnumDeclaration *> parse_enum_declaration(ast::Identifier *name, DeclarationSpecifiers specifiers);
+  Match<ast::EnumDeclaration *> parse_enum_declaration(ast::Identifier *name, std::vector<ast::DeclarationPrefix *> prefixes);
 
-  Match<ast::FunctionDeclaration *> parse_function_declaration(ast::Identifier *name, DeclarationSpecifiers specifiers, bool require_body = true);
+  Match<ast::FunctionDeclaration *> parse_function_declaration(ast::Identifier *name, std::vector<ast::DeclarationPrefix *> prefixes, bool require_body = true);
 
-  Match<ast::Declaration *> parse_capability_member(DeclarationSpecifiers specifiers);
+  Match<ast::Declaration *> parse_capability_member(std::vector<ast::DeclarationPrefix *> prefixes);
 
-  Match<ast::CapabilityDeclaration *> parse_capability_declaration(ast::Identifier *name, DeclarationSpecifiers specifiers);
+  Match<ast::CapabilityDeclaration *> parse_capability_declaration(ast::Identifier *name, std::vector<ast::DeclarationPrefix *> prefixes);
 
-  Match<ast::StructDeclaration *> parse_struct_declaration(ast::Identifier *name, DeclarationSpecifiers specifiers);
+  Match<ast::StructDeclaration *> parse_struct_declaration(ast::Identifier *name, std::vector<ast::DeclarationPrefix *> prefixes);
 
-  Match<ast::TypeDeclaration *> parse_type_declaration(ast::Identifier *name, DeclarationSpecifiers specifiers);
+  Match<ast::TypeDeclaration *> parse_type_declaration(ast::Identifier *name, std::vector<ast::DeclarationPrefix *> prefixes);
 
-  Match<ast::Declaration *> named(DeclarationSpecifiers specifiers);
+  Match<ast::Declaration *> named(std::vector<ast::DeclarationPrefix *> prefixes);
 
   Match<ast::FieldDeclaration *> parse_field_declaration();
 

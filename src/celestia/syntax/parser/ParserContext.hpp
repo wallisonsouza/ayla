@@ -26,6 +26,8 @@ public:
 
   auto &descriptors() { return env.language.tokens; }
 
+  auto &arena() { return unit.arena; }
+
   const SourceSlice &diagnostic_slice() {
 
     if (auto *token = unit.tokens.current()) return token->slice;

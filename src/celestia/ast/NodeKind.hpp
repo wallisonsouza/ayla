@@ -5,6 +5,8 @@ namespace celestia::ast {
 
 enum class NodeKind {
 
+  Prefix,
+
   EnumVariant,
 
   EnumDeclaration,

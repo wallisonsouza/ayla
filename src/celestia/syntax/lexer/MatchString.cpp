@@ -37,7 +37,7 @@ Token *Lexer::match_string() {
   }
 
   if (!closed) {
-    auto slice = stream.slice_from(start);
+    // auto slice = stream.slice_from(start);
 
     // unit.diagnostics.emit({
     //     DiagnosticCode::UnterminatedString,

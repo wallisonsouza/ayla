@@ -1,1 +1,361 @@
-let x: Int = []
+
+# ==========================================
+# TYPES
+# ==========================================
+
+Vector2: struct
+    x: Float
+    y: Float
+
+Color: struct
+    r: Float
+    g: Float
+    b: Float
+    a: Float
+
+Stats: struct
+    health: Float
+    max_health: Float
+    attack: Float
+    defense: Float
+    speed: Float
+
+
+# ==========================================
+# CAPABILITIES
+# ==========================================
+
+Damageable: cap
+    take_damage: fun -> Float
+        amount: Float
+
+    is_alive: fun -> Bool
+
+Healable: cap
+    heal: fun -> Float
+        amount: Float
+
+Positionable: cap
+    get_position: fun -> Vector2
+
+    set_position: fun
+        position: Vector2
+
+Identifiable: cap
+    get_id: fun -> Int
+
+Named: cap
+    get_name: fun -> String
+
+
+# ==========================================
+# ITEMS
+# ==========================================
+
+Item: struct
+    id: Int
+    name: String
+    description: String
+    weight: Float
+    value: Int
+
+Weapon: struct
+    item: Item
+    damage: Float
+    attack_speed: Float
+
+Potion: struct
+    item: Item
+    healing: Float
+
+Inventory: struct
+    items: List<Item>
+    max_weight: Float
+    current_weight: Float
+
+
+Storable<T>: cap
+    add: fun -> Bool
+        item: T
+
+    remove: fun -> Bool
+        id: Int
+
+    contains: fun -> Bool
+        id: Int
+
+
+Inventory: impl Storable<Item>
+    add: fun -> Bool
+        item: Item
+
+        if self.current_weight + item.weight > self.max_weight
+            return false
+
+        self.items.push(item)
+        self.current_weight += item.weight
+
+        true
+
+    remove: fun -> Bool
+        id: Int
+
+        index: Int = self.items.find_index(id)
+
+        if index == -1
+            return false
+
+        item: Item = self.items.remove_at(index)
+        self.current_weight -= item.weight
+
+        true
+
+    contains: fun -> Bool
+        id: Int
+
+        self.items.any(item => item.id == id)
+
+
+# ==========================================
+# CHARACTERS
+# ==========================================
+
+Character: struct
+    id: Int
+    name: String
+    stats: Stats
+    position: Vector2
+    inventory: Inventory
+    weapon: Option<Weapon>
+
+
+Character: impl Identifiable
+    get_id: fun -> Int
+        self.id
+
+
+Character: impl Named
+    get_name: fun -> String
+        self.name
+
+
+Character: impl Positionable
+    get_position: fun -> Vector2
+        self.position
+
+    set_position: fun
+        position: Vector2
+
+        self.position = position
+
+
+Character: impl Damageable
+    take_damage: fun -> Float
+        amount: Float
+
+        actual_damage: Float = max(
+            amount - self.stats.defense,
+            0.0
+        )
+
+        self.stats.health = max(
+            self.stats.health - actual_damage,
+            0.0
+        )
+
+        actual_damage
+
+    is_alive: fun -> Bool
+        self.stats.health > 0.0
+
+
+Character: impl Healable
+    heal: fun -> Float
+        amount: Float
+
+        previous: Float = self.stats.health
+
+        self.stats.health = min(
+            self.stats.health + amount,
+            self.stats.max_health
+        )
+
+        self.stats.health - previous
+
+
+# ==========================================
+# COMBAT
+# ==========================================
+
+AttackResult: struct
+    attacker_id: Int
+    target_id: Int
+    damage: Float
+    target_alive: Bool
+
+
+Combat: struct
+
+
+Combat: impl
+    calculate_damage: fun -> Float
+        _attacker: Character
+        _target: Character
+
+        base_damage: Float = attacker.stats.attack
+
+        weapon_bonus: Float = match attacker.weapon
+            Some(weapon) => weapon.damage
+            None => 0.0
+
+        total_damage: Float = base_damage + weapon_bonus
+
+        max(total_damage - target.stats.defense, 0.0)
+
+    attack: fun -> AttackResult
+        attacker: Character
+        target: Character
+
+        if !attacker.is_alive()
+            return AttackResult {
+                attacker_id: attacker.id
+                target_id: target.id
+                damage: 0.0
+                target_alive: target.is_alive()
+            }
+
+        damage: Float = self.calculate_damage(
+            attacker,
+            target
+        )
+
+        target.take_damage(damage)
+
+        AttackResult {
+            attacker_id: attacker.id
+            target_id: target.id
+            damage: damage
+            target_alive: target.is_alive()
+        }
+
+
+# ==========================================
+# GAME WORLD
+# ==========================================
+
+Entity<T>: struct
+    id: Int
+    data: T
+
+World: struct
+    characters: List<Entity<Character>>
+    next_id: Int
+
+
+World: impl
+    spawn: fun -> Int
+        character: Character
+
+        id: Int = self.next_id
+        self.next_id += 1
+
+        self.characters.push(Entity {
+            id: id
+            data: character
+        })
+
+        id
+
+    find_character: fun -> Option<Character>
+        id: Int
+
+        self.characters
+            .find(entity => entity.id == id)
+            .map(entity => entity.data)
+
+
+# ==========================================
+# GAME
+# ==========================================
+
+Game: struct
+    world: World
+    combat: Combat
+    running: Bool
+
+
+Game: impl
+    start: fun
+        self.running = true
+
+    update: fun
+        delta_time: Float
+
+        if !self.running
+            return
+
+        self.update_characters(delta_time)
+
+    update_characters: fun
+        delta_time: Float
+
+        for entity in self.world.characters
+            character: Character = entity.data
+
+            if !character.is_alive()
+                continue
+
+            self.update_character(character, delta_time)
+
+    update_character: fun
+        character: Character
+        delta_time: Float
+
+        # Character update logic goes here
+
+
+# ==========================================
+# ENTRY POINT
+# ==========================================
+
+main: fun
+    player: Character = Character {
+        id: 1
+        name: "Player"
+
+        stats: Stats {
+            health: 100.0
+            max_health: 100.0
+            attack: 25.0
+            defense: 5.0
+            speed: 10.0
+        }
+
+        position: Vector2 {
+            x: 0.0
+            y: 0.0
+        }
+
+        inventory: Inventory {
+            items: []
+            max_weight: 50.0
+            current_weight: 0.0
+        }
+
+        weapon: None
+    }
+
+    game: Game = Game {
+        world: World {
+            characters: []
+            next_id: 1
+        }
+
+        combat: Combat {}
+        running: false
+    }
+
+    game.world.spawn(player)
+    game.start()
+
+    game.update(0.016)
