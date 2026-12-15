@@ -20,49 +20,98 @@
 namespace celestia::syntax {
 
 ast::Expression *Parser::parse_match_expression() {
-
   auto &tokens = context.tokens();
-
   auto *start = tokens.current();
 
-  if (!tokens.match(TokenKind::MATCH)) return nullptr;
+  if (!tokens.match(TokenKind::MATCH))
+    return nullptr;
+
+  tokens.skip_trivia();
 
   auto *value = parse_expression();
 
-  if (!value) return nullptr;
-
-  if (!tokens.match(TokenKind::OPEN_BRACE)) return nullptr;
+  if (!value) {
+    parser::diagnostics::report_expected_expression(context);
+    return nullptr;
+  }
 
   tokens.skip_trivia();
+
+  if (!tokens.match(TokenKind::OPEN_BRACE)) {
+    parser::diagnostics::report_expected(context, TokenKind::OPEN_BRACE);
+    return nullptr;
+  }
 
   std::vector<ast::MatchArm *> arms;
 
   while (!tokens.is_end()) {
+    tokens.skip_trivia();
 
-    if (tokens.check(TokenKind::CLOSE_BRACE)) break;
+    if (tokens.check(TokenKind::CLOSE_BRACE))
+      break;
 
     auto pattern_result = parse_pattern();
 
-    if (pattern_result.is_error() || pattern_result.is_no_match()) return nullptr;
+    if (pattern_result.is_error() || pattern_result.is_no_match()) {
+      parser::diagnostics::report_expected_pattern(context);
+      return nullptr;
+    }
 
     auto *pattern = pattern_result.value();
 
-    if (!tokens.match(TokenKind::ARROW)) return nullptr;
+    tokens.skip_trivia();
+
+    if (!tokens.match(TokenKind::ARROW)) {
+      parser::diagnostics::report_missing_return_arrow(context);
+      return nullptr;
+    }
+
+    tokens.skip_trivia();
 
     auto *body = parse_expression();
 
-    if (!body) return nullptr;
+    if (!body) {
+      parser::diagnostics::report_expected_expression(context);
+      return nullptr;
+    }
 
-    arms.push_back(context.get_ast().alloc<ast::MatchArm>(pattern, body));
+    auto *arm = context.get_ast().alloc<ast::MatchArm>(pattern, body);
+    arm->slice = pattern->slice;
+    arm->slice.extend_to(body->slice);
+    arms.push_back(arm);
 
-    tokens.skip_trivia();
+    // Arms can be separated by a comma or by a line break.
+    if (tokens.match(TokenKind::COMMA)) {
+      tokens.skip_trivia();
+      continue;
+    }
+
+    if (tokens.check(TokenKind::NEW_LINE)) {
+      tokens.skip_trivia();
+      continue;
+    }
+
+    if (tokens.check(TokenKind::CLOSE_BRACE))
+      break;
+
+    parser::diagnostics::report_expected(context, TokenKind::NEW_LINE);
+    return nullptr;
+  }
+
+  if (arms.empty()) {
+    parser::diagnostics::report_expected_pattern(context);
+    return nullptr;
   }
 
   auto *close = tokens.current();
 
-  if (!tokens.match(TokenKind::CLOSE_BRACE)) return nullptr;
+  if (!tokens.match(TokenKind::CLOSE_BRACE)) {
+    parser::diagnostics::report_expected(context, TokenKind::CLOSE_BRACE);
+    return nullptr;
+  }
 
-  auto *node = context.get_ast().alloc<ast::MatchExpression>(value, std::move(arms));
+  auto *node =
+      context.get_ast().alloc<ast::MatchExpression>(value, std::move(arms));
 
   node->slice = start->slice;
   node->slice.extend_to(close->slice);
