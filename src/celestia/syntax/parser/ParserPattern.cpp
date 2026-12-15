@@ -150,6 +150,8 @@ Parser::parse_enum_variant_pattern(ast::Identifier *first) {
     tokens.skip_trivia();
 
     if (!tokens.match(TokenKind::CLOSE_PAREN)) {
+      bool closed = false;
+
       while (!tokens.is_end()) {
         auto argument = parse_pattern();
 
@@ -161,8 +163,10 @@ Parser::parse_enum_variant_pattern(ast::Identifier *first) {
         arguments.push_back(argument.value());
         tokens.skip_trivia();
 
-        if (tokens.match(TokenKind::CLOSE_PAREN))
+        if (tokens.match(TokenKind::CLOSE_PAREN)) {
+          closed = true;
           break;
+        }
 
         if (!tokens.match(TokenKind::COMMA)) {
           parser::diagnostics::report_expected(context, TokenKind::COMMA);
@@ -172,12 +176,16 @@ Parser::parse_enum_variant_pattern(ast::Identifier *first) {
         tokens.skip_trivia();
 
         // Trailing comma.
-        if (tokens.match(TokenKind::CLOSE_PAREN))
+        if (tokens.match(TokenKind::CLOSE_PAREN)) {
+          closed = true;
           break;
+        }
       }
 
-      if (tokens.is_end() && !tokens.previous())
+      if (!closed) {
+        parser::diagnostics::report_expected(context, TokenKind::CLOSE_PAREN);
         return Match<ast::EnumVariantPattern *>::fail();
+      }
     }
   }
 
