@@ -1,0 +1,24 @@
+module game.player
+
+export Player: struct {
+    health: i32
+}
+
+Damageable: trait {
+    damage: fn(mut self, amount: i32) -> void
+}
+
+Player: impl {
+    damage: fn(mut self, amount: i32) -> void {
+        self.health -= amount
+    }
+}
+
+export create_player: fn() -> Player {
+    return Player { health: 100 }
+}
+
+main: fn() {
+    let mut player = create_player()
+    player.damage(25)
+}
