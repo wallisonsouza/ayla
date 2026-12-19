@@ -10,7 +10,7 @@ Damageable: trait {
 
 Player: impl {
     damage: fn(mut self, amount: i32) -> void {
-        self.health -= amount
+        self.health = self.health - amount
     }
 }
 
