@@ -13,6 +13,7 @@ namespace celestia::syntax {
 
 Match<ast::PatternNode *> Parser::parse_pattern() {
   auto &tokens = context.tokens();
+  const bool mutable_binding = tokens.match(TokenKind::MUT_KEYWORD) != nullptr;
   auto *current = tokens.current();
 
   if (!current)
@@ -20,6 +21,10 @@ Match<ast::PatternNode *> Parser::parse_pattern() {
 
   // Wildcard: _
   if (auto *token = tokens.match(TokenKind::UNDERSCORE)) {
+    if (mutable_binding) {
+      parser::diagnostics::report_expected_pattern(context);
+      return Match<ast::PatternNode *>::fail();
+    }
     auto *pattern = context.get_ast().alloc<ast::WildcardPattern>();
     pattern->slice = token->slice;
     return Match<ast::PatternNode *>::ok(pattern);
@@ -55,6 +60,10 @@ Match<ast::PatternNode *> Parser::parse_pattern() {
   }
 
   if (literal) {
+    if (mutable_binding) {
+      parser::diagnostics::report_expected_pattern(context);
+      return Match<ast::PatternNode *>::fail();
+    }
     auto *pattern = context.get_ast().alloc<ast::LiteralPattern>(literal);
     pattern->slice = literal->slice;
     return Match<ast::PatternNode *>::ok(pattern);
@@ -74,8 +83,13 @@ Match<ast::PatternNode *> Parser::parse_pattern() {
   auto *name = name_result.value();
 
   // Qualified enum variant: Option.Some(value)
-  if (tokens.check(TokenKind::DOT))
+  if (tokens.check(TokenKind::DOT)) {
+    if (mutable_binding) {
+      parser::diagnostics::report_expected_pattern(context);
+      return Match<ast::PatternNode *>::fail();
+    }
     return upcast<ast::PatternNode>(parse_enum_variant_pattern(name));
+  }
 
   // Constructor pattern: Some(value), or a nullary variant such as None.
   // The language currently distinguishes bare bindings from bare variants
@@ -84,10 +98,17 @@ Match<ast::PatternNode *> Parser::parse_pattern() {
       !name->str.empty() &&
       std::isupper(static_cast<unsigned char>(name->str.front()));
 
-  if (tokens.check(TokenKind::OPEN_PAREN) || starts_uppercase)
+  if (tokens.check(TokenKind::OPEN_PAREN) || starts_uppercase) {
+    if (mutable_binding) {
+      parser::diagnostics::report_expected_pattern(context);
+      return Match<ast::PatternNode *>::fail();
+    }
     return upcast<ast::PatternNode>(parse_enum_variant_pattern(name));
+  }
 
-  return upcast<ast::PatternNode>(parse_named_pattern(name));
+  auto result = parse_named_pattern(name);
+  if (result.is_ok()) result.value()->is_mutable = mutable_binding;
+  return upcast<ast::PatternNode>(std::move(result));
 }
 
 Match<ast::NamedPattern *> Parser::parse_named_pattern(ast::Identifier *name) {
