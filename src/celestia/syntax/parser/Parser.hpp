@@ -50,7 +50,7 @@ public:
 
   Match<ast::GenericName *> parse_declaration_name();
 
-  Match<ast::ImplDeclaration *> parse_impl_declaration();
+  Match<ast::ImplDeclaration *> parse_impl_declaration(ast::Identifier *target_name);
 
   Match<ast::VariableDeclaration *> parse_variable_declaration(std::vector<ast::DeclarationPrefix *> prefixes);
 
