@@ -271,14 +271,15 @@ Match<ast::ImportDeclaration *> Parser::parse_import_declaration() {
 
     tokens.skip_trivia();
 
-    auto node = parse_string_literal();
+    auto *node = parse_string_literal();
 
-    if (node->kind == ast::NodeKind::StringLiteral) {
-
-      auto *string = ast::as<ast::StringLiteral>(node);
-
-      if (node) { path = string->value; }
+    if (!node || node->kind != ast::NodeKind::StringLiteral) {
+      parser::diagnostics::report_expected(context, TokenKind::STRING_LITERAL);
+      return Match<ast::ImportDeclaration *>::fail();
     }
+
+    auto *string = ast::as<ast::StringLiteral>(node);
+    path = string->value;
   }
 
   celestia::debug::Trace::log(debug::Category::Parser, "parsed import declaration '{}'", module_result.value()->get_str());
@@ -503,8 +504,12 @@ Match<ast::CapabilityDeclaration *> Parser::parse_capability_declaration(ast::Id
 
   tokens.skip_trivia();
 
-  // cap<T, U>
+  // trait<T, U>
   auto generic_parameters_result = parse_generic_parameters();
+  if (generic_parameters_result.is_error()) return Match<ast::CapabilityDeclaration *>::fail();
+
+  std::vector<ast::GenericParameter *> generic_parameters;
+  if (generic_parameters_result.is_ok()) generic_parameters = std::move(generic_parameters_result.value());
 
   // {
   if (!tokens.match(TokenKind::OPEN_BRACE)) {
@@ -558,7 +563,7 @@ Match<ast::CapabilityDeclaration *> Parser::parse_capability_declaration(ast::Id
 
   debug::Trace::log(debug::Category::Parser, "creating CapabilityDeclaration with {} members", members.size());
 
-  return Match<ast::CapabilityDeclaration *>::ok(context.get_ast().alloc<ast::CapabilityDeclaration>(name, std::move(generic_parameters_result.value()), std::move(members)));
+  return Match<ast::CapabilityDeclaration *>::ok(context.get_ast().alloc<ast::CapabilityDeclaration>(name, std::move(generic_parameters), std::move(members)));
 }
 
 // Type declaration
@@ -572,8 +577,12 @@ Match<ast::TypeDeclaration *> Parser::parse_type_declaration(ast::Identifier *na
 
   // type<T, U>
   auto generic_parameters_result = parse_generic_parameters();
+  if (generic_parameters_result.is_error()) return Match<ast::TypeDeclaration *>::fail();
 
-  return Match<ast::TypeDeclaration *>::ok(context.get_ast().alloc<ast::TypeDeclaration>(name, std::move(generic_parameters_result.value())));
+  std::vector<ast::GenericParameter *> generic_parameters;
+  if (generic_parameters_result.is_ok()) generic_parameters = std::move(generic_parameters_result.value());
+
+  return Match<ast::TypeDeclaration *>::ok(context.get_ast().alloc<ast::TypeDeclaration>(name, std::move(generic_parameters)));
 }
 
 // Struct declaration
@@ -699,8 +708,12 @@ Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::Identi
 
   tokens.skip_trivia();
 
-  // fun<T, U>
+  // fn<T, U>
   auto generic_parameters_result = parse_generic_parameters();
+  if (generic_parameters_result.is_error()) return Match<ast::FunctionDeclaration *>::fail();
+
+  std::vector<ast::GenericParameter *> generic_parameters;
+  if (generic_parameters_result.is_ok()) generic_parameters = std::move(generic_parameters_result.value());
 
   // Parameters
   if (!tokens.check(TokenKind::OPEN_PAREN)) {
@@ -803,7 +816,7 @@ Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::Identi
   debug::Trace::log(debug::Category::Parser, "creating FunctionDeclaration");
 
   return Match<ast::FunctionDeclaration *>::ok(
-      context.get_ast().alloc<ast::FunctionDeclaration>(name, std::move(generic_parameters_result.value()), std::move(parameters.value()), return_type, body));
+      context.get_ast().alloc<ast::FunctionDeclaration>(name, std::move(generic_parameters), std::move(parameters.value()), return_type, body));
 }
 
 } // namespace celestia::syntax
