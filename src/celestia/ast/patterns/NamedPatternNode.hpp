@@ -32,9 +32,10 @@ struct WildcardPattern : PatternNode {
 struct NamedPattern : PatternNode {
   Identifier *name;
   Type *type_annotation;
+  bool is_mutable = false;
 
-  NamedPattern(Identifier *n, Type *type = nullptr)
-      : PatternNode(NodeKind::NamedPattern), name(n), type_annotation(type) {}
+  NamedPattern(Identifier *n, Type *type = nullptr, bool mutable_binding = false)
+      : PatternNode(NodeKind::NamedPattern), name(n), type_annotation(type), is_mutable(mutable_binding) {}
 };
 
 } // namespace celestia::ast
