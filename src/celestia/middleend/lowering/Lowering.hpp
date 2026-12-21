@@ -3,6 +3,7 @@
 #include "celestia/frontend/ast/AstDispacher.hpp"
 
 #include "celestia/frontend/ast/declaration/ImplementationDeclaration.hpp"
+#include "celestia/frontend/ast/declaration/ModuleDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
 
 #include "celestia/frontend/ast/expression/BinaryExpression.hpp"
@@ -16,11 +17,7 @@ class Lowering {
 public:
   Lowering(LoweringContext &context) : context(context) {}
 
-  void lower() {
-    // std::cout << "[Lowering] lowering unit " << context.unit.id.index() << " module '" << context.unit.root->name->get_str() << "'\n";
-
-    // lower_module_declaration(context.unit.root);
-  }
+    void lower_module_declaration(const ast::ModuleDeclaration *node);
 
 private:
   LoweringContext &context;
@@ -37,7 +34,6 @@ private:
 
   void lower_declaration(const ast::Declaration *node);
 
-  void lower_module_declaration(const ast::ModuleDeclaration *node);
 
   ir::ValueId lower_expression(const ast::Expression *node);
 

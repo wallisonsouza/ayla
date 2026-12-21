@@ -26,7 +26,6 @@ set(AYLA_LOWERING_SOURCES
 
     # Declarations
     src/celestia/middleend/lowering/declaration/LowerCapabilityDeclaration.cpp
-    src/celestia/middleend/lowering/declaration/LowerDeclarations.cpp
     src/celestia/middleend/lowering/declaration/LowerStructDeclaration.cpp
     src/celestia/middleend/lowering/declaration/LowerVariableDeclaration.cpp
 

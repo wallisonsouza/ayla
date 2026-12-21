@@ -1,4 +1,4 @@
-main: fun() -> Int {
+main: fun(d: int) -> Int {
 
     let a = 10
     let b = 20

@@ -33,7 +33,7 @@ public:
 
       celestia::lowering::Lowering lowering(ctx);
 
-      lowering.lower();
+      lowering.lower_module_declaration(mod);
     }
   }
 };
