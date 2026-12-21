@@ -1,7 +1,7 @@
 #include "celestia/compiler/CompilationUnit.hpp"
 #include "celestia/compiler/Compiler.hpp"
 #include "celestia/core/visitor/Stage.hpp"
-#include "celestia/transpiler/CGenerator.hpp"
+#include "celestia/backend/codegen/CGenerator.hpp"
 #include <filesystem>
 #include <fstream>
 
