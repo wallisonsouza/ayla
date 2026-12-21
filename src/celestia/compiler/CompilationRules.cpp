@@ -4,7 +4,6 @@
 #include "celestia/stages/CheckStage.hpp"
 #include "celestia/stages/LexerStage.hpp"
 #include "celestia/stages/LoweringStage.hpp"
-#include "celestia/stages/ModuleDiscovery.hpp"
 #include "celestia/stages/ParserStage.hpp"
 #include "celestia/stages/ResolverStage.hpp"
 #include "celestia/stages/SymbolCollectorStage.hpp"
