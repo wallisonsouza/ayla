@@ -10,6 +10,9 @@ target_sources(ayla PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/ast/TopLevelDumper.cpp
     ${CMAKE_CURRENT_LIST_DIR}/ast/TreeLayout.cpp
 
+    # IR
+    ${CMAKE_CURRENT_LIST_DIR}/ir/IRDumper.cpp
+
     # Lexer
     ${CMAKE_CURRENT_LIST_DIR}/lexer/TokenDumper.cpp
 )
