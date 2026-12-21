@@ -1,7 +1,7 @@
 #pragma once
 
 #include "celestia/core/visitor/Stage.hpp"
-#include "celestia/semantic/resolver/Resolver.hpp"
+#include "celestia/frontend/semantic/resolver/Resolver.hpp"
 
 namespace celestia::semantic {
 
