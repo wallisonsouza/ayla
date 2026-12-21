@@ -1,14 +1,14 @@
 #pragma once
 
-#include "celestia/ast/AstDispacher.hpp"
+#include "celestia/frontend/ast/AstDispacher.hpp"
 
-#include "celestia/ast/declaration/ImplementationDeclaration.hpp"
-#include "celestia/ast/declaration/VariableDeclaration.hpp"
+#include "celestia/frontend/ast/declaration/ImplementationDeclaration.hpp"
+#include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
 
-#include "celestia/ast/expression/BinaryExpression.hpp"
-#include "celestia/ast/expression/IdentifierExpression.hpp"
+#include "celestia/frontend/ast/expression/BinaryExpression.hpp"
+#include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
 
-#include "celestia/lowering/LoweringContext.hpp"
+#include "celestia/middleend/lowering/LoweringContext.hpp"
 
 namespace celestia::lowering {
 
