@@ -29,7 +29,7 @@ int AylaApplication::run(const CommandLine &cmd) {
     return 1;
   }
 
-  compiler.require(*user, StageId::Check, CompilationRules::normal());
+  compiler.require(*user, StageId::Lowering, CompilationRules::normal());
 
   for (auto &unit : compiler.environment().units.all()) {
 
