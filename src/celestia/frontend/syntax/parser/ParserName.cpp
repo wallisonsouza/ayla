@@ -71,4 +71,30 @@ Match<ast::Identifier *> Parser::parse_identifier_name() {
   return Match<ast::Identifier *>::ok(static_cast<ast::Identifier *>(name));
 }
 
+Match<ast::GenericName *> Parser::parse_declaration_name() {
+
+  auto name_result = parse_identifier_name();
+
+  if (name_result.is_error()) { return Match<ast::GenericName *>::fail(); }
+
+  if (name_result.is_no_match()) { return Match<ast::GenericName *>::no_match(); }
+
+  auto *name = name_result.value();
+
+  auto generic_parameters_result = parse_generic_parameters();
+
+  if (generic_parameters_result.is_error()) { return Match<ast::GenericName *>::fail(); }
+
+  std::vector<ast::GenericParameter *> parameters;
+
+  if (generic_parameters_result.is_ok()) {
+    parameters = std::move(generic_parameters_result.value());
+  }
+
+  auto *generic_name = context.get_ast().alloc<ast::GenericName>(name, std::move(parameters));
+  generic_name->slice = name->slice;
+
+  return Match<ast::GenericName *>::ok(generic_name);
+}
+
 } // namespace celestia::syntax
