@@ -444,117 +444,123 @@ Match<ast::StructDeclaration *> Parser::parse_struct_declaration(ast::GenericNam
   return Match<ast::StructDeclaration *>::ok(context.get_ast().alloc<ast::StructDeclaration>(name, std::move(compositions), std::move(fields)));
 }
 
+// Function parameters
+Match<std::vector<ast::PatternNode *>> Parser::parse_function_parameters() {
+
+  auto &tokens = context.tokens();
+
+  if (!tokens.check(TokenKind::OPEN_PAREN)) {
+    parser::diagnostics::report_expected(context, TokenKind::OPEN_PAREN);
+    return Match<std::vector<ast::PatternNode *>>::fail();
+  }
+
+  return parse_delimited_list<ast::PatternNode *>(
+      context,
+      TokenKind::OPEN_PAREN,
+      TokenKind::CLOSE_PAREN,
+      TokenKind::COMMA,
+      [&]() -> Match<ast::PatternNode *> {
+        auto result = parse_pattern();
+
+        if (result.is_error()) return Match<ast::PatternNode *>::fail();
+
+        if (result.is_no_match()) {
+          parser::diagnostics::report_expected_pattern(context);
+          return Match<ast::PatternNode *>::fail();
+        }
+
+        return result;
+      });
+}
+
+// Function return type
+Match<ast::Type *> Parser::parse_function_return_type() {
+
+  auto &tokens = context.tokens();
+
+  if (tokens.match(TokenKind::ARROW)) {
+    auto result = parse_type();
+
+    if (result.is_error()) return Match<ast::Type *>::fail();
+
+    if (result.is_no_match()) {
+      parser::diagnostics::report_expected_type(context);
+      return Match<ast::Type *>::fail();
+    }
+
+    return result;
+  }
+
+  auto result = speculate([&] { return parse_type(); });
+
+  if (result.is_error()) return Match<ast::Type *>::fail();
+
+  if (result.is_ok()) {
+    parser::diagnostics::report_missing_return_arrow(context);
+    return Match<ast::Type *>::fail();
+  }
+
+  return Match<ast::Type *>::ok(nullptr);
+}
+
+// Function body
+Match<ast::BlockExpression *> Parser::parse_function_body(bool required) {
+
+  auto &tokens = context.tokens();
+
+  if (!tokens.check(TokenKind::OPEN_BRACE)) {
+    if (!required) return Match<ast::BlockExpression *>::ok(nullptr);
+
+    parser::diagnostics::report_expected(context, TokenKind::OPEN_BRACE);
+    return Match<ast::BlockExpression *>::fail();
+  }
+
+  auto *body = parse_block_expression();
+
+  if (!body) return Match<ast::BlockExpression *>::fail();
+
+  return Match<ast::BlockExpression *>::ok(body);
+}
+
 // Function declaration
 Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::GenericName *name, prefix prefixes, bool require_body) {
 
   auto &tokens = context.tokens();
 
-  // fun
-  if (!tokens.match(TokenKind::FUN_KEYWORD)) { return Match<ast::FunctionDeclaration *>::no_match(); }
+  if (!tokens.match(TokenKind::FUN_KEYWORD))
+    return Match<ast::FunctionDeclaration *>::no_match();
 
   tokens.skip_trivia();
 
-  // Parameters
-  if (!tokens.check(TokenKind::OPEN_PAREN)) {
-
-    parser::diagnostics::report_expected(context, TokenKind::OPEN_PAREN);
-
-    synchronize_declaration();
-
-    return Match<ast::FunctionDeclaration *>::fail();
-  }
-
-  auto parameters = parse_delimited_list<ast::PatternNode *>(context, TokenKind::OPEN_PAREN, TokenKind::CLOSE_PAREN, TokenKind::COMMA, [&]() -> Match<ast::PatternNode *> {
-    auto result = parse_pattern();
-
-    if (result.is_error()) { return Match<ast::PatternNode *>::fail(); }
-
-    if (result.is_no_match()) {
-
-      parser::diagnostics::report_expected_pattern(context);
-
-      return Match<ast::PatternNode *>::fail();
-    }
-
-    return result;
-  });
+  auto parameters = parse_function_parameters();
 
   if (parameters.is_error()) {
-
     synchronize_declaration();
-
     return Match<ast::FunctionDeclaration *>::fail();
   }
 
-  // -> Type
-  ast::Type *return_type = nullptr;
+  auto return_type = parse_function_return_type();
 
-  if (tokens.match(TokenKind::ARROW)) {
-
-    auto result = parse_type();
-
-    if (result.is_error()) {
-
-      synchronize_declaration();
-
-      return Match<ast::FunctionDeclaration *>::fail();
-    }
-
-    if (result.is_no_match()) {
-
-      parser::diagnostics::report_expected_type(context);
-
-      synchronize_declaration();
-
-      return Match<ast::FunctionDeclaration *>::fail();
-    }
-
-    return_type = result.value();
-
-  } else {
-
-    auto result = speculate([&] { return parse_type(); });
-
-    if (result.is_error()) { return Match<ast::FunctionDeclaration *>::fail(); }
-
-    if (result.is_ok()) {
-
-      parser::diagnostics::report_missing_return_arrow(context);
-
-      synchronize_declaration();
-
-      return Match<ast::FunctionDeclaration *>::fail();
-    }
+  if (return_type.is_error()) {
+    synchronize_declaration();
+    return Match<ast::FunctionDeclaration *>::fail();
   }
 
-  // { ... }
-  ast::BlockExpression *body = nullptr;
+  auto body = parse_function_body(require_body);
 
-  if (tokens.check(TokenKind::OPEN_BRACE)) {
-
-    auto body_result = parse_block_expression();
-
-    if (!body_result) {
-
-      parser::diagnostics::report_expected(context, TokenKind::OPEN_BRACE);
-
-      return Match<ast::FunctionDeclaration *>::fail();
-    }
-
-    body = body_result;
-
-  } else if (require_body) {
-
-    parser::diagnostics::report_expected(context, TokenKind::OPEN_BRACE);
-
+  if (body.is_error()) {
     synchronize_declaration();
-
     return Match<ast::FunctionDeclaration *>::fail();
   }
 
   debug::Trace::log(debug::Category::Parser, "creating FunctionDeclaration");
 
-  return Match<ast::FunctionDeclaration *>::ok(context.get_ast().alloc<ast::FunctionDeclaration>(name, std::move(parameters.value()), return_type, body));
+  return Match<ast::FunctionDeclaration *>::ok(
+      context.get_ast().alloc<ast::FunctionDeclaration>(
+          name,
+          std::move(parameters.value()),
+          return_type.value(),
+          body.value()));
 }
 
 } // namespace celestia::syntax
