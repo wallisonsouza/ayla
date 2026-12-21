@@ -51,13 +51,15 @@ set(AYLA_MIDDLEEND_IR_SOURCES
 
 
 set(AYLA_BACKEND_CODEGEN_SOURCES
-src/celestia/diagnostic/formatter/TypeFormatter.cpp
     src/celestia/backend/codegen/CGenerator.cpp
     src/celestia/backend/codegen/declaration/CStructDeclarationGen.cpp
 )
 
 
 set(AYLA_INFRASTRUCTURE_SOURCES
+
+    # Diagnostic formatting
+    src/celestia/diagnostic/formatter/TypeFormatter.cpp
 
     # Files
     src/celestia/file/FileDiscovery.cpp
@@ -73,9 +75,9 @@ add_executable(ayla
 
     ${AYLA_APPLICATION_SOURCES}
     ${AYLA_COMPILER_SOURCES}
-    ${AYLA_LOWERING_SOURCES}
-    ${AYLA_IR_SOURCES}
-    ${AYLA_TRANSPILER_SOURCES}
+    ${AYLA_MIDDLEEND_LOWERING_SOURCES}
+    ${AYLA_MIDDLEEND_IR_SOURCES}
+    ${AYLA_BACKEND_CODEGEN_SOURCES}
     ${AYLA_INFRASTRUCTURE_SOURCES}
 )
 
