@@ -29,6 +29,34 @@ Match<ast::Declaration *> Parser::parse_declaration() {
   default: break;
   }
 
+  // Only treat an identifier (optionally followed by generic parameters) as a
+  // declaration name when the complete name is followed by ':'.
+  if (tokens.kind(1) != TokenKind::COLON) {
+    if (tokens.kind(1) != TokenKind::LESS) return Match<ast::Declaration *>::no_match();
+
+    int depth = 0;
+    bool followed_by_colon = false;
+
+    for (size_t i = 1; i < 256; ++i) {
+      const auto kind = tokens.kind(i);
+
+      if (kind == TokenKind::LESS) {
+        ++depth;
+      } else if (kind == TokenKind::GREATER) {
+        if (depth == 0) break;
+        --depth;
+        if (depth == 0) {
+          followed_by_colon = tokens.kind(i + 1) == TokenKind::COLON;
+          break;
+        }
+      } else if (depth == 0) {
+        break;
+      }
+    }
+
+    if (!followed_by_colon) return Match<ast::Declaration *>::no_match();
+  }
+
   auto name_result = parse_declaration_name();
 
   if (name_result.is_error()) { return Match<ast::Declaration *>::fail(); }
