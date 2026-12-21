@@ -7,6 +7,9 @@
 
 namespace celestia::syntax {
 
+using prefix = std::vector<ast::DeclarationPrefix *>;
+using identifier_ptr = ast::Identifier *;
+
 class ParseContext;
 
 class ExpressionParser;
@@ -30,6 +33,7 @@ public:
   // Match<ast::QualifiedName *> parse_qualified_name();
   Match<ast::Identifier *> parse_identifier_name();
   Match<std::vector<ast::GenericParameter *>> parse_generic_parameters();
+  Match<std::vector<ast::Type *>> parse_generic_constraints();
   Match<celestia::ast::NameNode *> parse_name();
 
   // types
@@ -50,7 +54,7 @@ public:
 
   Match<ast::GenericName *> parse_declaration_name();
 
-  Match<ast::ImplDeclaration *> parse_impl_declaration();
+  Match<ast::ImplDeclaration *> parse_impl_declaration(identifier_ptr name, prefix prefixes);
 
   Match<ast::VariableDeclaration *> parse_variable_declaration(std::vector<ast::DeclarationPrefix *> prefixes);
 

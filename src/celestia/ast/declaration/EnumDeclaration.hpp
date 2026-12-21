@@ -3,8 +3,6 @@
 #include "celestia/ast/declaration/Declaration.hpp"
 #include "celestia/ast/names/Generic.hpp"
 #include "celestia/ast/names/Identifier.hpp"
-#include "celestia/ast/patterns/PatternNode.hpp"
-#include "celestia/syntax/parser/DeclarationSpecifiers.hpp"
 #include <vector>
 
 namespace celestia::ast {

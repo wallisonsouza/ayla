@@ -27,9 +27,6 @@ void register_tokens(celestia::LanguageDefinition &def) {
   def.tokens.add(TokenKind::IMPL_KEYWORD, "impl", TokenGroup::Keyword);
   def.tokens.add(TokenKind::FOR_KEYWORD, "for", TokenGroup::Keyword);
 
-  def.tokens.add(TokenKind::PUBLIC, "public", TokenGroup::Keyword);
-  def.tokens.add(TokenKind::PRIVATE, "private", TokenGroup::Keyword);
-
   // var
   def.tokens.add(TokenKind::STATIC, "static", TokenGroup::Keyword);
   def.tokens.add(TokenKind::MUT_KEYWORD, "mut", TokenGroup::Keyword);

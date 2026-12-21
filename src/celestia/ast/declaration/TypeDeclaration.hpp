@@ -3,8 +3,6 @@
 #include "Declaration.hpp"
 
 #include "celestia/ast/names/Generic.hpp"
-#include "celestia/syntax/parser/DeclarationSpecifiers.hpp"
-
 namespace celestia::ast {
 
 struct TypeDeclaration : Declaration {

@@ -10,7 +10,7 @@ inline void report(ParseContext &context, diagnostic::DiagnosticCode code, std::
       .severity = diagnostic::Severity::Error,
 
       .code = code,
-
+      .primary_slice = {},
       .arguments = std::move(arguments),
 
       .labels =

@@ -5,8 +5,6 @@
 
 enum class TokenKind : uint8_t {
   STATIC,
-  PUBLIC,
-  PRIVATE,
   INVALID,
   COMMENT,
 
@@ -88,8 +86,6 @@ constexpr std::string_view token_kind_name(TokenKind kind) noexcept {
   switch (kind) {
 
   case TokenKind::STATIC: return "STATIC";
-  case TokenKind::PUBLIC: return "PUBLIC";
-  case TokenKind::PRIVATE: return "PRIVATE";
   case TokenKind::INVALID: return "INVALID";
   case TokenKind::COMMENT: return "COMMENT";
 

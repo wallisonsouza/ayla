@@ -567,7 +567,6 @@ ast::Expression *Parser::parse_member_access(ast::Expression *base) {
 
   if (!tokens.match(TokenKind::DOT)) return nullptr;
 
-  auto *member_start = tokens.current();
 
   auto member_result = parse_identifier();
 

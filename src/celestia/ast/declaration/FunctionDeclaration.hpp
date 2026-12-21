@@ -7,8 +7,6 @@
 #include "celestia/ast/patterns/PatternNode.hpp"
 #include "celestia/ast/types/Type.hpp"
 
-#include "celestia/syntax/parser/DeclarationSpecifiers.hpp"
-
 #include <utility>
 #include <vector>
 

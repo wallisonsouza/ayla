@@ -5,7 +5,6 @@
 #include "celestia/ast/names/Generic.hpp"
 #include "celestia/ast/names/Identifier.hpp"
 #include "celestia/ast/types/Type.hpp"
-#include "celestia/syntax/parser/DeclarationSpecifiers.hpp"
 
 #include <utility>
 #include <vector>

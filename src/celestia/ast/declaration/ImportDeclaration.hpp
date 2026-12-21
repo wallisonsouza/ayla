@@ -3,7 +3,7 @@
 #include "Declaration.hpp"
 #include "celestia/ast/names/Name.hpp"
 #include <optional>
-#include <filesystem>
+#include <string>
 
 namespace celestia::ast {
 

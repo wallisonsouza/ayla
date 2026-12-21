@@ -66,29 +66,13 @@ Match<ast::NamedType *> Parser::parse_named_type() {
   return Match<ast::NamedType *>::ok(type);
 }
 
-Match<ast::GenericType *>
-Parser::parse_generic_type(ast::NameNode *name) {
+Match<ast::GenericType *> Parser::parse_generic_type(ast::NameNode *name) {
 
-  auto &tokens = context.tokens();
+  auto result = parse_delimited_list<ast::Type *>(context, TokenKind::LESS, TokenKind::GREATER, TokenKind::COMMA, [&]() -> Match<ast::Type *> { return parse_type(); });
 
-  auto result =
-      parse_delimited_list<ast::Type *>(
-          context,
-          TokenKind::LESS,
-          TokenKind::GREATER,
-          TokenKind::COMMA,
-          [&]() -> Match<ast::Type *> {
-            return parse_type();
-          }
-      );
+  if (result.is_error()) { return Match<ast::GenericType *>::fail(); }
 
-  if (result.is_error()) {
-    return Match<ast::GenericType *>::fail();
-  }
-
-  if (result.is_no_match()) {
-    return Match<ast::GenericType *>::no_match();
-  }
+  if (result.is_no_match()) { return Match<ast::GenericType *>::no_match(); }
 
   auto arguments = std::move(result.value());
 
@@ -98,11 +82,7 @@ Parser::parse_generic_type(ast::NameNode *name) {
     return Match<ast::GenericType *>::fail();
   }
 
-  auto *type =
-      context.get_ast().alloc<ast::GenericType>(
-          name,
-          std::move(arguments)
-      );
+  auto *type = context.get_ast().alloc<ast::GenericType>(name, std::move(arguments));
 
   type->slice = name->slice;
 
@@ -186,8 +166,6 @@ Match<ast::FunctionType *> Parser::parse_function_type() {
   }
 
   auto *type = context.get_ast().alloc<ast::FunctionType>(std::move(parameters), return_result.value());
-
-  auto end = tokens.position();
 
   return Match<ast::FunctionType *>::ok(type);
 }
