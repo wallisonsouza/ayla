@@ -1,13 +1,13 @@
 #include "CompilationRules.hpp"
 
-#include "celestia/stages/CTranspilerStage.hpp"
-#include "celestia/stages/CheckStage.hpp"
-#include "celestia/stages/LexerStage.hpp"
-#include "celestia/stages/LoweringStage.hpp"
-#include "celestia/stages/ModuleDiscovery.hpp"
-#include "celestia/stages/ParserStage.hpp"
-#include "celestia/stages/ResolverStage.hpp"
-#include "celestia/stages/SymbolCollectorStage.hpp"
+#include "celestia/compiler/stages/CTranspilerStage.hpp"
+#include "celestia/compiler/stages/CheckStage.hpp"
+#include "celestia/compiler/stages/LexerStage.hpp"
+#include "celestia/compiler/stages/LoweringStage.hpp"
+#include "celestia/compiler/stages/ModuleDiscovery.hpp"
+#include "celestia/compiler/stages/ParserStage.hpp"
+#include "celestia/compiler/stages/ResolverStage.hpp"
+#include "celestia/compiler/stages/SymbolCollectorStage.hpp"
 
 CompilationRules CompilationRules::discovery() {
 
