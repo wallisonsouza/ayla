@@ -1,6 +1,6 @@
 #include "CGenerator.hpp"
 
-#include "celestia/ir/IRContext.hpp"
+#include "celestia/middleend/ir/IRContext.hpp"
 #include <unordered_set>
 
 namespace celestia::codegen {
