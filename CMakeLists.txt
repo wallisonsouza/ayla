@@ -22,38 +22,38 @@ set(AYLA_COMPILER_SOURCES
     src/celestia/compiler/Compiler.cpp
 )
 
-set(AYLA_LOWERING_SOURCES
+set(AYLA_MIDDLEEND_LOWERING_SOURCES
 
     # Declarations
-    src/celestia/lowering/declaration/LowerCapabilityDeclaration.cpp
-    src/celestia/lowering/declaration/LowerDeclarations.cpp
-    src/celestia/lowering/declaration/LowerStructDeclaration.cpp
-    src/celestia/lowering/declaration/LowerVariableDeclaration.cpp
+    src/celestia/middleend/lowering/declaration/LowerCapabilityDeclaration.cpp
+    src/celestia/middleend/lowering/declaration/LowerDeclarations.cpp
+    src/celestia/middleend/lowering/declaration/LowerStructDeclaration.cpp
+    src/celestia/middleend/lowering/declaration/LowerVariableDeclaration.cpp
 
     # Expressions
-    src/celestia/lowering/expression/LowerExpression.cpp
-    src/celestia/lowering/expression/LowerLiteral.cpp
+    src/celestia/middleend/lowering/expression/LowerExpression.cpp
+    src/celestia/middleend/lowering/expression/LowerLiteral.cpp
 
     # Patterns
-    src/celestia/lowering/pattern/LowerPattern.cpp
+    src/celestia/middleend/lowering/pattern/LowerPattern.cpp
 
     # Types
-    src/celestia/lowering/type/LowerType.cpp
+    src/celestia/middleend/lowering/type/LowerType.cpp
 
     # Core
-    src/celestia/lowering/LoweringDeclaration.cpp
+    src/celestia/middleend/lowering/LoweringDeclaration.cpp
 )
 
 
-set(AYLA_IR_SOURCES
-    src/celestia/ir/IRDumper.cpp
+set(AYLA_MIDDLEEND_IR_SOURCES
+    src/celestia/middleend/ir/IRDumper.cpp
 )
 
 
-set(AYLA_TRANSPILER_SOURCES
+set(AYLA_BACKEND_CODEGEN_SOURCES
 src/celestia/diagnostic/formatter/TypeFormatter.cpp
-    src/celestia/transpiler/CGenerator.cpp
-    src/celestia/transpiler/declaration/CStructDeclarationGen.cpp
+    src/celestia/backend/codegen/CGenerator.cpp
+    src/celestia/backend/codegen/declaration/CStructDeclarationGen.cpp
 )
 
 
@@ -79,8 +79,8 @@ add_executable(ayla
     ${AYLA_INFRASTRUCTURE_SOURCES}
 )
 
-add_subdirectory(src/celestia/semantic)
-add_subdirectory(src/celestia/syntax)
+add_subdirectory(src/celestia/frontend/semantic)
+add_subdirectory(src/celestia/frontend/syntax)
 add_subdirectory(src/debug)
 # -------------------------------------------------------------
 # Includes
