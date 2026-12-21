@@ -81,6 +81,7 @@ Match<ast::GenericName *> Parser::parse_declaration_name() {
 
   auto *name = name_result.value();
 
+  const bool has_generic_arguments = context.tokens().check(TokenKind::LESS);
   auto generic_parameters_result = parse_generic_parameters();
 
   if (generic_parameters_result.is_error()) { return Match<ast::GenericName *>::fail(); }
@@ -89,6 +90,11 @@ Match<ast::GenericName *> Parser::parse_declaration_name() {
 
   if (generic_parameters_result.is_ok()) {
     parameters = std::move(generic_parameters_result.value());
+  }
+
+  if (has_generic_arguments && parameters.empty()) {
+    parser::diagnostics::report_expected(context, diagnostic::ExpectedKind::Identifier);
+    return Match<ast::GenericName *>::fail();
   }
 
   auto *generic_name = context.get_ast().alloc<ast::GenericName>(name, std::move(parameters));
