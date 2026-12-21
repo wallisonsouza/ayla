@@ -26,6 +26,15 @@ Match<ast::Declaration *> Parser::parse_declaration() {
   case TokenKind::MODULE_KEYWORD: return upcast<ast::Declaration>(parse_module_declaration());
   case TokenKind::IMPORT_KEYWORD: return upcast<ast::Declaration>(parse_import_declaration());
 
+  // Local and module-level variables use the direct form:
+  // let value = expression
+  // mut value = expression
+  // const value = expression
+  case TokenKind::LET_KEYWORD:
+  case TokenKind::MUT_KEYWORD:
+  case TokenKind::CONST_KEYWORD:
+    return upcast<ast::Declaration>(parse_variable_declaration(prefixies));
+
   default: break;
   }
 
@@ -83,6 +92,8 @@ Match<ast::Declaration *> Parser::parse_declaration() {
   switch (tokens.kind()) {
 
   case TokenKind::LET_KEYWORD:
+  case TokenKind::MUT_KEYWORD:
+  case TokenKind::CONST_KEYWORD:
     if (!generic_parameters.empty()) {
       parser::diagnostics::report_expected(context, TokenKind::COLON);
       return Match<ast::Declaration *>::fail();
