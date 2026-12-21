@@ -2,8 +2,8 @@
 
 #include "TreeLayout.hpp"
 #include "celestia/frontend/ast/Node.hpp"
-#include "debug/console/color.hpp"
-#include "debug/console/console.hpp"
+#include "celestia/console/color.hpp"
+#include "celestia/console/console.hpp"
 
 #include <functional>
 #include <string>

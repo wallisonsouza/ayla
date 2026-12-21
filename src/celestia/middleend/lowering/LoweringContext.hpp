@@ -14,15 +14,15 @@ public:
 
   LoweringContext(ir::IRContext &ir, Compiler &compiler, CompilationUnit &unit) : ir(ir), compiler(compiler), unit(unit) {}
 
-  ir::IRModule &module() { return ir.get_program().get_module(unit.ir_module); }
+  ir::IRModule &module() { return ir.get_program().get_module(ir.module_id); }
 
-  const ir::IRModule &module() const { return ir.get_program().get_module(unit.ir_module); }
+  const ir::IRModule &module() const { return ir.get_program().get_module(ir.module_id); }
 
   ir::IRGlobalContext &global() { return ir.get_global(); }
 
   const ir::IRGlobalContext &global() const { return ir.get_global(); }
 
-//   semantic::Environment &environment() { return compiler.environment(); }
+  //   semantic::Environment &environment() { return compiler.environment(); }
 };
 
 } // namespace celestia::lowering

@@ -11,9 +11,10 @@ namespace celestia::ir {
 class IRContext {
 private:
   IRProgram &program;
-  ModuleId module_id;
+
 
 public:
+  ModuleId module_id;
   IRContext(IRProgram &program, ModuleId module_id) : program(program), module_id(module_id) {}
 
   // ==================================================

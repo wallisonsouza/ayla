@@ -5,6 +5,7 @@
 #include "celestia/compiler/ModuleIndexer.hpp"
 #include "celestia/diagnostic/diagnostic_debug.hpp"
 #include "debug/ast/AstDumper.hpp"
+#include "debug/ir/IRDumper.hpp"
 #include "debug/lexer/TokenDumper.hpp"
 #include <memory.h>
 
@@ -31,18 +32,21 @@ int AylaApplication::run(const CommandLine &cmd) {
 
   compiler.require(*user, StageId::Lowering, CompilationRules::normal());
 
+  celestia::debug::IRDumper ir_dump(std::cout);
+  ir_dump.dump(compiler.ir_program());
+
   for (auto &unit : compiler.environment().units.all()) {
 
-    celestia::debug::AstDumper dump;
-    celestia::debug::TokenDumper t_dump;
+    celestia::debug::AstDumper ast_dump;
+    celestia::debug::TokenDumper token_dump;
 
-    t_dump.dump(unit->tokens, unit->source.buffer);
+    ast_dump.dump(unit->root);
+    token_dump.dump(unit->tokens, unit->source.buffer);
 
-    dump.dump(unit->_root);
     for (auto &diag : unit->diagnostics.all()) { diagnostic::print_diagnostic(diag, unit->source, compiler.environment()); }
   }
 
-  // celestia::debug::AstDumper dump;
+  // celestia::debug::AstDumper dump;`
   // dump.dump(user->_root);
 
   return 0;

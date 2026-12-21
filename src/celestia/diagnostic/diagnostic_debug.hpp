@@ -11,8 +11,8 @@
 #include "celestia/diagnostic/text/LineCutter.hpp"
 #include "celestia/diagnostic/text/MarkerBuilder.hpp"
 
-#include "debug/console/color.hpp"
-#include "debug/console/console.hpp"
+#include "celestia/console/color.hpp"
+#include "celestia/console/console.hpp"
 
 #include <algorithm>
 #include <filesystem>

@@ -13,7 +13,7 @@ public:
 
     Resolver resolver = Resolver(ctx);
 
-    resolver.resolve_root(unit._root);
+    resolver.resolve_root(unit.root);
   }
 };
 

@@ -78,9 +78,7 @@ void IRDumper::dump_module(const ir::IRProgram &program, const ir::IRModule &mod
   }
 
   for (const auto &vtable : module.vtables) {
-    out << "    vtable #" << vtable.id.index()
-        << " interface=" << vtable.interface_id.index()
-        << " type=" << vtable.concrete_type.index() << " [";
+    out << "    vtable #" << vtable.id.index() << " interface=" << vtable.interface_id.index() << " type=" << vtable.concrete_type.index() << " [";
     for (size_t i = 0; i < vtable.methods.size(); ++i) {
       if (i) out << ", ";
       out << "@" << vtable.methods[i].index();
@@ -94,8 +92,7 @@ void IRDumper::dump_module(const ir::IRProgram &program, const ir::IRModule &mod
     for (size_t i = 0; i < function.parameters.size(); ++i) {
       if (i) out << ", ";
       const auto &parameter = function.parameters[i];
-      out << (parameter.name.is_valid() ? global.get_string(parameter.name) : "<unnamed>")
-          << ": %" << parameter.value.index() << ": ";
+      out << (parameter.name.is_valid() ? global.get_string(parameter.name) : "<unnamed>") << ": %" << parameter.value.index() << ": ";
       dump_type(global, parameter.type);
     }
     out << ") -> ";
@@ -175,29 +172,35 @@ void IRDumper::dump_type(const ir::IRGlobalContext &global, ir::TypeId id) {
     out << "interface<" << interface.module.index() << ":" << interface.id.index() << ">";
     break;
   }
-  default:
-    out << ir::type_kind_name(type.kind);
-    break;
+  default: out << ir::type_kind_name(type.kind); break;
   }
 }
 
 void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRModule &module, const ir::Instruction &instruction) {
   out << "      ";
-  if (instruction.result.is_valid()) out << "%" << instruction.result.index() << " = ";
-  else out << "inst#" << instruction.id.index() << " = ";
+  if (instruction.result.is_valid())
+    out << "%" << instruction.result.index() << " = ";
+  else
+    out << "inst#" << instruction.id.index() << " = ";
   out << instruction_kind_name(instruction.kind);
 
   for (const auto operand : instruction.operands) out << " %" << operand.index();
 
   if (instruction.kind == ir::InstructionKind::Constant) {
     out << " ";
-    std::visit([this](const auto &value) {
-      using T = std::decay_t<decltype(value)>;
-      if constexpr (std::is_same_v<T, std::monostate>) out << "<empty>";
-      else if constexpr (std::is_same_v<T, std::string>) out << std::quoted(value);
-      else if constexpr (std::is_same_v<T, char>) out << std::quoted(std::string(1, value));
-      else out << value;
-    }, instruction.data);
+    std::visit(
+        [this](const auto &value) {
+          using T = std::decay_t<decltype(value)>;
+          if constexpr (std::is_same_v<T, std::monostate>)
+            out << "<empty>";
+          else if constexpr (std::is_same_v<T, std::string>)
+            out << std::quoted(value);
+          else if constexpr (std::is_same_v<T, char>)
+            out << std::quoted(std::string(1, value));
+          else
+            out << value;
+        },
+        instruction.data);
   }
 
   if (instruction.result.is_valid()) {

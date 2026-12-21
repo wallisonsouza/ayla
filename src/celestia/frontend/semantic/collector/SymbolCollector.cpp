@@ -15,9 +15,9 @@ namespace celestia::semantic {
 SymbolCollector::SymbolCollector(SemanticContext &context) : context(context) {}
 
 void SymbolCollector::collect() {
-  if (!context.unit._root) return;
+  if (!context.unit.root) return;
 
-  collect_node(context.unit._root);
+  collect_node(context.unit.root);
 }
 
 bool SymbolCollector::has_symbol(const std::string &name) const {

@@ -25,7 +25,7 @@ void Lowering::lower_struct_declaration(const ast::StructDeclaration *node) {
     return;
   }
 
-  ir::TypeId struct_type = context.global().create_struct_type(context.unit.ir_module, struct_id);
+  ir::TypeId struct_type = context.global().create_struct_type(context.ir.module_id, struct_id);
 
   if (!struct_type.is_valid()) {
     std::cout << "[Lowering] failed to create IR type for struct '" << struct_name << "'\n";

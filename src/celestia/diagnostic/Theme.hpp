@@ -1,6 +1,6 @@
 #pragma once
 
-#include "debug/console/color.hpp"
+#include "celestia/console/color.hpp"
 
 namespace diagnostic::theme {
 

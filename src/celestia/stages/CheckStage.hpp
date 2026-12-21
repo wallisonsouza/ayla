@@ -13,7 +13,7 @@ public:
 
     TypeChecker checker(ctx);
 
-    checker.check(unit._root);
+    checker.check(unit.root);
   }
 };
 
