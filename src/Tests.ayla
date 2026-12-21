@@ -1,2 +1,4 @@
-
-let a: int = 1209
+main: fun(){
+    let a = 10
+    let b = 20
+}

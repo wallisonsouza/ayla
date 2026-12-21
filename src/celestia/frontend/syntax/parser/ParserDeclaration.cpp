@@ -49,7 +49,7 @@ Match<ast::Declaration *> Parser::parse_declaration() {
   tokens.skip_trivia();
 
   switch (tokens.kind()) {
-    
+
   case TokenKind::FUN_KEYWORD: return upcast<ast::Declaration>(parse_function_declaration(name, prefixes));
 
   case TokenKind::CAP_KEYWORD: return upcast<ast::Declaration>(parse_capability_declaration(name, prefixes));
@@ -189,20 +189,26 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix pref
 
   auto &tokens = context.tokens();
 
+  if (!tokens.match(TokenKind::LET_KEYWORD) && !tokens.match(TokenKind::CONST_KEYWORD)) { return Match<ast::VariableDeclaration *>::no_match(); }
+
+  tokens.skip_trivia();
+
   auto pattern_result = parse_pattern();
 
-  if (pattern_result.is_error() || pattern_result.is_no_match()) { return Match<ast::VariableDeclaration *>::fail(); }
+  if (pattern_result.is_error() || pattern_result.is_no_match()) return Match<ast::VariableDeclaration *>::fail();
+
+  tokens.skip_trivia();
 
   ast::Expression *initializer = nullptr;
 
   if (tokens.match(TokenKind::ASSIGN)) {
 
+    tokens.skip_trivia();
+
     auto initializer_result = parse_expression();
 
     if (!initializer_result) {
-
       parser::diagnostics::report_expected_expression(context);
-
       return Match<ast::VariableDeclaration *>::fail();
     }
 
