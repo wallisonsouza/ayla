@@ -5,8 +5,8 @@
 #include <utility>
 #include <vector>
 
-#include "celestia/ir/IRIds.hpp"
-#include "celestia/ir/TypeKind.hpp"
+#include "celestia/middleend/ir/IRIds.hpp"
+#include "celestia/middleend/ir/TypeKind.hpp"
 
 namespace celestia::ir {
 

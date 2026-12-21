@@ -1,5 +1,5 @@
-#include "celestia/ir/IRIds.hpp"
-#include "celestia/transpiler/CGenerator.hpp"
+#include "celestia/middleend/ir/IRIds.hpp"
+#include "celestia/backend/transpiler/CGenerator.hpp"
 
 namespace celestia::codegen {
 

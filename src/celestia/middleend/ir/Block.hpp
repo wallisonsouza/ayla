@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "celestia/ir/IRIds.hpp"
+#include "celestia/middleend/ir/IRIds.hpp"
 
 namespace celestia::ir {
 

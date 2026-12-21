@@ -3,9 +3,9 @@
 #include <utility>
 #include <vector>
 
-#include "celestia/ir/IRGlobal.hpp"
-#include "celestia/ir/IRProgram.hpp"
-#include "celestia/ir/Value.hpp"
+#include "celestia/middleend/ir/IRGlobal.hpp"
+#include "celestia/middleend/ir/IRProgram.hpp"
+#include "celestia/middleend/ir/Value.hpp"
 namespace celestia::ir {
 
 class IRContext {

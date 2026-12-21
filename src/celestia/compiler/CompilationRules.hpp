@@ -14,16 +14,16 @@ enum class StageId { Lex, ModuleParser, BuiltinModule, Parser, ModuleSetup, Reso
 
 inline std::string_view stage_name(StageId id) {
   switch (id) {
-    case StageId::Lex:             return "lex";
-    case StageId::ModuleParser:    return "module_parser";
-    case StageId::BuiltinModule:   return "builtin_module";
-    case StageId::Parser:          return "parser";
-    case StageId::ModuleSetup:     return "module_setup";
-    case StageId::Resolver:        return "resolver";
-    case StageId::Check:           return "check";
-    case StageId::Lowering:        return "lowering";
-    case StageId::Transpile:       return "transpile";
-    case StageId::SymbolCollector: return "symbol_collector";
+  case StageId::Lex: return "lex";
+  case StageId::ModuleParser: return "module_parser";
+  case StageId::BuiltinModule: return "builtin_module";
+  case StageId::Parser: return "parser";
+  case StageId::ModuleSetup: return "module_setup";
+  case StageId::Resolver: return "resolver";
+  case StageId::Check: return "check";
+  case StageId::Lowering: return "lowering";
+  case StageId::Transpile: return "transpile";
+  case StageId::SymbolCollector: return "symbol_collector";
   }
 
   return "<unknown>";

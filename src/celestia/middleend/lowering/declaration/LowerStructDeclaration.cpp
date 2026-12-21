@@ -1,4 +1,4 @@
-#include "celestia/lowering/Lowering.hpp"
+#include "celestia/middleend/lowering/Lowering.hpp"
 
 #include <iostream>
 

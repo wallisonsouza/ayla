@@ -8,7 +8,7 @@
 #include "celestia/ast/expression/BinaryExpression.hpp"
 #include "celestia/ast/expression/IdentifierExpression.hpp"
 
-#include "celestia/lowering/LoweringContext.hpp"
+#include "celestia/middleend/lowering/LoweringContext.hpp"
 
 namespace celestia::lowering {
 

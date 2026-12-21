@@ -1,9 +1,9 @@
 #pragma once
 
-#include "celestia/ir/IRContext.hpp"
-#include "celestia/ir/IRIds.hpp"
-#include "celestia/ir/IRProgram.hpp"
-#include "celestia/ir/Value.hpp"
+#include "celestia/middleend/ir/IRContext.hpp"
+#include "celestia/middleend/ir/IRIds.hpp"
+#include "celestia/middleend/ir/IRProgram.hpp"
+#include "celestia/middleend/ir/Value.hpp"
 
 #include <ostream>
 #include <unordered_set>

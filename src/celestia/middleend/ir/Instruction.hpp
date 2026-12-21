@@ -1,7 +1,7 @@
 #pragma once
 
-#include "celestia/ir/InstructionKind.hpp"
-#include "celestia/ir/IRIds.hpp"
+#include "celestia/middleend/ir/InstructionKind.hpp"
+#include "celestia/middleend/ir/IRIds.hpp"
 #include <string>
 #include <variant>
 

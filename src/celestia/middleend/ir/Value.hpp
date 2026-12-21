@@ -2,9 +2,9 @@
 
 #include <vector>
 
-#include "celestia/ir/IRIds.hpp"
-#include "celestia/ir/IRTable.hpp"
-#include "celestia/ir/Instruction.hpp"
+#include "celestia/middleend/ir/IRIds.hpp"
+#include "celestia/middleend/ir/IRTable.hpp"
+#include "celestia/middleend/ir/Instruction.hpp"
 
 namespace celestia::ir {
 

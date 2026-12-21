@@ -1,5 +1,5 @@
 #include "celestia/ast/patterns/NamedPatternNode.hpp"
-#include "celestia/lowering/Lowering.hpp"
+#include "celestia/middleend/lowering/Lowering.hpp"
 
 namespace celestia::lowering {
 

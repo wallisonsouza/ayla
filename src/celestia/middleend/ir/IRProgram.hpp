@@ -3,8 +3,8 @@
 #include <memory>
 #include <vector>
 
-#include "celestia/ir/IRGlobal.hpp"
-#include "celestia/ir/Value.hpp"
+#include "celestia/middleend/ir/IRGlobal.hpp"
+#include "celestia/middleend/ir/Value.hpp"
 #include "celestia/semantic/id/ids.hpp"
 
 namespace celestia::ir {

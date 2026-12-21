@@ -2,7 +2,7 @@
 
 #include "celestia/compiler/CompilationUnit.hpp"
 #include "celestia/compiler/Compiler.hpp"
-#include "celestia/ir/IRContext.hpp"
+#include "celestia/middleend/ir/IRContext.hpp"
 
 namespace celestia::lowering {
 

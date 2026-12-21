@@ -5,7 +5,7 @@
 #include "celestia/core/source/Source.hpp"
 #include "celestia/core/token/token_stream.hpp"
 #include "celestia/diagnostic/DiagnosticContext.hpp"
-#include "celestia/ir/IRIds.hpp"
+#include "celestia/middleend/ir/IRIds.hpp"
 #include "celestia/semantic/SemanticInfo.hpp"
 
 struct CompilationUnit {

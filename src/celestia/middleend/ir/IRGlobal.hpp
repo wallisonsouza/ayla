@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include "celestia/ir/Type.hpp"
+#include "celestia/middleend/ir/Type.hpp"
 
 namespace celestia::ir {
 
