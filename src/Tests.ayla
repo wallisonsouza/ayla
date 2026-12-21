@@ -1,3 +1,4 @@
+
 main: fun() -> Int {
     let a = 10
     let b = 20

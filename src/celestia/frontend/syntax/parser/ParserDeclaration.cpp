@@ -4,6 +4,7 @@
 #include "celestia/frontend/ast/declaration/EnumDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/ImplementationDeclaration.hpp"
+#include "celestia/frontend/ast/declaration/ImportDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/StructDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/TypeDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"

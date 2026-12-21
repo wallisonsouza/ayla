@@ -3,7 +3,7 @@
 #include "celestia/stages/CTranspilerStage.hpp"
 #include "celestia/stages/CheckStage.hpp"
 #include "celestia/stages/LexerStage.hpp"
-#include "celestia/stages/LoweringStage.hpp"
+#include "celestia/middleend/lowering/LoweringStage.hpp"
 #include "celestia/stages/ParserStage.hpp"
 #include "celestia/stages/ResolverStage.hpp"
 #include "celestia/stages/SymbolCollectorStage.hpp"
