@@ -1,3 +1,4 @@
+#include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
 #include "celestia/middleend/lowering/Lowering.hpp"
 
 namespace celestia::lowering {
@@ -6,46 +7,67 @@ void Lowering::lower_function_declaration(const ast::FunctionDeclaration *node) 
 
   if (!node || !node->name) return;
 
-  if (!node->return_type) return;
+  // The resolved function type is stored on the function's semantic symbol.
+  // Reading it here also handles return types inferred by the type checker.
+  const semantic::SymbolId symbol_id = context.unit.semantic.symbol(node);
 
-  auto return_type_id = context.unit.semantic.type(node->return_type);
+  if (!symbol_id.is_valid()) return;
 
-  if (!return_type_id.is_valid()) return;
+  const auto &symbol = context.compiler.environment().symbols.get(symbol_id);
 
-  ir::StringId name = context.global().intern_string(node->name->get_str());
+  if (!symbol.type.is_valid()) return;
 
-  ir::TypeId return_type = lower_type(return_type_id);
+  const auto &semantic_type = context.compiler.environment().types.get(symbol.type);
 
-  if (!return_type.is_valid()) return;
+  if (semantic_type.kind != semantic::TypeKind::Function) return;
 
-  ir::FunctionId function_id = context.ir.create_function(name, return_type);
+  const auto &function_type = static_cast<const semantic::FunctionType &>(semantic_type);
+
+  if (!function_type.return_type.is_valid()) return;
+
+  const ir::StringId name = context.global().intern_string(node->name->get_str());
+  const ir::TypeId return_type = lower_type(function_type.return_type);
+
+  if (!name.is_valid() || !return_type.is_valid()) return;
+
+  const ir::FunctionId function_id = context.ir.create_function(name, return_type);
 
   if (!function_id.is_valid()) return;
 
-  for (const auto *parameter : node->parameters) {
+  // Parameter types come from the resolved semantic function type. This keeps
+  // lowering independent from whether the source parameter had an annotation.
+  for (size_t i = 0; i < node->parameters.size(); ++i) {
 
-    if (!parameter) continue;
+    const auto *parameter = node->parameters[i];
 
-    if (parameter->kind != ast::NodeKind::NamedPattern) continue;
+    if (!parameter || parameter->kind != ast::NodeKind::NamedPattern) continue;
 
-    auto *p = static_cast<const ast::NamedPattern *>(parameter);
+    const auto *named = static_cast<const ast::NamedPattern *>(parameter);
 
-    auto parameter_type_id = context.unit.semantic.type(p);
+    if (!named->name || i >= function_type.params.size()) continue;
+
+    const semantic::TypeId parameter_type_id = function_type.params[i];
 
     if (!parameter_type_id.is_valid()) continue;
 
-    ir::StringId parameter_name = context.global().intern_string(p->name->str);
+    const ir::TypeId parameter_type = lower_type(parameter_type_id);
 
-    ir::TypeId type = lower_type(parameter_type_id);
+    if (!parameter_type.is_valid()) continue;
 
-    if (!type.is_valid()) continue;
+    const ir::StringId parameter_name = context.global().intern_string(named->name->str);
 
-    ir::ValueId value = context.ir.create_value(type);
+    if (!parameter_name.is_valid()) continue;
+
+    const ir::ValueId value = context.ir.create_value(parameter_type);
 
     if (!value.is_valid()) continue;
 
     context.ir.add_function_parameter(function_id, parameter_name, value);
   }
+
+  // Function bodies are not emitted yet: the current IR has no block creation
+  // or instruction-emission API for associating lowered statements with a
+  // function. Keep declaration/signature lowering separate from that work.
 }
 
 void Lowering::lower_module_declaration(const ast::ModuleDeclaration *node) {
@@ -57,8 +79,6 @@ void Lowering::lower_module_declaration(const ast::ModuleDeclaration *node) {
   const auto module_id = context.compiler.environment().modules.find(module_name);
 
   if (!module_id.is_valid()) return;
-
-  // auto &module = context.compiler.environment().modules.get(module_id);
 
   // --------------------------------------------------
   // Lower imports primeiro
