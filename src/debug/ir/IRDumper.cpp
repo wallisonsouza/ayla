@@ -181,8 +181,11 @@ void IRDumper::dump_type(const ir::IRGlobalContext &global, ir::TypeId id) {
   }
 }
 
-void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRModule &, const ir::Instruction &instruction) {
-  out << "      %" << instruction.id.index() << " = " << instruction_kind_name(instruction.kind);
+void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRModule &module, const ir::Instruction &instruction) {
+  out << "      ";
+  if (instruction.result.is_valid()) out << "%" << instruction.result.index() << " = ";
+  else out << "inst#" << instruction.id.index() << " = ";
+  out << instruction_kind_name(instruction.kind);
 
   for (const auto operand : instruction.operands) out << " %" << operand.index();
 
@@ -198,8 +201,8 @@ void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRM
   }
 
   if (instruction.result.is_valid()) {
-    const auto &value = global; // Result type is printed from the module's value table by the caller-facing IR.
-    (void)value;
+    out << " : ";
+    dump_type(global, module.values.get(instruction.result).type);
   }
   out << "\n";
 }
