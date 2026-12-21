@@ -1,9 +1,2 @@
 
-main: fun() -> Int {
-    let a = 10
-    let b = 20
-
-    let result = a + b
-
-    return result
-}
+let a: int = 1209

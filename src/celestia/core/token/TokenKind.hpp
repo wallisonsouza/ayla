@@ -4,11 +4,11 @@
 #include <string_view>
 
 enum class TokenKind : uint8_t {
-  STATIC,
+  STATIC_KEYWORD,
   INVALID,
   COMMENT,
 
-  EXTERN,
+  EXTERN_KEYWORD,
   MODULE_KEYWORD,
   ENUM_KEYWORD,
   MUT_KEYWORD,
@@ -85,11 +85,11 @@ constexpr std::string_view token_kind_name(TokenKind kind) noexcept {
 
   switch (kind) {
 
-  case TokenKind::STATIC: return "STATIC";
+  case TokenKind::STATIC_KEYWORD: return "STATIC";
   case TokenKind::INVALID: return "INVALID";
   case TokenKind::COMMENT: return "COMMENT";
 
-  case TokenKind::EXTERN: return "EXTERN";
+  case TokenKind::EXTERN_KEYWORD: return "EXTERN";
   case TokenKind::MODULE_KEYWORD: return "MODULE_KEYWORD";
   case TokenKind::MUT_KEYWORD: return "MUT_KEYWORD";
   case TokenKind::FOR_KEYWORD: return "FOR_KEYWORD";

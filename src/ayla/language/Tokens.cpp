@@ -11,7 +11,7 @@ void register_tokens(celestia::LanguageDefinition &def) {
   def.tokens.add(TokenKind::FALSE, "false", TokenGroup::Keyword);
 
   def.tokens.add(TokenKind::IF_KEYWORD, "if", TokenGroup::Keyword);
-  def.tokens.add(TokenKind::EXTERN, "extern", TokenGroup::Keyword);
+  def.tokens.add(TokenKind::EXTERN_KEYWORD, "extern", TokenGroup::Keyword);
   def.tokens.add(TokenKind::ELSE_KEYWORD, "else", TokenGroup::Keyword);
   def.tokens.add(TokenKind::WHILE_KEYWORD, "while", TokenGroup::Keyword);
   def.tokens.add(TokenKind::RETURN_KEYWORD, "return", TokenGroup::Keyword);
@@ -28,7 +28,7 @@ void register_tokens(celestia::LanguageDefinition &def) {
   def.tokens.add(TokenKind::FOR_KEYWORD, "for", TokenGroup::Keyword);
 
   // var
-  def.tokens.add(TokenKind::STATIC, "static", TokenGroup::Keyword);
+  def.tokens.add(TokenKind::STATIC_KEYWORD, "static", TokenGroup::Keyword);
   def.tokens.add(TokenKind::MUT_KEYWORD, "mut", TokenGroup::Keyword);
   def.tokens.add(TokenKind::LET_KEYWORD, "let", TokenGroup::Keyword);
   def.tokens.add(TokenKind::CONST_KEYWORD, "const", TokenGroup::Keyword);

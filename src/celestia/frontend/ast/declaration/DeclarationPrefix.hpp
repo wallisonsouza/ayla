@@ -3,7 +3,7 @@
 
 namespace celestia::ast {
 
-enum class PrefixKind : uint8_t { Public, Private, Static, Extern, Export };
+enum class PrefixKind : uint8_t {  Mut, Static, Extern, Export };
 
 struct DeclarationPrefix : Node {
   PrefixKind kind;

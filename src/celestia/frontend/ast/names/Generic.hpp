@@ -19,11 +19,11 @@ public:
 
 
 struct GenericName : NameNode {
-  Identifier *name;
+  Identifier *identifier;
   std::vector<GenericParameter *> parameters;
 
   std::string get_str() const override {
-    std::string result = name->get_str();
+    std::string result = identifier->get_str();
 
     if (!parameters.empty()) {
       result += "<";
@@ -40,7 +40,7 @@ struct GenericName : NameNode {
     return result;
   }
 
-  GenericName(Identifier *name, std::vector<GenericParameter *> parameters = {}) : NameNode(NodeKind::GenericName), name(name), parameters(std::move(parameters)) {}
+  GenericName(Identifier *name, std::vector<GenericParameter *> parameters = {}) : NameNode(NodeKind::GenericName), identifier(name), parameters(std::move(parameters)) {}
 };
 
 } // namespace celestia::ast

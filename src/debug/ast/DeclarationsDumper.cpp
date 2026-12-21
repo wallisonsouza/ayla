@@ -26,7 +26,7 @@ void AstDumper::dump_capability_declaration(const ast::CapabilityDeclaration *no
   auto object = context.object(ast::node_kind_name(node->kind));
 
   object.field("Name", node->name);
-  object.list("GenericParameters", node->generic_parameters);
+  object.list("GenericParameters", node->name->parameters);
   object.list("Members", node->members);
 }
 
@@ -35,7 +35,7 @@ void AstDumper::dump_function_declaration(const ast::FunctionDeclaration *node) 
   auto object = context.object(ast::node_kind_name(node->kind));
 
   object.field("Name", node->name);
-  object.list("GenericParameters", node->generic_parameters);
+  object.list("GenericParameters", node->name->parameters);
   object.list("Parameters", node->parameters);
   object.field("ReturnType", node->return_type);
   object.field("Body", node->body);
@@ -77,7 +77,7 @@ void AstDumper::dump_struct_declaration(const ast::StructDeclaration *node) {
   auto object = context.object(ast::node_kind_name(node->kind));
 
   object.field("Name", node->name);
-  object.list("GenericParameters", node->generic_parameters);
+  object.list("GenericParameters", node->name->parameters);
   object.list("Compositions", node->compositions);
   object.list("Fields", node->fields);
 }
@@ -87,7 +87,7 @@ void AstDumper::dump_type_declaration(const ast::TypeDeclaration *node) {
   auto object = context.object(ast::node_kind_name(node->kind));
 
   object.field("Name", node->name);
-  object.list("GenericParameters", node->generic_parameters);
+  object.list("GenericParameters", node->name->parameters);
 }
 
 void AstDumper::dump_enum_variant(const ast::EnumVariant *node) {
@@ -103,7 +103,7 @@ void AstDumper::dump_enum_declaration(const ast::EnumDeclaration *node) {
   auto g = context.object("EnumDeclaration");
 
   g.field("Name", node->name);
-  g.list("Generics", node->generic_parameters);
+  g.list("Generics", node->name->parameters);
   g.list("Variants", node->variants);
 }
 

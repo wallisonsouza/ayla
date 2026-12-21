@@ -15,7 +15,7 @@ void SymbolCollector::collect_function_declaration(ast::FunctionDeclaration *nod
 
   assert(node && node->name);
 
-  auto symbol = declare_symbol(node->name, SymbolKind::Function, Visibility::Private, node);
+  auto symbol = declare_symbol(node->name->identifier, SymbolKind::Function, Visibility::Private, node);
 
   if (!symbol.is_valid()) return;
 
@@ -25,7 +25,7 @@ void SymbolCollector::collect_function_declaration(ast::FunctionDeclaration *nod
 
   debug::Trace::header(debug::Category::SymbolCollector, "Function '{}' (scope {})", node->name->get_str(), scope.index());
 
-  for (auto *generic : node->generic_parameters) {
+  for (auto *generic : node->name->parameters) {
     if (generic) collect_node(generic);
   }
 
@@ -67,7 +67,7 @@ void SymbolCollector::collect_struct_declaration(ast::StructDeclaration *node) {
 
   assert(node && node->name);
 
-  auto symbol = declare_symbol(node->name, SymbolKind::Struct, Visibility::Private, node);
+  auto symbol = declare_symbol(node->name->identifier, SymbolKind::Struct, Visibility::Private, node);
 
   if (!symbol.is_valid()) return;
 
@@ -77,7 +77,7 @@ void SymbolCollector::collect_struct_declaration(ast::StructDeclaration *node) {
 
   debug::Trace::header(debug::Category::SymbolCollector, "Struct '{}' (scope {})", node->name->get_str(), scope.index());
 
-  for (auto *generic : node->generic_parameters) {
+  for (auto *generic : node->name->parameters) {
     if (generic) collect_node(generic);
   }
 
@@ -92,7 +92,7 @@ void SymbolCollector::collect_type_declaration(ast::TypeDeclaration *node) {
 
   assert(node && node->name);
 
-  auto symbol = declare_symbol(node->name, SymbolKind::Type, Visibility::Private, node);
+  auto symbol = declare_symbol(node->name->identifier, SymbolKind::Type, Visibility::Private, node);
 
   if (!symbol.is_valid()) return;
 
@@ -102,7 +102,7 @@ void SymbolCollector::collect_type_declaration(ast::TypeDeclaration *node) {
 
   debug::Trace::header(debug::Category::SymbolCollector, "Type '{}' (scope {})", node->name->get_str(), scope.index());
 
-  for (auto *generic : node->generic_parameters) {
+  for (auto *generic : node->name->parameters) {
     if (generic) collect_node(generic);
   }
 
@@ -121,7 +121,7 @@ void SymbolCollector::collect_enum_declaration(ast::EnumDeclaration *node) {
   assert(node && node->name);
 
   // The enum symbol belongs to the enclosing scope.
-  auto symbol = declare_symbol(node->name, SymbolKind::Enum, Visibility::Private, node);
+  auto symbol = declare_symbol(node->name->identifier, SymbolKind::Enum, Visibility::Private, node);
 
   if (!symbol.is_valid()) return;
 
@@ -132,7 +132,7 @@ void SymbolCollector::collect_enum_declaration(ast::EnumDeclaration *node) {
 
   debug::Trace::header(debug::Category::SymbolCollector, "Enum '{}' (scope {})", node->name->get_str(), scope.index());
 
-  for (auto *generic : node->generic_parameters) {
+  for (auto *generic : node->name->parameters) {
     if (generic) collect_node(generic);
   }
 
@@ -162,7 +162,7 @@ void SymbolCollector::collect_capability_declaration(ast::CapabilityDeclaration 
 
   assert(node && node->name);
 
-  auto symbol = declare_symbol(node->name, SymbolKind::Capability, Visibility::Private, node);
+  auto symbol = declare_symbol(node->name->identifier, SymbolKind::Capability, Visibility::Private, node);
 
   if (!symbol.is_valid()) return;
 
@@ -172,7 +172,7 @@ void SymbolCollector::collect_capability_declaration(ast::CapabilityDeclaration 
 
   debug::Trace::header(debug::Category::SymbolCollector, "Capability '{}' (scope {})", node->name->get_str(), scope.index());
 
-  for (auto *generic : node->generic_parameters) {
+  for (auto *generic : node->name->parameters) {
     if (generic) collect_node(generic);
   }
 

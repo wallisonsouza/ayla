@@ -10,6 +10,7 @@ target_sources(ayla PRIVATE
 
     # Parser
 
+    ${CMAKE_CURRENT_LIST_DIR}/parser/ParserImpl.cpp
     ${CMAKE_CURRENT_LIST_DIR}/parser/ParserGenerics.cpp
     ${CMAKE_CURRENT_LIST_DIR}/parser/Modules.cpp
     ${CMAKE_CURRENT_LIST_DIR}/parser/Parser.cpp

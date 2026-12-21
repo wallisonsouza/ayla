@@ -14,9 +14,7 @@ namespace celestia::ast {
 
 struct FunctionDeclaration : Declaration {
 
-  Identifier *name;
-
-  std::vector<GenericParameter *> generic_parameters;
+  GenericName *name;
 
   std::vector<PatternNode *> parameters;
 
@@ -24,12 +22,8 @@ struct FunctionDeclaration : Declaration {
 
   BlockExpression *body;
 
-  FunctionDeclaration(Identifier *name = nullptr,
-                      std::vector<GenericParameter *> generic_parameters = {},
-                      std::vector<PatternNode *> parameters = {},
-                      Type *return_type = nullptr,
-                      BlockExpression *body = nullptr)
+  FunctionDeclaration(GenericName *name = nullptr, std::vector<PatternNode *> parameters = {}, Type *return_type = nullptr, BlockExpression *body = nullptr)
 
-      : Declaration(NodeKind::FunctionDeclaration), name(name), generic_parameters(std::move(generic_parameters)), parameters(std::move(parameters)), return_type(return_type), body(body) {}
+      : Declaration(NodeKind::FunctionDeclaration), name(name), parameters(std::move(parameters)), return_type(return_type), body(body) {}
 };
 } // namespace celestia::ast

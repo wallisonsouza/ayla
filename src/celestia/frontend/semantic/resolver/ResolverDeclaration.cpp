@@ -41,7 +41,10 @@ void Resolver::resolve_enum_declaration(ast::EnumDeclaration *node) {
 
   stack.push(scope);
 
-  for (auto *generic : node->generic_parameters) {
+
+  auto *name = node->name;
+
+  for (auto *generic : name->parameters) {
     if (generic) resolve_node(generic);
   }
 
@@ -67,8 +70,11 @@ void Resolver::resolve_function_declaration(ast::FunctionDeclaration *node) {
 
   stack.push(scope);
 
+
+  auto *name = node->name;
+
   // // generics
-  for (auto *generic : node->generic_parameters) {
+  for (auto *generic : name->parameters) {
     if (generic) { resolve_node(generic); }
   }
 
@@ -99,8 +105,11 @@ void Resolver::resolve_struct_declaration(ast::StructDeclaration *node) {
 
   stack.push(scope);
 
+
+  auto *name = node->name;
+
   // generics
-  for (auto *generic : node->generic_parameters) {
+  for (auto *generic : name->parameters) {
     if (generic) resolve_node(generic);
   }
 

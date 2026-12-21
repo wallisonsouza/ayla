@@ -22,7 +22,7 @@ void AstDumper::dump_generic_name(const ast::GenericName *node) {
   
   auto g = context.object("GenericName");
 
-  g.field("name", node->name);
+  g.field("name", node->identifier);
 
   g.list("generics", node->parameters);
 }
