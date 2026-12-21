@@ -1,7 +1,7 @@
 #pragma once
 
 #include "celestia/core/visitor/Stage.hpp"
-#include "celestia/semantic/collector/SymbolCollector.hpp"
+#include "celestia/frontend/semantic/collector/SymbolCollector.hpp"
 
 namespace celestia::semantic {
 
