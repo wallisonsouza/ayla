@@ -1,0 +1,25 @@
+#pragma once
+
+#include "Declaration.hpp"
+
+#include "celestia/frontend/ast/names/Generic.hpp"
+
+#include <utility>
+#include <vector>
+
+namespace celestia::ast {
+
+struct CapabilityDeclaration : Declaration {
+
+  Identifier *name;
+
+  std::vector<GenericParameter *> generic_parameters;
+
+  std::vector<Declaration *> members;
+
+  CapabilityDeclaration(Identifier *name, std::vector<GenericParameter *> generic_parameters, std::vector<Declaration *> members)
+
+      : Declaration(NodeKind::CapabilityDeclaration), name(name), generic_parameters(std::move(generic_parameters)), members(std::move(members)) {}
+};
+
+} // namespace celestia::ast

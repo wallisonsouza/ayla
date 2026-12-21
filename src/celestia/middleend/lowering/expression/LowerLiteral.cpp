@@ -1,6 +1,6 @@
-#include "celestia/ast/expression/BoolLiteral.hpp"
-#include "celestia/ast/expression/NumberLiteral.hpp"
-#include "celestia/ast/expression/StringLiteral.hpp"
+#include "celestia/frontend/ast/expression/BoolLiteral.hpp"
+#include "celestia/frontend/ast/expression/NumberLiteral.hpp"
+#include "celestia/frontend/ast/expression/StringLiteral.hpp"
 
 #include "celestia/middleend/lowering/Lowering.hpp"
 

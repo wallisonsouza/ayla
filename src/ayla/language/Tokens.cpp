@@ -1,5 +1,5 @@
 #include "celestia/core/token/TokenKind.hpp"
-#include "celestia/language/LanguageDefinition.hpp"
+#include "celestia/frontend/language/LanguageDefinition.hpp"
 
 namespace ayla::language {
 

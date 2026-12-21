@@ -4,7 +4,7 @@
 #include "celestia/compiler/CompilationRules.hpp"
 #include "celestia/compiler/CompilationUnit.hpp"
 #include "celestia/compiler/CompilerEnvironment.hpp"
-#include "celestia/language/LanguageDefinition.hpp"
+#include "celestia/frontend/language/LanguageDefinition.hpp"
 
 #include <string>
 #include <string_view>

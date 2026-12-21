@@ -3,11 +3,11 @@
 #include "celestia/compiler/TypeManager.hpp"
 #include "celestia/compiler/UnitManager.hpp"
 #include "celestia/core/managers/source_manager.hpp"
-#include "celestia/language/LanguageDefinition.hpp"
-#include "celestia/semantic/module/ModuleIndex.hpp"
-#include "celestia/semantic/module/ModuleManager.hpp"
-#include "celestia/semantic/scope/ScopeManager.hpp"
-#include "celestia/semantic/symbol/SymbolManager.hpp"
+#include "celestia/frontend/language/LanguageDefinition.hpp"
+#include "celestia/frontend/semantic/module/ModuleIndex.hpp"
+#include "celestia/frontend/semantic/module/ModuleManager.hpp"
+#include "celestia/frontend/semantic/scope/ScopeManager.hpp"
+#include "celestia/frontend/semantic/symbol/SymbolManager.hpp"
 
 struct BuiltinTypes {
   celestia::semantic::TypeId int_type = celestia::semantic::TypeId::invalid();

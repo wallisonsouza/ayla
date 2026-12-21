@@ -80,8 +80,8 @@ add_executable(ayla
     ${AYLA_INFRASTRUCTURE_SOURCES}
 )
 
-add_subdirectory(src/celestia/semantic)
-add_subdirectory(src/celestia/syntax)
+add_subdirectory(src/celestia/frontend/semantic)
+add_subdirectory(src/celestia/frontend/syntax)
 add_subdirectory(src/debug)
 # -------------------------------------------------------------
 # Includes

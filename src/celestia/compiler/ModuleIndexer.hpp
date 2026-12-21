@@ -1,9 +1,9 @@
 
 #include "celestia/compiler/CompilerEnvironment.hpp"
-#include "celestia/syntax/lexer/Lexer.hpp"
-#include "celestia/syntax/lexer/LexerContext.hpp"
-#include "celestia/syntax/parser/Parser.hpp"
-#include "celestia/syntax/parser/ParserContext.hpp"
+#include "celestia/frontend/syntax/lexer/Lexer.hpp"
+#include "celestia/frontend/syntax/lexer/LexerContext.hpp"
+#include "celestia/frontend/syntax/parser/Parser.hpp"
+#include "celestia/frontend/syntax/parser/ParserContext.hpp"
 #include <filesystem>
 #include <vector>
 

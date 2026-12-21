@@ -1,7 +1,7 @@
 #pragma once
 
 #include "TreeLayout.hpp"
-#include "celestia/ast/Node.hpp"
+#include "celestia/frontend/ast/Node.hpp"
 #include "debug/console/color.hpp"
 #include "debug/console/console.hpp"
 

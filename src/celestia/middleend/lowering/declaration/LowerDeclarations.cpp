@@ -1,4 +1,4 @@
-#include "celestia/ast/NodeCast.hpp"
+#include "celestia/frontend/ast/NodeCast.hpp"
 #include "celestia/middleend/lowering/Lowering.hpp"
 
 namespace celestia::lowering {

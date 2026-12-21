@@ -1,8 +1,8 @@
 #include "celestia/compiler/CompilationUnit.hpp"
 #include "celestia/compiler/Compiler.hpp"
 #include "celestia/core/visitor/Stage.hpp"
-#include "celestia/syntax/lexer/Lexer.hpp"
-#include "celestia/syntax/lexer/LexerContext.hpp"
+#include "celestia/frontend/syntax/lexer/Lexer.hpp"
+#include "celestia/frontend/syntax/lexer/LexerContext.hpp"
 
 class LexerStage : public Stage {
 public:

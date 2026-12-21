@@ -1,12 +1,12 @@
 #pragma once
 
-#include "celestia/ast/RootNode.hpp"
+#include "celestia/frontend/ast/RootNode.hpp"
 #include "celestia/compiler/CompileFlags.hpp"
 #include "celestia/core/source/Source.hpp"
 #include "celestia/core/token/token_stream.hpp"
 #include "celestia/diagnostic/DiagnosticContext.hpp"
 #include "celestia/middleend/ir/IRIds.hpp"
-#include "celestia/semantic/SemanticInfo.hpp"
+#include "celestia/frontend/semantic/SemanticInfo.hpp"
 
 struct CompilationUnit {
 

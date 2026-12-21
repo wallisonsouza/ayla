@@ -1,7 +1,7 @@
 #pragma once
 
 #include "celestia/compiler/CompilationUnit.hpp"
-#include "celestia/semantic/id/ids.hpp"
+#include "celestia/frontend/semantic/id/ids.hpp"
 
 #include <memory>
 #include <vector>

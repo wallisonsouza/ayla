@@ -1,5 +1,5 @@
-#include "celestia/ast/types/GenericType.hpp"
-#include "celestia/ast/types/NamedType.hpp"
+#include "celestia/frontend/ast/types/GenericType.hpp"
+#include "celestia/frontend/ast/types/NamedType.hpp"
 #include "debug/ast/AstDumper.hpp"
 
 #include <format>

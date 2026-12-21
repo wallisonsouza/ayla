@@ -1,11 +1,11 @@
 
-#include "celestia/ast/expression/AssignmentExpression.hpp"
-#include "celestia/ast/expression/BinaryExpression.hpp"
-#include "celestia/ast/expression/CallExpression.hpp"
-#include "celestia/ast/expression/IdentifierExpression.hpp"
-#include "celestia/ast/expression/IndexAcessExpression.hpp"
-#include "celestia/ast/expression/MemberAccessExpression.hpp"
-#include "celestia/ast/expression/UnaryExpression.hpp"
+#include "celestia/frontend/ast/expression/AssignmentExpression.hpp"
+#include "celestia/frontend/ast/expression/BinaryExpression.hpp"
+#include "celestia/frontend/ast/expression/CallExpression.hpp"
+#include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
+#include "celestia/frontend/ast/expression/IndexAcessExpression.hpp"
+#include "celestia/frontend/ast/expression/MemberAccessExpression.hpp"
+#include "celestia/frontend/ast/expression/UnaryExpression.hpp"
 #include "debug/ast/AstDumper.hpp"
 #include <format>
 

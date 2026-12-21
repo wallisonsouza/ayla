@@ -1,7 +1,7 @@
 #include "celestia/compiler/Compiler.hpp"
 #include "celestia/core/visitor/Stage.hpp"
-#include "celestia/syntax/parser/Parser.hpp"
-#include "celestia/syntax/parser/ParserContext.hpp"
+#include "celestia/frontend/syntax/parser/Parser.hpp"
+#include "celestia/frontend/syntax/parser/ParserContext.hpp"
 
 class ParserStage : public Stage {
 public:

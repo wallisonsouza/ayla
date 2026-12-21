@@ -1,14 +1,14 @@
 
 #include "debug/ast/AstDumper.hpp"
 
-#include "celestia/ast/declaration/CapabilityDeclaration.hpp"
-#include "celestia/ast/declaration/EnumDeclaration.hpp"
-#include "celestia/ast/declaration/FunctionDeclaration.hpp"
-#include "celestia/ast/declaration/ImplementationDeclaration.hpp"
-#include "celestia/ast/declaration/ModuleDeclaration.hpp"
-#include "celestia/ast/declaration/StructDeclaration.hpp"
-#include "celestia/ast/declaration/TypeDeclaration.hpp"
-#include "celestia/ast/declaration/VariableDeclaration.hpp"
+#include "celestia/frontend/ast/declaration/CapabilityDeclaration.hpp"
+#include "celestia/frontend/ast/declaration/EnumDeclaration.hpp"
+#include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
+#include "celestia/frontend/ast/declaration/ImplementationDeclaration.hpp"
+#include "celestia/frontend/ast/declaration/ModuleDeclaration.hpp"
+#include "celestia/frontend/ast/declaration/StructDeclaration.hpp"
+#include "celestia/frontend/ast/declaration/TypeDeclaration.hpp"
+#include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
 
 namespace celestia::debug {
 

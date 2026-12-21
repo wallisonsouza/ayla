@@ -1,7 +1,7 @@
 
-#include "celestia/ast/expression/BoolLiteral.hpp"
-#include "celestia/ast/expression/NumberLiteral.hpp"
-#include "celestia/ast/expression/StringLiteral.hpp"
+#include "celestia/frontend/ast/expression/BoolLiteral.hpp"
+#include "celestia/frontend/ast/expression/NumberLiteral.hpp"
+#include "celestia/frontend/ast/expression/StringLiteral.hpp"
 #include "debug/ast/AstDumper.hpp"
 #include <format>
 

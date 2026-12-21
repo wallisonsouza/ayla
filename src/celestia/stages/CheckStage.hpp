@@ -1,7 +1,7 @@
 #pragma once
 
 #include "celestia/core/visitor/Stage.hpp"
-#include "celestia/semantic/checker/TypeChecker.hpp"
+#include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 
 namespace celestia::semantic {
 

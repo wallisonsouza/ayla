@@ -1,6 +1,6 @@
 #pragma once
 
-#include "celestia/language/LanguageDefinition.hpp"
+#include "celestia/frontend/language/LanguageDefinition.hpp"
 
 namespace ayla::language {
 

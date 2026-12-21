@@ -1,8 +1,8 @@
 #pragma once
 
 #include "celestia/core/memory/Arena.hpp"
-#include "celestia/semantic/id/ids.hpp"
-#include "celestia/semantic/types/type.hpp"
+#include "celestia/frontend/semantic/id/ids.hpp"
+#include "celestia/frontend/semantic/types/type.hpp"
 
 #include <unordered_map>
 #include <vector>

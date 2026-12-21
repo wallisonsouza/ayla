@@ -4,7 +4,7 @@
 #include "celestia/core/token/Location.hpp"
 #include "celestia/core/token/Token.hpp"
 #include "celestia/core/token/TokenKind.hpp"
-#include "celestia/semantic/id/ids.hpp"
+#include "celestia/frontend/semantic/id/ids.hpp"
 
 #include <cstdint>
 #include <string>
