@@ -1,4 +1,8 @@
-Entity<T>: struct {
-    id: Int
-    data: T
+main: fun() -> Int {
+    let a = 10
+    let b = 20
+
+    let result = a + b
+
+    return result
 }

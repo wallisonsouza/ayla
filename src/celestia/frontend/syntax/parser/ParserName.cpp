@@ -1,4 +1,5 @@
 
+#include "celestia/frontend/ast/names/Generic.hpp"
 #include "celestia/frontend/ast/names/Qualified.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 
