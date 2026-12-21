@@ -1,4 +1,4 @@
-Entity: struct<T> {
+Entity<T>: struct {
     id: Int
     data: T
 }
