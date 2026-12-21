@@ -1,8 +1,8 @@
 #include "celestia/compiler/CompilationUnit.hpp"
 #include "celestia/compiler/Compiler.hpp"
 #include "celestia/core/visitor/Stage.hpp"
-#include "celestia/ir/IRDumper.hpp"
-#include "celestia/lowering/Lowering.hpp"
+#include "celestia/middleend/ir/IRDumper.hpp"
+#include "celestia/middleend/lowering/Lowering.hpp"
 
 #include <iostream>
 
