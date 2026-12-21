@@ -68,6 +68,12 @@ public:
 
   Match<ast::EnumDeclaration *> parse_enum_declaration(ast::GenericName *name, prefix prefixes);
 
+  Match<std::vector<ast::PatternNode *>> parse_function_parameters();
+
+  Match<ast::Type *> parse_function_return_type();
+
+  Match<ast::BlockExpression *> parse_function_body(bool required);
+
   Match<ast::FunctionDeclaration *> parse_function_declaration(ast::GenericName *name, prefix prefixes, bool require_body = true);
 
   Match<ast::Declaration *> parse_capability_member(prefix prefixes);
