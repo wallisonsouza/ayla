@@ -313,8 +313,9 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
 
     items.push_back(item);
 
-    tokens.skip_trivia();
-
+    // Preserve the first newline after an item so it can be consumed
+    // as the block-item separator. skip_trivia() here would consume it
+    // before the separator check, causing the next item to fail parsing.
     if (tokens.check(TokenKind::CLOSE_BRACE)) break;
 
     if (tokens.check(TokenKind::UNDERSCORE)) break;
