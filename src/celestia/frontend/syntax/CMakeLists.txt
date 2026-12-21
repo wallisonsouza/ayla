@@ -9,7 +9,7 @@ target_sources(ayla PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/lexer/MatchString.cpp
 
     # Parser
-
+    ${CMAKE_CURRENT_LIST_DIR}/parser/ParserFunction.cpp
     ${CMAKE_CURRENT_LIST_DIR}/parser/ParserImpl.cpp
     ${CMAKE_CURRENT_LIST_DIR}/parser/ParserGenerics.cpp
     ${CMAKE_CURRENT_LIST_DIR}/parser/Modules.cpp
