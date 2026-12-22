@@ -13,7 +13,7 @@ TypeId TypeChecker::check_name_pattern(ast::NamedPattern *pattern, ExpectedType 
   SymbolId symbol_id = semantic.symbol(pattern);
 
   if (!symbol_id.is_valid()) {
-    error(pattern, "pattern has invalid SymbolId");
+    internal_error("named pattern has no associated symbol");
     return TypeId::invalid();
   }
 
@@ -23,7 +23,6 @@ TypeId TypeChecker::check_name_pattern(ast::NamedPattern *pattern, ExpectedType 
     TypeId declared_type = resolve_type(pattern->type_annotation);
 
     if (!declared_type.is_valid()) {
-      error(pattern, "invalid pattern type annotation");
       return TypeId::invalid();
     }
 
