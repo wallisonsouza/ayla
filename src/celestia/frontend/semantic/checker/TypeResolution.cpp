@@ -102,7 +102,6 @@ TypeId TypeChecker::resolve_generic_type(ast::GenericType *node) {
 
   if (!type.is_valid()) {
     internal_error("failed to create generic type instance after validating its arguments");
-    return TypeId::invalid();
   }
   return type;
 }
@@ -116,7 +115,6 @@ TypeId TypeChecker::resolve_named_type(ast::NamedType *node) {
   if (!symbol_id.is_valid()) {
 
     internal_error("named type node has no resolved symbol");
-    return TypeId::invalid();
   }
 
   auto &symbol = context.get_env().symbols.get(symbol_id);
@@ -124,7 +122,6 @@ TypeId TypeChecker::resolve_named_type(ast::NamedType *node) {
   if (!symbol.type.is_valid()) {
 
     internal_error("resolved type symbol has no TypeId");
-    return TypeId::invalid();
   }
 
   return symbol.type;
