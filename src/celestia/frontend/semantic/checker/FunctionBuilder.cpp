@@ -28,7 +28,7 @@ TypeId TypeChecker::build_function_type(ast::FunctionDeclaration *node) {
   if (!build_function_return_type(node, function_type)) return TypeId::invalid();
 
   env.symbols.get(symbol_id).type = function_type_id;
-  debug::Trace::log(debug::Category::TypeChecker, "Function type built: TypeId={}, return state={}", function_type_id.index(), static_cast<int>(function_type.return_state));
+  debug::Trace::log(debug::Category::TypeChecker, "Function type built: {}, return state={}", describe_type(function_type_id), static_cast<int>(function_type.return_state));
   return function_type_id;
 }
 
@@ -70,7 +70,7 @@ bool TypeChecker::build_function_return_type(ast::FunctionDeclaration *node, Fun
     return false;
   }
 
-  debug::Trace::log(debug::Category::TypeChecker, "Function has explicit return TypeId={}", return_type.index());
+  debug::Trace::log(debug::Category::TypeChecker, "Function has explicit return type: {}", describe_type(return_type));
   function_type.return_type = return_type;
   function_type.return_state = ReturnTypeState::Explicit;
   return true;
