@@ -1,4 +1,5 @@
 #include "celestia/frontend/ast/NodeCast.hpp"
+#include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 
 namespace celestia::semantic {
