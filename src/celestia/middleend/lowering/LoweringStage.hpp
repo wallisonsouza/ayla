@@ -9,6 +9,10 @@ public:
 
     if (!unit.root || unit.root->modules.empty()) return;
 
+    // The checked HIR is now the canonical semantic snapshot for the unit.
+    // Legacy lowering remains AST-backed until each lowering handler is migrated.
+    if (!unit.hir) return;
+
     auto &program = compiler.ir_program();
 
     for (auto *mod : unit.root->modules) {
