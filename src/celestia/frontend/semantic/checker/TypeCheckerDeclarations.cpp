@@ -5,7 +5,6 @@
 #include "celestia/frontend/semantic/checker/Guard.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostics.hpp"
-#include <iostream>
 namespace celestia::semantic {
 
 TypeId TypeChecker::check_root(ast::RootNode *node) {
@@ -94,8 +93,6 @@ TypeId TypeChecker::check_module_declaration(ast::ModuleDeclaration *node) {
 
   module.add_state(ModuleState::Checked);
 
-  std::cout << "[TypeChecker] module checked\n";
-
   return context.get_env().builtins.void_type;
 }
 
@@ -109,8 +106,6 @@ TypeId TypeChecker::check_import_declaration(ast::ImportDeclaration *node) {
 
 TypeId TypeChecker::check_module_init_declaration(ast::ModuleInitDeclaration *node) {
   if (!node) return TypeId::invalid();
-
-  std::cout << "[TypeChecker] checking module init\n";
 
   if (!node->body) return context.get_env().builtins.void_type;
 
