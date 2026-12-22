@@ -83,8 +83,6 @@ TypeId TypeChecker::check_module_declaration(ast::ModuleDeclaration *node) {
 
   auto &module = context.get_env().modules.get(module_id);
 
-  std::cout << "[TypeChecker] checking module: " << module.name() << '\n';
-
   for (auto *declaration : node->declarations) {
     if (!declaration) continue;
 
