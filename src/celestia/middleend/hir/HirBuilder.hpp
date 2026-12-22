@@ -15,6 +15,8 @@
 #include "celestia/frontend/semantic/SemanticInfo.hpp"
 #include "celestia/middleend/hir/HirNode.hpp"
 
+#include <utility>
+
 namespace celestia::hir {
 
 // Converts checked AST into an AST-independent, typed/resolved tree.
@@ -64,9 +66,10 @@ private:
       Node result = base(fn, Kind::Function);
       for (auto *parameter : fn->parameters) {
         Node child = base(parameter, Kind::Parameter);
-        child.text = parameter && parameter->kind == ast::NodeKind::NamedPattern
-                         ? static_cast<const ast::NamedPattern *>(parameter)->name->get_str()
-                         : std::string{};
+        if (parameter && parameter->kind == ast::NodeKind::NamedPattern) {
+          const auto *named = static_cast<const ast::NamedPattern *>(parameter);
+          if (named->name) child.text = named->name->get_str();
+        }
         child.symbol = info_.symbol(parameter);
         child.type = info_.type(parameter);
         result.children.push_back(std::move(child));
