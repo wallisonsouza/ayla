@@ -1,11 +1,15 @@
 #include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostics.hpp"
+#include "celestia/frontend/semantic/resolver/Trace.hpp"
 
 namespace celestia::semantic {
 
 TypeId TypeChecker::build_function_type(ast::FunctionDeclaration *node) {
   assert(node);
+
+  debug::Trace::header(debug::Category::TypeChecker, "Building function type");
+  debug::Trace::log(debug::Category::TypeChecker, "Parameter count: {}", node->parameters.size());
 
   auto &semantic = context.unit.semantic;
   auto &env = context.get_env();
@@ -24,6 +28,7 @@ TypeId TypeChecker::build_function_type(ast::FunctionDeclaration *node) {
   if (!build_function_return_type(node, function_type)) return TypeId::invalid();
 
   env.symbols.get(symbol_id).type = function_type_id;
+  debug::Trace::log(debug::Category::TypeChecker, "Function type built: TypeId={}, return state={}", function_type_id.index(), static_cast<int>(function_type.return_state));
   return function_type_id;
 }
 
@@ -53,6 +58,7 @@ bool TypeChecker::build_function_return_type(ast::FunctionDeclaration *node, Fun
   assert(node);
 
   if (!node->return_type) {
+    debug::Trace::log(debug::Category::TypeChecker, "Function has inferred return type");
     function_type.return_type = TypeId::invalid();
     function_type.return_state = ReturnTypeState::Pending;
     return true;
@@ -64,6 +70,7 @@ bool TypeChecker::build_function_return_type(ast::FunctionDeclaration *node, Fun
     return false;
   }
 
+  debug::Trace::log(debug::Category::TypeChecker, "Function has explicit return TypeId={}", return_type.index());
   function_type.return_type = return_type;
   function_type.return_state = ReturnTypeState::Explicit;
   return true;
