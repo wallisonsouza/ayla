@@ -1,11 +1,14 @@
 #include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostics.hpp"
+#include "celestia/frontend/semantic/resolver/Trace.hpp"
 
 namespace celestia::semantic {
 
 TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
   if (!node) return TypeId::invalid();
+
+  debug::Trace::header(debug::Category::TypeChecker, "Checking return statement");
 
   auto func = current_function();
 
@@ -38,9 +41,12 @@ TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
     }
   }
 
+  debug::Trace::log(debug::Category::TypeChecker, "Return expression type: TypeId={}", actual.index());
+
   if (function_type.return_state == ReturnTypeState::Pending) {
     function_type.return_type = actual;
     function_type.return_state = ReturnTypeState::Inferred;
+    debug::Trace::log(debug::Category::TypeChecker, "Inferred function return type: TypeId={}", actual.index());
     return never_type;
   }
 
