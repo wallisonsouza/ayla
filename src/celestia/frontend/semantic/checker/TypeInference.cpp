@@ -32,7 +32,7 @@ TypeId TypeChecker::infer(ast::Node *node) {
 
   if (type.is_valid()) {
     context.unit.semantic.set_type(node, type);
-    debug::Trace::log(debug::Category::TypeChecker, "Inferred {} -> TypeId={}", ast::node_kind_name(node->kind), type.index());
+    debug::Trace::log(debug::Category::TypeChecker, "Inferred {} -> {}", ast::node_kind_name(node->kind), describe_type(type));
   } else {
     debug::Trace::log(debug::Category::TypeChecker, "Inferred {} -> Invalid", ast::node_kind_name(node->kind));
   }
