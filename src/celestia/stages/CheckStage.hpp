@@ -2,6 +2,7 @@
 
 #include "celestia/core/visitor/Stage.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
+#include "celestia/middleend/hir/HirBuilder.hpp"
 
 namespace celestia::semantic {
 
@@ -14,6 +15,11 @@ public:
     TypeChecker checker(ctx);
 
     checker.check(unit.root);
+
+    // Materialize a typed/resolved representation only after semantic analysis
+    // has populated the AST-to-semantic associations.
+    celestia::hir::Builder builder(unit.semantic);
+    unit.hir = std::make_unique<celestia::hir::HirProgram>(builder.build(unit.root));
   }
 };
 
