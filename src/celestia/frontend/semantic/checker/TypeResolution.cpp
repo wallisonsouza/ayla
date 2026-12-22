@@ -17,7 +17,7 @@ TypeId TypeChecker::resolve_type(ast::Type *node) {
 
   case ast::NodeKind::GenericType: type = resolve_generic_type(ast::as<ast::GenericType>(node)); break;
 
-  default: std::cerr << "unsupported type resolution: " << ast::node_kind_name(node->kind) << '\n'; break;
+  default: internal_error("unsupported type node: " + std::string(ast::node_kind_name(node->kind)));
   }
 
   if (type.is_valid()) context.unit.semantic.set_type(node, type);
@@ -54,28 +54,28 @@ TypeId TypeChecker::resolve_generic_type(ast::GenericType *node) {
   SymbolId symbol = context.unit.semantic.symbol(node);
 
   if (!symbol.is_valid()) {
-    error(node, "invalid generic constructor symbol");
+    internal_error("generic type node has no resolved constructor symbol");
     return TypeId::invalid();
   }
 
   TypeId constructor = context.get_env().symbols.get(symbol).type;
 
   if (!constructor.is_valid()) {
-    error(node, "generic constructor has no type");
+    internal_error("generic constructor symbol has no registered type");
     return TypeId::invalid();
   }
 
   const auto &constructor_type = context.get_env().types.get(constructor);
 
   if (constructor_type.kind != TypeKind::Generic) {
-    error(node, "symbol is not a generic type");
+    report_error(node, "type is not a generic type");
     return TypeId::invalid();
   }
 
   const auto &generic = static_cast<const GenericDeclarationType &>(constructor_type);
 
   if (node->arguments.size() != generic.arity) {
-    error(node, "wrong number of generic arguments");
+    report_error(node, "wrong number of generic type arguments");
     return TypeId::invalid();
   }
 
@@ -84,14 +84,14 @@ TypeId TypeChecker::resolve_generic_type(ast::GenericType *node) {
   for (auto *argument : node->arguments) {
 
     if (!argument) {
-      error(node, "invalid generic argument");
+      internal_error("null generic argument in AST");
       return TypeId::invalid();
     }
 
     TypeId argument_type = infer(argument);
 
     if (!argument_type.is_valid()) {
-      error(argument, "invalid generic argument type");
+      return TypeId::invalid();
       return TypeId::invalid();
     }
 
@@ -101,7 +101,7 @@ TypeId TypeChecker::resolve_generic_type(ast::GenericType *node) {
   TypeId type = context.get_env().types.get_or_create_generic_instance(constructor, arguments);
 
   if (!type.is_valid()) {
-    error(node, "could not create generic instance");
+    internal_error("failed to create generic type instance after validating its arguments");
     return TypeId::invalid();
   }
   return type;
@@ -115,7 +115,7 @@ TypeId TypeChecker::resolve_named_type(ast::NamedType *node) {
 
   if (!symbol_id.is_valid()) {
 
-    error(node, "named type symbol not found");
+    internal_error("named type node has no resolved symbol");
     return TypeId::invalid();
   }
 
@@ -123,7 +123,7 @@ TypeId TypeChecker::resolve_named_type(ast::NamedType *node) {
 
   if (!symbol.type.is_valid()) {
 
-    error(node, "symbol has no valid type");
+    internal_error("resolved type symbol has no TypeId");
     return TypeId::invalid();
   }
 
