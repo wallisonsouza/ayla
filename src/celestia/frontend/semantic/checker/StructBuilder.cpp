@@ -12,14 +12,12 @@ TypeId TypeChecker::build_struct_type(ast::StructDeclaration *node) {
 
   if (!symbol_id.is_valid()) {
     internal_error("struct declaration has no associated symbol");
-    return TypeId::invalid();
   }
 
   TypeId type_id = context.get_env().types.get_or_create(symbol_id, TypeKind::Struct);
 
   if (!type_id.is_valid()) {
     internal_error("failed to create struct type");
-    return TypeId::invalid();
   }
 
   auto &symbol = context.get_env().symbols.get(symbol_id);
@@ -43,12 +41,11 @@ bool TypeChecker::build_struct_compositions(ast::StructDeclaration *node, Struct
   auto &semantic = context.unit.semantic;
 
   for (auto *composition : node->compositions) {
-    if (!composition) continue;
+    if (!composition) internal_error("null struct composition in AST");
 
     TypeId composed_type = infer(composition);
 
     if (!composed_type.is_valid()) {
-      return false;
       return false;
     }
 
@@ -82,7 +79,7 @@ bool TypeChecker::build_struct_fields(ast::StructDeclaration *node, StructType &
   auto &semantic = context.unit.semantic;
 
   for (auto *field : node->fields) {
-    if (!field) continue;
+    if (!field) internal_error("null field in struct declaration AST");
 
     if (!field->name) {
       report_error(field, "struct field has no name");
