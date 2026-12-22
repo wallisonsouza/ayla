@@ -124,6 +124,7 @@ private:
   }
 
   void report_error(ast::Node *node, std::string message);
+  std::string describe_type(TypeId type) const;
 };
 
 } // namespace celestia::semantic
