@@ -1,40 +1,41 @@
 #include "celestia/frontend/ast/NodeCast.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostics.hpp"
+#include "celestia/frontend/semantic/resolver/Trace.hpp"
 
 namespace celestia::semantic {
 
 TypeId TypeChecker::infer(ast::Node *node) {
-  assert(node);
-
-  TypeId type = TypeId::invalid();
-
-  switch (node->kind) {
-
-  case ast::NodeKind::NumberLiteral: type = infer_number_literal(ast::as<ast::NumberLiteral>(node)); break;
-
-  case ast::NodeKind::StringLiteral: type = infer_string_literal(ast::as<ast::StringLiteral>(node)); break;
-
-  case ast::NodeKind::BooleanLiteral: type = infer_boolean_literal(ast::as<ast::BoolLiteral>(node)); break;
-
-  case ast::NodeKind::ArrayLiteral: type = infer_array_literal(ast::as<ast::ArrayLiteral>(node)); break;
-
-  case ast::NodeKind::StructLiteral: type = infer_struct_literal(ast::as<ast::StructLiteral>(node)); break;
-
-  case ast::NodeKind::IfExpression: type = infer_if_expression(ast::as<ast::IfExpression>(node)); break;
-
-  case ast::NodeKind::WhileExpression: type = infer_while_expression(ast::as<ast::WhileExpression>(node)); break;
-
-  case ast::NodeKind::BinaryExpression: type = infer_binary_expression(ast::as<ast::BinaryExpression>(node)); break;
-
-  case ast::NodeKind::IdentifierExpression: type = infer_identifier_expression(ast::as<ast::IdentifierExpressionNode>(node)); break;
-
-  case ast::NodeKind::BlockExpression: type = infer_block_expression(ast::as<ast::BlockExpression>(node)); break;
-
-  default: internal_error("unsupported expression inference: " + std::string(ast::node_kind_name(node->kind)));
+  if (!node) {
+    debug::Trace::log(debug::Category::TypeChecker, "Infer: null node");
+    return TypeId::invalid();
   }
 
-  if (type.is_valid()) context.unit.semantic.set_type(node, type);
+  debug::Trace::log(debug::Category::TypeChecker, "Inferring {}", ast::node_kind_name(node->kind));
+
+  TypeId type = [&]() -> TypeId {
+    switch (node->kind) {
+    case ast::NodeKind::NumberLiteral: return infer_number_literal(ast::as<ast::NumberLiteral>(node));
+    case ast::NodeKind::StringLiteral: return infer_string_literal(ast::as<ast::StringLiteral>(node));
+    case ast::NodeKind::BooleanLiteral: return infer_boolean_literal(ast::as<ast::BoolLiteral>(node));
+    case ast::NodeKind::ArrayLiteral: return infer_array_literal(ast::as<ast::ArrayLiteral>(node));
+    case ast::NodeKind::StructLiteral: return infer_struct_literal(ast::as<ast::StructLiteral>(node));
+    case ast::NodeKind::IfExpression: return infer_if_expression(ast::as<ast::IfExpression>(node));
+    case ast::NodeKind::WhileExpression: return infer_while_expression(ast::as<ast::WhileExpression>(node));
+    case ast::NodeKind::BinaryExpression: return infer_binary_expression(ast::as<ast::BinaryExpression>(node));
+    case ast::NodeKind::IdentifierExpression: return infer_identifier_expression(ast::as<ast::IdentifierExpressionNode>(node));
+    case ast::NodeKind::BlockExpression: return infer_block_expression(ast::as<ast::BlockExpression>(node));
+    default:
+      internal_error("unsupported expression inference: " + std::string(ast::node_kind_name(node->kind)));
+    }
+  }();
+
+  if (type.is_valid()) {
+    context.unit.semantic.set_type(node, type);
+    debug::Trace::log(debug::Category::TypeChecker, "Inferred {} -> TypeId={}", ast::node_kind_name(node->kind), type.index());
+  } else {
+    debug::Trace::log(debug::Category::TypeChecker, "Inferred {} -> Invalid", ast::node_kind_name(node->kind));
+  }
 
   return type;
 }
