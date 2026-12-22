@@ -4,16 +4,9 @@
 namespace celestia::semantic {
 
 TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
-  if (!node) {
-    std::cout << "[Return] ERROR: node is null\n";
-    return TypeId::invalid();
-  }
-
-  std::cout << "[Return] Has value: " << (node->value != nullptr) << '\n';
+  if (!node) return TypeId::invalid();
 
   auto func = current_function();
-
-  std::cout << "[Return] Current function valid: " << func.is_valid() << '\n';
 
   if (!func.is_valid()) {
     error(node, "return outside function");
@@ -30,25 +23,16 @@ TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
 
   auto &function_type = static_cast<FunctionType &>(type);
 
+  const auto &builtins = context.get_env().builtins;
+  const TypeId void_type = builtins.void_type;
+  const TypeId never_type = builtins.never_type;
+
   TypeId actual = void_type;
 
   if (node->value) {
-    std::cout << "[Return] Expression NodeKind: " << static_cast<int>(node->value->kind) << '\n';
-
-    std::cout << "[Return] Calling infer()...\n";
-
     actual = infer(node->value);
 
-    std::cout << "[Return] infer() finished\n";
-
-    std::cout << "[Return] Actual TypeId valid: " << actual.is_valid() << '\n';
-
-    if (actual.is_valid()) {
-      std::cout << "[Return] Actual TypeId: " << actual.index() << '\n';
-
-      std::cout << "[Return] Actual type: " << types.get(actual).to_string() << '\n';
-    } else {
-      std::cout << "[Return] ERROR: infer() returned invalid TypeId\n";
+    if (!actual.is_valid()) {
       error(node, "return expression has no type");
       return TypeId::invalid();
     }
@@ -57,10 +41,6 @@ TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
   if (function_type.return_state == ReturnTypeState::Pending) {
     function_type.return_type = actual;
     function_type.return_state = ReturnTypeState::Inferred;
-
-    std::cout << "[Return] Inferred return type: " << types.get(actual).to_string() << '\n';
-
-    std::cout << "[Return] Returning Never\n";
     return never_type;
   }
 
@@ -69,9 +49,7 @@ TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
     return TypeId::invalid();
   }
 
-  const bool assignable = type_system.is_assignable(function_type.return_type, actual);
-
-  if (!assignable) {
+  if (!type_system.is_assignable(function_type.return_type, actual)) {
     error(node, "return type is not assignable to function return type");
     return TypeId::invalid();
   }
