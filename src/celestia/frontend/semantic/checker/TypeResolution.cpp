@@ -3,11 +3,14 @@
 #include "celestia/frontend/ast/NodeCast.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostics.hpp"
+#include "celestia/frontend/semantic/resolver/Trace.hpp"
 
 namespace celestia::semantic {
 
 TypeId TypeChecker::resolve_type(ast::Type *node) {
   assert(node);
+
+  debug::Trace::log(debug::Category::TypeChecker, "Resolving type node {}", ast::node_kind_name(node->kind));
 
   TypeId type = TypeId::invalid();
 
@@ -20,7 +23,12 @@ TypeId TypeChecker::resolve_type(ast::Type *node) {
   default: internal_error("unsupported type node: " + std::string(ast::node_kind_name(node->kind)));
   }
 
-  if (type.is_valid()) context.unit.semantic.set_type(node, type);
+  if (type.is_valid()) {
+    context.unit.semantic.set_type(node, type);
+    debug::Trace::log(debug::Category::TypeChecker, "Resolved type node {} -> TypeId={}", ast::node_kind_name(node->kind), type.index());
+  } else {
+    debug::Trace::log(debug::Category::TypeChecker, "Failed to resolve type node {}", ast::node_kind_name(node->kind));
+  }
 
   return type;
 }
@@ -73,6 +81,8 @@ TypeId TypeChecker::resolve_generic_type(ast::GenericType *node) {
   }
 
   const auto &generic = static_cast<const GenericDeclarationType &>(constructor_type);
+
+  debug::Trace::log(debug::Category::TypeChecker, "Resolving generic type with {} argument(s), expected {}", node->arguments.size(), generic.arity);
 
   if (node->arguments.size() != generic.arity) {
     report_error(node, "wrong number of generic type arguments");
