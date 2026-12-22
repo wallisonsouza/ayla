@@ -31,7 +31,7 @@ TypeId TypeChecker::infer(ast::Node *node) {
 
   case ast::NodeKind::BlockExpression: type = infer_block_expression(ast::as<ast::BlockExpression>(node)); break;
 
-  default: std::cerr << "unsupported expression inference: " << ast::node_kind_name(node->kind) << '\n'; break;
+  default: internal_error("unsupported expression inference: " + std::string(ast::node_kind_name(node->kind)));
   }
 
   if (type.is_valid()) context.unit.semantic.set_type(node, type);
@@ -45,7 +45,7 @@ TypeId TypeChecker::infer_identifier_expression(
   assert(node);
 
   SymbolId symbol_id = context.unit.semantic.symbol(node);
-  if (!symbol_id.is_valid()) return TypeId::invalid();
+  if (!symbol_id.is_valid()) internal_error("identifier expression has no resolved symbol");
 
   const auto &symbol = context.get_env().symbols.get(symbol_id);
   return symbol.type;
