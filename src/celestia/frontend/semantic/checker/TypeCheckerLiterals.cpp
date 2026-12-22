@@ -168,7 +168,8 @@ TypeId TypeChecker::check_struct_literal(ast::StructLiteral *node, ExpectedType 
   const auto &struct_type = static_cast<const StructType &>(type);
 
   for (auto *field : node->fields) {
-    if (!field || !field->name) continue;
+    if (!field) internal_error("null field in struct literal AST");
+    if (!field->name) { report_error(field, "struct field initializer has no name"); return TypeId::invalid(); }
 
     const auto &name = field->name->str;
 
