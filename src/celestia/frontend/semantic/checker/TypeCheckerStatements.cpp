@@ -1,5 +1,6 @@
 #include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
+#include "celestia/frontend/semantic/checker/TypeCheckerDiagnostics.hpp"
 
 namespace celestia::semantic {
 
@@ -9,7 +10,7 @@ TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
   auto func = current_function();
 
   if (!func.is_valid()) {
-    error(node, "return outside function");
+    report_error(node, "return outside function");
     return TypeId::invalid();
   }
 
@@ -17,7 +18,7 @@ TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
   auto &type = types.get(func);
 
   if (type.kind != TypeKind::Function) {
-    error(node, "current type is not a function");
+    internal_error("current function stack contains a non-function type");
     return TypeId::invalid();
   }
 
@@ -33,7 +34,7 @@ TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
     actual = infer(node->value);
 
     if (!actual.is_valid()) {
-      error(node, "return expression has no type");
+      return TypeId::invalid();
       return TypeId::invalid();
     }
   }
@@ -45,12 +46,14 @@ TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
   }
 
   if (type_system.is_same_type(function_type.return_type, void_type) && node->value) {
-    error(node, "void function cannot return a value");
+    checker::diagnostics::report_type_mismatch(context, node->slice, node->value->slice, void_type, actual);
+    return TypeId::invalid();
     return TypeId::invalid();
   }
 
   if (!type_system.is_assignable(function_type.return_type, actual)) {
-    error(node, "return type is not assignable to function return type");
+    checker::diagnostics::report_type_mismatch(context, node->slice, node->value ? node->value->slice : node->slice, function_type.return_type, actual);
+    return TypeId::invalid();
     return TypeId::invalid();
   }
 
