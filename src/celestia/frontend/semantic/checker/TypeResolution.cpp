@@ -25,7 +25,7 @@ TypeId TypeChecker::resolve_type(ast::Type *node) {
 
   if (type.is_valid()) {
     context.unit.semantic.set_type(node, type);
-    debug::Trace::log(debug::Category::TypeChecker, "Resolved type node {} -> TypeId={}", ast::node_kind_name(node->kind), type.index());
+    debug::Trace::log(debug::Category::TypeChecker, "Resolved type node {} -> {}", ast::node_kind_name(node->kind), describe_type(type));
   } else {
     debug::Trace::log(debug::Category::TypeChecker, "Failed to resolve type node {}", ast::node_kind_name(node->kind));
   }
