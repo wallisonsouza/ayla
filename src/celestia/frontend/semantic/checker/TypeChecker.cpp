@@ -29,7 +29,7 @@ TypeId TypeChecker::check(ast::Node *node, ExpectedType expected) {
       debug::Category::TypeChecker,
       "Checking {}{}",
       ast::node_kind_name(node->kind),
-      expected.is_valid() ? std::format(" (expected TypeId={})", expected.type.index()) : "");
+      expected.is_valid() ? std::format(" (expected {})", describe_type(expected.type)) : "");
 
   TypeId result = [&]() -> TypeId {
     switch (node->kind) {
@@ -56,7 +56,7 @@ TypeId TypeChecker::check(ast::Node *node, ExpectedType expected) {
   }();
 
   if (result.is_valid()) {
-    debug::Trace::log(debug::Category::TypeChecker, "Checked {} -> TypeId={}", ast::node_kind_name(node->kind), result.index());
+    debug::Trace::log(debug::Category::TypeChecker, "Checked {} -> {}", ast::node_kind_name(node->kind), describe_type(result));
   } else {
     debug::Trace::log(debug::Category::TypeChecker, "Checked {} -> Invalid", ast::node_kind_name(node->kind));
   }
