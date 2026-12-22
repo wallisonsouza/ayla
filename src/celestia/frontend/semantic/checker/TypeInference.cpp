@@ -44,148 +44,24 @@ TypeId TypeChecker::infer_identifier_expression(
 
   assert(node);
 
-  std::cout << "\n========== INFER IDENTIFIER ==========\n";
-
-  std::cout << "[Identifier] Name: "
-            << (node->name ? node->name->get_str() : "<null>")
-            << '\n';
-
-  std::cout << "[Identifier] Node address: "
-            << static_cast<const void *>(node) << '\n';
-
-  // Recupera o símbolo associado pelo Resolver.
   SymbolId symbol_id = context.unit.semantic.symbol(node);
+  if (!symbol_id.is_valid()) return TypeId::invalid();
 
-  std::cout << "[Identifier] Symbol valid: "
-            << symbol_id.is_valid() << '\n';
-
-  if (!symbol_id.is_valid()) {
-    std::cout << "[Identifier] FAILED: no SymbolId associated\n";
-    std::cout << "========== END INFER IDENTIFIER ==========\n";
-    return TypeId::invalid();
-  }
-
-  std::cout << "[Identifier] Symbol index: "
-            << symbol_id.index() << '\n';
-
-  auto &symbol = context.get_env().symbols.get(symbol_id);
-
-  std::cout << "[Identifier] Symbol name: "
-            << symbol.name << '\n';
-
-  std::cout << "[Identifier] Symbol TypeId valid: "
-            << symbol.type.is_valid() << '\n';
-
-  if (!symbol.type.is_valid()) {
-    std::cout << "[Identifier] FAILED: symbol has no type\n";
-    std::cout << "========== END INFER IDENTIFIER ==========\n";
-    return TypeId::invalid();
-  }
-
-  auto &type = context.get_env().types.get(symbol.type);
-
-  std::cout << "[Identifier] TypeId: "
-            << symbol.type.index() << '\n';
-
-  std::cout << "[Identifier] TypeKind: "
-            << static_cast<int>(type.kind) << '\n';
-
-  std::cout << "[Identifier] Type: "
-            << type.to_string() << '\n';
-
-  std::cout << "========== END INFER IDENTIFIER ==========\n";
-
+  const auto &symbol = context.get_env().symbols.get(symbol_id);
   return symbol.type;
 }
-// TypeId TypeChecker::infer_identifier_expression(ast::IdentifierExpressionNode *node) {
-//   assert(node);
-
-//   SymbolId symbol = context.unit.semantic.symbol(node);
-
-//   if (!symbol.is_valid()) return TypeId::invalid();
-
-//   auto s = context.get_env().symbols.get(symbol);
-
-//   return s.type;
-// }
-
-// TypeId TypeChecker::infer_binary_expression(ast::BinaryExpression *node) {
-//   assert(node);
-//   assert(node->lhs);
-//   assert(node->rhs);
-
-//   TypeId lhs_type = infer(node->lhs);
-
-//   if (!lhs_type.is_valid()) return TypeId::invalid();
-
-//   TypeId rhs_type = infer(node->rhs);
-
-//   if (!rhs_type.is_valid()) return TypeId::invalid();
-
-//   return type_system.binary_result_type(node->operation, lhs_type, rhs_type);
-// }
-
-
-
 TypeId TypeChecker::infer_binary_expression(ast::BinaryExpression *node) {
   assert(node);
   assert(node->lhs);
   assert(node->rhs);
 
-  auto &types = context.get_env().types;
-
-  std::cout << "\n========== INFER BINARY ==========\n";
-
-  std::cout << "[Binary] Operation: " << static_cast<int>(node->operation) << '\n';
-
-  std::cout << "[Binary] LHS NodeKind: " << ast::node_kind_name(node->lhs->kind) << '\n';
-
-  std::cout << "[Binary] RHS NodeKind: " << ast::node_kind_name(node->rhs->kind) << '\n';
-
-  // Infer LHS
-  std::cout << "[Binary] Inferring LHS...\n";
-
   TypeId lhs_type = infer(node->lhs);
-
-  std::cout << "[Binary] LHS valid: " << lhs_type.is_valid() << '\n';
-
-  if (!lhs_type.is_valid()) {
-    std::cout << "[Binary] FAILED: LHS inference\n";
-    return TypeId::invalid();
-  }
-
-  std::cout << "[Binary] LHS type: " << types.get(lhs_type).to_string() << '\n';
-
-  // Infer RHS
-  std::cout << "[Binary] Inferring RHS...\n";
+  if (!lhs_type.is_valid()) return TypeId::invalid();
 
   TypeId rhs_type = infer(node->rhs);
+  if (!rhs_type.is_valid()) return TypeId::invalid();
 
-  std::cout << "[Binary] RHS valid: " << rhs_type.is_valid() << '\n';
-
-  if (!rhs_type.is_valid()) {
-    std::cout << "[Binary] FAILED: RHS inference\n";
-    return TypeId::invalid();
-  }
-
-  std::cout << "[Binary] RHS type: " << types.get(rhs_type).to_string() << '\n';
-
-  // Resolve operation result
-  std::cout << "[Binary] Resolving operation result...\n";
-
-  TypeId result = type_system.binary_result_type(node->operation, lhs_type, rhs_type);
-
-  std::cout << "[Binary] Result valid: " << result.is_valid() << '\n';
-
-  if (result.is_valid()) {
-    std::cout << "[Binary] Result type: " << types.get(result).to_string() << '\n';
-  } else {
-    std::cout << "[Binary] FAILED: binary_result_type()\n";
-  }
-
-  std::cout << "========== END INFER BINARY ==========\n";
-
-  return result;
+  return type_system.binary_result_type(node->operation, lhs_type, rhs_type);
 }
 TypeId TypeChecker::infer_block_expression(ast::BlockExpression *node) {
 
