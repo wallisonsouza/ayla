@@ -1,10 +1,14 @@
 #include "celestia/frontend/ast/declaration/StructDeclaration.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
+#include "celestia/frontend/semantic/resolver/Trace.hpp"
 
 namespace celestia::semantic {
 
 TypeId TypeChecker::build_struct_type(ast::StructDeclaration *node) {
   assert(node);
+
+  debug::Trace::header(debug::Category::TypeChecker, "Building struct type");
+  debug::Trace::log(debug::Category::TypeChecker, "Field count: {}, composition count: {}", node->fields.size(), node->compositions.size());
 
   auto &semantic = context.unit.semantic;
 
@@ -33,6 +37,7 @@ TypeId TypeChecker::build_struct_type(ast::StructDeclaration *node) {
 
   if (!build_struct_fields(node, struct_type)) return TypeId::invalid();
 
+  debug::Trace::log(debug::Category::TypeChecker, "Struct type built: TypeId={}, member count={}", type_id.index(), struct_type.members.size());
   return type_id;
 }
 
