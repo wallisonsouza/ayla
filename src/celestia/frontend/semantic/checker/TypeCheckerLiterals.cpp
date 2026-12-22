@@ -173,12 +173,12 @@ TypeId TypeChecker::check_struct_literal(ast::StructLiteral *node, ExpectedType 
     const auto &name = field->name->str;
 
     if (!struct_type.has_member(name)) {
-      error(field, "struct has no field '" + name + "'");
+      report_error(field, "struct has no field '" + name + "'");
       return TypeId::invalid();
     }
 
     if (!field->value) {
-      error(field, "field has no value");
+      report_error(field, "struct field initializer has no value");
       return TypeId::invalid();
     }
 
