@@ -52,7 +52,7 @@ TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
   if (!type_system.is_assignable(function_type.return_type, actual)) {
     checker::diagnostics::report_type_mismatch(context, node->slice, node->value ? node->value->slice : node->slice, function_type.return_type, actual);
     return TypeId::invalid();
-    return TypeId::invalid();
+
   }
 
   return never_type;
