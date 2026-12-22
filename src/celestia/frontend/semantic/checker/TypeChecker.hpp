@@ -4,6 +4,7 @@
 #include "celestia/frontend/semantic/SemanticContext.hpp"
 #include "celestia/frontend/semantic/checker/TypeSystem.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
