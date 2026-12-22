@@ -5,6 +5,8 @@
 #include "celestia/frontend/semantic/checker/TypeSystem.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
 #include <stdexcept>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace celestia::semantic {
@@ -117,7 +119,13 @@ private:
   TypeId check_module_declaration(ast::ModuleDeclaration *node);
   TypeId check_module_init_declaration(ast::ModuleInitDeclaration *node);
 
-   void error(ast::Node *node, std::string message) { throw std::runtime_error(message + '\n'); }
+  [[noreturn]] void internal_error(std::string message) const {
+    throw std::logic_error("Internal Compiler Error: " + std::move(message));
+  }
+
+  void error(ast::Node *node, std::string message) {
+    throw std::runtime_error(message + '\n');
+  }
 };
 
 } // namespace celestia::semantic
