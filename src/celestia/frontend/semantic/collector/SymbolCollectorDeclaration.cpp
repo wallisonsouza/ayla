@@ -1,3 +1,4 @@
+#include "celestia/core/modifiers/Visibility.hpp"
 #include "celestia/frontend/ast/declaration/CapabilityDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/EnumDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
@@ -5,7 +6,6 @@
 #include "celestia/frontend/ast/declaration/StructDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/TypeDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
-#include "celestia/core/modifiers/Visibility.hpp"
 #include "celestia/frontend/semantic/collector/SymbolCollector.hpp"
 #include "celestia/frontend/semantic/collector/SymbolCollectorDiagnostics.hpp"
 
@@ -23,7 +23,7 @@ void SymbolCollector::collect_function_declaration(ast::FunctionDeclaration *nod
 
   if (!scope.is_valid()) return;
 
-  debug::Trace::header(debug::Category::SymbolCollector, "Function '{}' (scope {})", node->name->get_str(), scope.index());
+  debug::Trace::log(debug::Category::SymbolCollector, "Function '{}' (scope {})", node->name->get_str(), scope.index());
 
   for (auto *generic : node->name->parameters) {
     if (generic) collect_node(generic);
@@ -75,7 +75,7 @@ void SymbolCollector::collect_struct_declaration(ast::StructDeclaration *node) {
 
   if (!scope.is_valid()) return;
 
-  debug::Trace::header(debug::Category::SymbolCollector, "Struct '{}' (scope {})", node->name->get_str(), scope.index());
+  debug::Trace::log(debug::Category::SymbolCollector, "Struct '{}' (scope {})", node->name->get_str(), scope.index());
 
   for (auto *generic : node->name->parameters) {
     if (generic) collect_node(generic);
@@ -100,7 +100,7 @@ void SymbolCollector::collect_type_declaration(ast::TypeDeclaration *node) {
 
   if (!scope.is_valid()) return;
 
-  debug::Trace::header(debug::Category::SymbolCollector, "Type '{}' (scope {})", node->name->get_str(), scope.index());
+  debug::Trace::log(debug::Category::SymbolCollector, "Type '{}' (scope {})", node->name->get_str(), scope.index());
 
   for (auto *generic : node->name->parameters) {
     if (generic) collect_node(generic);
@@ -130,7 +130,7 @@ void SymbolCollector::collect_enum_declaration(ast::EnumDeclaration *node) {
 
   if (!scope.is_valid()) return;
 
-  debug::Trace::header(debug::Category::SymbolCollector, "Enum '{}' (scope {})", node->name->get_str(), scope.index());
+  debug::Trace::log(debug::Category::SymbolCollector, "Enum '{}' (scope {})", node->name->get_str(), scope.index());
 
   for (auto *generic : node->name->parameters) {
     if (generic) collect_node(generic);
@@ -170,7 +170,7 @@ void SymbolCollector::collect_capability_declaration(ast::CapabilityDeclaration 
 
   if (!scope.is_valid()) return;
 
-  debug::Trace::header(debug::Category::SymbolCollector, "Capability '{}' (scope {})", node->name->get_str(), scope.index());
+  debug::Trace::log(debug::Category::SymbolCollector, "Capability '{}' (scope {})", node->name->get_str(), scope.index());
 
   for (auto *generic : node->name->parameters) {
     if (generic) collect_node(generic);
@@ -191,7 +191,7 @@ void SymbolCollector::collect_impl_declaration(ast::ImplDeclaration *node) {
 
   if (!scope.is_valid()) return;
 
-  debug::Trace::header(debug::Category::SymbolCollector, "Impl (scope {})", scope.index());
+  debug::Trace::log(debug::Category::SymbolCollector, "Impl (scope {})", scope.index());
 
   for (auto *member : node->members) {
     if (member) collect_node(member);
