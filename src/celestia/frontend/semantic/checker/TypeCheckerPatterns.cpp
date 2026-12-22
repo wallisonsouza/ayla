@@ -14,7 +14,6 @@ TypeId TypeChecker::check_name_pattern(ast::NamedPattern *pattern, ExpectedType 
 
   if (!symbol_id.is_valid()) {
     internal_error("named pattern has no associated symbol");
-    return TypeId::invalid();
   }
 
   auto &symbol = context.get_env().symbols.get(symbol_id);
