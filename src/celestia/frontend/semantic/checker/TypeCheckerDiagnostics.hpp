@@ -1,6 +1,10 @@
+#pragma once
 
 #include "celestia/diagnostic/Diagnostic.hpp"
 #include "celestia/frontend/semantic/SemanticContext.hpp"
+
+#include <string>
+#include <utility>
 
 namespace diagnostic {
 inline Diagnostic type_mismatch(SourceSlice primary_slice, SourceSlice expected_slice, SourceSlice actual_slice, celestia::semantic::TypeId expected, celestia::semantic::TypeId actual) {
