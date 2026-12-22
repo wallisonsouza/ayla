@@ -19,7 +19,7 @@ TypeId TypeChecker::build_type(ast::Node *node) {
 
     //   case ast::NodeKind::GenericDeclaration: return build_generic_type(ast::as<ast::GenericDeclaration>(node));
 
-  default: error(node, "node cannot build a type"); return TypeId::invalid();
+  default: internal_error("node cannot build a type: " + std::string(ast::node_kind_name(node->kind)));
   }
 }
 
