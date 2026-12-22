@@ -4,7 +4,6 @@
 #include "celestia/frontend/semantic/SemanticContext.hpp"
 #include "celestia/frontend/semantic/checker/TypeSystem.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
-#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -123,9 +122,7 @@ private:
     throw std::logic_error("Internal Compiler Error: " + std::move(message));
   }
 
-  void error(ast::Node *node, std::string message) {
-    throw std::runtime_error(message + '\n');
-  }
+  void report_error(ast::Node *node, std::string message);
 };
 
 } // namespace celestia::semantic
