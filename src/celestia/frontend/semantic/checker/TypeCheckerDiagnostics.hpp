@@ -83,6 +83,16 @@ invalid_binary_operation(SourceSlice primary_slice, SourceSlice lhs_slice, Sourc
   };
 }
 
+inline Diagnostic invalid_type(SourceSlice slice, std::string message) {
+  return {
+      .severity = Severity::Error,
+      .code = DiagnosticCode::InvalidType,
+      .primary_slice = slice,
+      .arguments = {std::move(message)},
+      .labels = {label(slice, LabelCode::Location)},
+  };
+}
+
 inline Diagnostic cannot_infer_type(SourceSlice slice) {
 
   return {
@@ -128,5 +138,9 @@ inline void report_invalid_binary_operation(semantic::SemanticContext &context, 
 }
 
 inline void report_cannot_infer_type(semantic::SemanticContext &context, SourceSlice slice) { context.unit.diagnostics.report(diagnostic::cannot_infer_type(slice)); }
+
+inline void report_invalid_type(semantic::SemanticContext &context, SourceSlice slice, std::string message) {
+  context.unit.diagnostics.report(diagnostic::invalid_type(slice, std::move(message)));
+}
 
 } // namespace celestia::semantic::checker::diagnostics
