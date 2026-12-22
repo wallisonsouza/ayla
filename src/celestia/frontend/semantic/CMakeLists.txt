@@ -26,6 +26,8 @@ target_sources(ayla PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/module/ModuleLookup.cpp
 
     # Checker
+    ${CMAKE_CURRENT_LIST_DIR}/checker/StructBuilder.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/checker/FunctionBuilder.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerDeclarations.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerExpressions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerStatements.cpp
@@ -33,7 +35,7 @@ target_sources(ayla PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerLiterals.cpp
 
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeInference.cpp
-        ${CMAKE_CURRENT_LIST_DIR}/checker/TypeBuilder.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeBuilder.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeResolution.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeChecker.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeSystem.cpp

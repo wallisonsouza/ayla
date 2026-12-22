@@ -21,25 +21,23 @@ TypeId TypeChecker::check(ast::Node *node, ExpectedType expected) {
 
   if (!node) return TypeId::invalid();
 
-  const TypeId VOID_TYPE = context.get_env().builtins.void_type;
-
   switch (node->kind) {
 
-  case ast::NodeKind::Root: check_root(static_cast<ast::RootNode *>(node)); return VOID_TYPE;
+  case ast::NodeKind::Root: return check_root(static_cast<ast::RootNode *>(node));
 
-  case ast::NodeKind::ModuleDeclaration: check_module_declaration(static_cast<ast::ModuleDeclaration *>(node)); return VOID_TYPE;
+  case ast::NodeKind::ModuleDeclaration: return check_module_declaration(static_cast<ast::ModuleDeclaration *>(node));
 
-  case ast::NodeKind::ImportDeclaration: check_import_declaration(static_cast<ast::ImportDeclaration *>(node)); return VOID_TYPE;
+  case ast::NodeKind::ImportDeclaration: return check_import_declaration(static_cast<ast::ImportDeclaration *>(node));
 
-  case ast::NodeKind::VariableDeclaration: check_variable_declaration(static_cast<ast::VariableDeclaration *>(node)); return VOID_TYPE;
+  case ast::NodeKind::VariableDeclaration: return check_variable_declaration(static_cast<ast::VariableDeclaration *>(node));
 
-  case ast::NodeKind::FunctionDeclaration: check_function_declaration(static_cast<ast::FunctionDeclaration *>(node)); return VOID_TYPE;
+  case ast::NodeKind::FunctionDeclaration: return check_function_declaration(static_cast<ast::FunctionDeclaration *>(node));
 
-  case ast::NodeKind::StructDeclaration: check_struct_declaration(static_cast<ast::StructDeclaration *>(node)); return VOID_TYPE;
+  case ast::NodeKind::StructDeclaration: return check_struct_declaration(static_cast<ast::StructDeclaration *>(node));
 
-  case ast::NodeKind::ModuleInitDeclaration: check_module_init_declaration(static_cast<ast::ModuleInitDeclaration *>(node)); return VOID_TYPE;
+  case ast::NodeKind::ModuleInitDeclaration: return check_module_init_declaration(static_cast<ast::ModuleInitDeclaration *>(node));
 
-  case ast::NodeKind::ReturnStatement: check_return_statement(static_cast<ast::ReturnStatement *>(node)); return VOID_TYPE;
+  case ast::NodeKind::ReturnStatement: return check_return_statement(static_cast<ast::ReturnStatement *>(node));
 
   case ast::NodeKind::NumberLiteral: return check_number_literal(static_cast<ast::NumberLiteral *>(node), expected);
 

@@ -3,6 +3,9 @@
 #include "celestia/frontend/ast/ASTFwd.hpp"
 #include "celestia/frontend/semantic/SemanticContext.hpp"
 #include "celestia/frontend/semantic/checker/TypeSystem.hpp"
+#include "celestia/frontend/semantic/types/type.hpp"
+#include <stdexcept>
+#include <vector>
 
 namespace celestia::semantic {
 
@@ -31,11 +34,23 @@ private:
 
   TypeSystem type_system;
 
-  TypeId current_function = TypeId::invalid();
+  std::vector<TypeId> function_stack;
+
+  TypeId current_function() const {
+    if (function_stack.empty()) return TypeId::invalid();
+
+    return function_stack.back();
+  }
 
   TypeId build_type(ast::Node *node);
+
   TypeId build_function_type(ast::FunctionDeclaration *node);
+  bool build_function_parameters(ast::FunctionDeclaration *node, FunctionType &function_type);
+  bool build_function_return_type(ast::FunctionDeclaration *node, FunctionType &function_type);
+
   TypeId build_struct_type(ast::StructDeclaration *node);
+  bool build_struct_compositions(ast::StructDeclaration *node, StructType &struct_type);
+  bool build_struct_fields(ast::StructDeclaration *node, StructType &struct_type);
 
   // Expression
 
@@ -89,7 +104,7 @@ private:
   // --------------------------------------------------
 
   void check_expression_statement(ast::ExpressionStatement *node);
-  void check_return_statement(ast::ReturnStatement *node);
+  TypeId check_return_statement(ast::ReturnStatement *node);
   void check_while_expression(ast::WhileExpression *node);
   // --------------------------------------------------
   // Declarations
@@ -102,7 +117,7 @@ private:
   TypeId check_module_declaration(ast::ModuleDeclaration *node);
   TypeId check_module_init_declaration(ast::ModuleInitDeclaration *node);
 
-  void error(ast::Node *node, std::string message) { std::cerr << message << '\n'; }
+   void error(ast::Node *node, std::string message) { throw std::runtime_error(message + '\n'); }
 };
 
 } // namespace celestia::semantic

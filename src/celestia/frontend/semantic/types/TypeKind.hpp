@@ -5,6 +5,7 @@ namespace celestia::semantic {
 enum class TypeKind {
     Unknown,
     Primitive,
+    Never,
     Function,
     GenericDefinition,
     GenericInstance,

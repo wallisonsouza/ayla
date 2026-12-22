@@ -8,6 +8,7 @@
 #include <vector>
 
 class TypeManager {
+  celestia::semantic::TypeId never_type_id = celestia::semantic::TypeId::invalid();
 
 public:
   celestia::semantic::TypeId get_or_create(celestia::semantic::SymbolId symbol, celestia::semantic::TypeKind kind) {
@@ -32,6 +33,17 @@ public:
     types_by_symbol.emplace(symbol, id);
 
     return id;
+  }
+
+  celestia::semantic::TypeId get_or_create_never() {
+
+    if (never_type_id.is_valid()) return never_type_id;
+
+    auto *type = arena.alloc<celestia::semantic::NeverType>();
+
+    never_type_id = insert(type);
+
+    return never_type_id;
   }
 
   celestia::semantic::TypeId get_or_create_primitive(celestia::semantic::SymbolId symbol, celestia::semantic::PrimitiveKind primitive) {

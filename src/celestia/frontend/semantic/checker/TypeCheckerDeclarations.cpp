@@ -2,9 +2,10 @@
 #include "celestia/frontend/ast/declaration/StructDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
 #include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
+#include "celestia/frontend/semantic/checker/Guard.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostics.hpp"
-
+#include <iostream>
 namespace celestia::semantic {
 
 TypeId TypeChecker::check_root(ast::RootNode *node) {
@@ -40,33 +41,36 @@ TypeId TypeChecker::check_variable_declaration(ast::VariableDeclaration *node) {
 
   TypeId declared_type = resolve_pattern_type(node->pattern);
 
-  if (declared_type.is_valid()) {
-    if (node->initializer) {
-      ExpectedType expected{.type = declared_type, .node = node->pattern, .slice = get_pattern_slice(node->pattern)};
-
-      TypeId initializer_type = check(node->initializer, expected);
-
-      if (!initializer_type.is_valid()) { return TypeId::invalid(); }
+  if (!declared_type.is_valid()) {
+    if (!node->initializer) {
+      checker::diagnostics::report_cannot_infer_type(context, node->slice);
+      return TypeId::invalid();
     }
 
-    context.unit.semantic.set_type(node->pattern, declared_type);
-    context.unit.semantic.set_type(node, declared_type);
+    declared_type = check(node->initializer, ExpectedType::none());
 
-    return context.get_env().builtins.void_type;
+    if (!declared_type.is_valid()) return TypeId::invalid();
+  } else if (node->initializer) {
+    ExpectedType expected{.type = declared_type, .node = node->pattern, .slice = get_pattern_slice(node->pattern)};
+
+    TypeId initializer_type = check(node->initializer, expected);
+
+    if (!initializer_type.is_valid()) return TypeId::invalid();
   }
 
-  if (!node->initializer) {
-    checker::diagnostics::report_cannot_infer_type(context, node->slice);
+  // Registra o tipo no AST.
+  context.unit.semantic.set_type(node->pattern, declared_type);
+  context.unit.semantic.set_type(node, declared_type);
 
+  // Registra o tipo no símbolo.
+  SymbolId symbol_id = context.unit.semantic.symbol(node->pattern);
+
+  if (!symbol_id.is_valid()) {
+    error(node, "variable declaration has no associated symbol");
     return TypeId::invalid();
   }
 
-  TypeId initializer_type = check(node->initializer, ExpectedType::none());
-
-  if (!initializer_type.is_valid()) { return TypeId::invalid(); }
-
-  context.unit.semantic.set_type(node->pattern, initializer_type);
-  context.unit.semantic.set_type(node, initializer_type);
+  context.get_env().symbols.get(symbol_id).type = declared_type;
 
   return context.get_env().builtins.void_type;
 }
@@ -130,26 +134,29 @@ TypeId TypeChecker::check_struct_declaration(ast::StructDeclaration *node) {
 TypeId TypeChecker::check_function_declaration(ast::FunctionDeclaration *node) {
   assert(node);
 
-  TypeId function_type = build_type(node);
+  TypeId function_type_id = build_type(node);
 
-  if (!function_type.is_valid()) return TypeId::invalid();
+  if (!function_type_id.is_valid()) return TypeId::invalid();
 
-  TypeId previous_function = current_function;
+  auto &types = context.get_env().types;
+  auto &function_type = static_cast<FunctionType &>(types.get(function_type_id));
 
-  current_function = function_type;
+  StackGuard guard(function_stack, function_type_id);
 
   if (node->body) {
     TypeId body_type = check(node->body);
 
-    if (!body_type.is_valid()) {
-      current_function = previous_function;
-      return TypeId::invalid();
-    }
+    if (!body_type.is_valid()) return TypeId::invalid();
   }
 
-  current_function = previous_function;
+  // Nenhum return foi encontrado.
+  if (function_type.return_state == ReturnTypeState::Pending) {
+    function_type.return_type = context.get_env().builtins.void_type;
 
-  return context.get_env().builtins.void_type;
+    function_type.return_state = ReturnTypeState::Inferred;
+  }
+
+  return function_type_id;
 }
 
 } // namespace celestia::semantic

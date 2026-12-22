@@ -11,8 +11,12 @@
 
 namespace celestia::semantic {
 
+enum class ReturnTypeState { Explicit, Inferred, Pending };
+
 struct Type {
   TypeKind kind;
+
+  ReturnTypeState return_state = ReturnTypeState::Pending;
 
   explicit Type(TypeKind kind) : kind(kind) {}
 
@@ -37,6 +41,10 @@ struct Type {
 
     return "Invalid";
   }
+};
+
+struct NeverType : Type {
+    NeverType() : Type(TypeKind::Never) {}
 };
 
 struct PrimitiveType : Type {

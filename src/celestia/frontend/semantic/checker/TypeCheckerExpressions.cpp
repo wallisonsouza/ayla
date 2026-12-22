@@ -2,6 +2,7 @@
 #include "celestia/frontend/ast/expression/IfExpression.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostics.hpp"
+#include <iostream>
 
 namespace celestia::semantic {
 
@@ -92,18 +93,23 @@ TypeId TypeChecker::check_if_expression(ast::IfExpression *node, ExpectedType ex
 }
 
 TypeId TypeChecker::check_block_expression(ast::BlockExpression *node, ExpectedType expected) {
+
   assert(node);
 
   for (auto *item : node->items) {
     if (!item) continue;
 
-    if (!check(item, ExpectedType::none()).is_valid()) { return TypeId::invalid(); }
+    TypeId item_type = check(item, ExpectedType::none());
+
+    if (!item_type.is_valid()) return TypeId::invalid();
   }
 
   const TypeId void_type = context.get_env().builtins.void_type;
+  const TypeId never_type = context.get_env().builtins.never_type;
 
   if (!node->value) {
     if (expected.is_valid() && !type_system.is_assignable(expected.type, void_type)) {
+
       checker::diagnostics::report_type_mismatch(context, expected.node ? expected.node->slice : node->slice, node->slice, expected.type, void_type);
 
       return TypeId::invalid();
@@ -118,7 +124,7 @@ TypeId TypeChecker::check_block_expression(ast::BlockExpression *node, ExpectedT
   if (!actual.is_valid()) return TypeId::invalid();
 
   context.unit.semantic.set_type(node, actual);
+
   return actual;
 }
-
 } // namespace celestia::semantic

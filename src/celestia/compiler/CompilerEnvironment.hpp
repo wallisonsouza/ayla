@@ -30,6 +30,7 @@ struct BuiltinTypes {
   celestia::semantic::TypeId char_type = celestia::semantic::TypeId::invalid();
   celestia::semantic::TypeId string_type = celestia::semantic::TypeId::invalid();
   celestia::semantic::TypeId void_type = celestia::semantic::TypeId::invalid();
+  celestia::semantic::TypeId never_type = celestia::semantic::TypeId::invalid();
 };
 
 struct BuiltinConstructors {
