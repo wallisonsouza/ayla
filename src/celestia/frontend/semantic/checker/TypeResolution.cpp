@@ -92,7 +92,7 @@ TypeId TypeChecker::resolve_generic_type(ast::GenericType *node) {
 
     if (!argument_type.is_valid()) {
       return TypeId::invalid();
-      return TypeId::invalid();
+
     }
 
     arguments.push_back(argument_type);
