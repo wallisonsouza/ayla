@@ -65,7 +65,7 @@ TypeId TypeChecker::check_variable_declaration(ast::VariableDeclaration *node) {
   SymbolId symbol_id = context.unit.semantic.symbol(node->pattern);
 
   if (!symbol_id.is_valid()) {
-    error(node, "variable declaration has no associated symbol");
+    internal_error("variable declaration has no associated symbol");
     return TypeId::invalid();
   }
 
@@ -79,7 +79,7 @@ TypeId TypeChecker::check_module_declaration(ast::ModuleDeclaration *node) {
 
   auto module_id = context.unit.semantic.module(node);
 
-  if (!module_id.is_valid()) return TypeId::invalid();
+  if (!module_id.is_valid()) internal_error("module declaration has no associated ModuleId");
 
   auto &module = context.get_env().modules.get(module_id);
 
@@ -132,7 +132,9 @@ TypeId TypeChecker::check_function_declaration(ast::FunctionDeclaration *node) {
   if (!function_type_id.is_valid()) return TypeId::invalid();
 
   auto &types = context.get_env().types;
-  auto &function_type = static_cast<FunctionType &>(types.get(function_type_id));
+  auto &function_type_base = types.get(function_type_id);
+  if (function_type_base.kind != TypeKind::Function) internal_error("function declaration resolved to a non-function type");
+  auto &function_type = static_cast<FunctionType &>(function_type_base);
 
   StackGuard guard(function_stack, function_type_id);
 
