@@ -33,7 +33,6 @@ target_sources(ayla PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerStatements.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerPatterns.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerLiterals.cpp
-
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeInference.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeBuilder.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeResolution.cpp

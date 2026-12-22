@@ -139,8 +139,6 @@ inline void report_invalid_binary_operation(semantic::SemanticContext &context, 
 
 inline void report_cannot_infer_type(semantic::SemanticContext &context, SourceSlice slice) { context.unit.diagnostics.report(diagnostic::cannot_infer_type(slice)); }
 
-inline void report_invalid_type(semantic::SemanticContext &context, SourceSlice slice, std::string message) {
-  context.unit.diagnostics.report(diagnostic::invalid_type(slice, std::move(message)));
-}
+inline void report_invalid_type(semantic::SemanticContext &context, SourceSlice slice, std::string message) { context.unit.diagnostics.report(diagnostic::invalid_type(slice, std::move(message))); }
 
 } // namespace celestia::semantic::checker::diagnostics
