@@ -41,12 +41,12 @@ TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
     }
   }
 
-  debug::Trace::log(debug::Category::TypeChecker, "Return expression type: TypeId={}", actual.index());
+  debug::Trace::log(debug::Category::TypeChecker, "Return expression type: {}", describe_type(actual));
 
   if (function_type.return_state == ReturnTypeState::Pending) {
     function_type.return_type = actual;
     function_type.return_state = ReturnTypeState::Inferred;
-    debug::Trace::log(debug::Category::TypeChecker, "Inferred function return type: TypeId={}", actual.index());
+    debug::Trace::log(debug::Category::TypeChecker, "Inferred function return type: {}", describe_type(actual));
     return never_type;
   }
 
