@@ -64,6 +64,56 @@ TypeId TypeChecker::check(ast::Node *node, ExpectedType expected) {
   return result;
 }
 
+std::string TypeChecker::describe_type(TypeId type_id) const {
+  if (!type_id.is_valid()) return "Invalid";
+
+  const auto &env = context.get_env();
+  const auto &type = env.types.get(type_id);
+
+  switch (type.kind) {
+  case TypeKind::Primitive:
+    return type.to_string();
+
+  case TypeKind::Never:
+    return "Never";
+
+  case TypeKind::Struct: {
+    const auto &struct_type = static_cast<const StructType &>(type);
+    return env.symbols.get(struct_type.symbol).name;
+  }
+
+  case TypeKind::Generic: {
+    const auto &generic_type = static_cast<const GenericDeclarationType &>(type);
+    return env.symbols.get(generic_type.symbol).name;
+  }
+
+  case TypeKind::GenericInstance: {
+    const auto &instance = static_cast<const GenericInstanceType &>(type);
+    std::string result = describe_type(instance.constructor) + "<";
+
+    for (size_t i = 0; i < instance.arguments.size(); ++i) {
+      if (i != 0) result += ", ";
+      result += describe_type(instance.arguments[i]);
+    }
+
+    result += ">";
+    return result;
+  }
+
+  case TypeKind::Function:
+    return "Function";
+
+  case TypeKind::Object:
+    return "Object";
+
+  case TypeKind::Unknown:
+  case TypeKind::GenericDefinition:
+    return type.to_string();
+  }
+
+  return "Invalid";
+}
+
 void TypeChecker::report_error(ast::Node *node, std::string message) {
   checker::diagnostics::report_invalid_type(context, node ? node->slice : SourceSlice::EMPTY, std::move(message));
 }
