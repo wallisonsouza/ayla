@@ -15,7 +15,7 @@ private:
   std::vector<std::unique_ptr<IRModule>> modules;
 
 public:
-  std::unordered_map<semantic::TypeId, ir::TypeId> type_map;
+  
 
   ModuleId create_module(StringId name) {
 

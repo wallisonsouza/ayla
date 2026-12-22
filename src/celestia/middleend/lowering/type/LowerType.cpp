@@ -54,9 +54,9 @@ ir::TypeId Lowering::lower_type(semantic::TypeId type_id) {
   }
 
   case semantic::TypeKind::Struct: {
-    auto it = context.ir.get_program().type_map.find(type_id);
+    auto it = context.type_map.find(type_id);
 
-    if (it == context.ir.get_program().type_map.end()) return ir::TypeId::invalid();
+    if (it == context.type_map.end()) return ir::TypeId::invalid();
 
     return it->second;
   }

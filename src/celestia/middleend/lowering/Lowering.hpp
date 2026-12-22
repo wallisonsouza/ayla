@@ -17,7 +17,7 @@ class Lowering {
 public:
   Lowering(LoweringContext &context) : context(context) {}
 
-    void lower_module_declaration(const ast::ModuleDeclaration *node);
+  void lower_module_declaration(const ast::ModuleDeclaration *node);
 
 private:
   LoweringContext &context;
@@ -31,9 +31,10 @@ private:
   void lower_impl_declaration(const ast::ImplDeclaration *node);
 
   void lower_function_declaration(const ast::FunctionDeclaration *node);
+  const semantic::FunctionType &get_function_type(const ast::FunctionDeclaration *node) const;
+  void lower_function_parameters(const ast::FunctionDeclaration *node, ir::FunctionId function_id);
 
   void lower_declaration(const ast::Declaration *node);
-
 
   ir::ValueId lower_expression(const ast::Expression *node);
 
@@ -45,7 +46,7 @@ private:
 
   ir::ValueId lower_bool_literal(const ast::BoolLiteral *node);
 
-  ir::ValueId lower_binary_expression(const ast::BinaryExpression*node);
+  ir::ValueId lower_binary_expression(const ast::BinaryExpression *node);
 
   void lower_pattern(const ast::PatternNode *node, ir::ValueId value);
 
