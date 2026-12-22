@@ -35,7 +35,6 @@ TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
 
     if (!actual.is_valid()) {
       return TypeId::invalid();
-      return TypeId::invalid();
     }
   }
 
@@ -47,7 +46,6 @@ TypeId TypeChecker::check_return_statement(ast::ReturnStatement *node) {
 
   if (type_system.is_same_type(function_type.return_type, void_type) && node->value) {
     checker::diagnostics::report_type_mismatch(context, node->slice, node->value->slice, void_type, actual);
-    return TypeId::invalid();
     return TypeId::invalid();
   }
 
