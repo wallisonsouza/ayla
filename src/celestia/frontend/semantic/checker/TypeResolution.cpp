@@ -39,7 +39,7 @@ TypeId TypeChecker::resolve_pattern_type(ast::PatternNode *pattern) {
   }
 
   default:
-    return TypeId::invalid();
+    internal_error("unsupported pattern kind in type resolution");
     // futuramente:
     // EnumVariantPattern
     // StructPattern
