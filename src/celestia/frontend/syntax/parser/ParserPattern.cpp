@@ -7,15 +7,7 @@ namespace celestia::syntax {
 Match<ast::PatternNode *> Parser::parse_pattern() {
 
   auto &tokens = context.tokens();
-  std::cerr << "[Parser] parsing match arm\n";
-
   auto *current = tokens.current();
-
-  if (current) {
-    std::cerr << "[Pattern] current token kind = " << token_kind_name(current->kind())<< "\n";
-
-    if (current->desc) { std::cerr << "[Pattern] current token name = " << current->desc->name << "\n"; }
-  }
 
   if (!current) return Match<ast::PatternNode *>::no_match();
 
