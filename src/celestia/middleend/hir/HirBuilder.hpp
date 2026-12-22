@@ -5,6 +5,11 @@
 #include "celestia/frontend/ast/declaration/ModuleDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
 #include "celestia/frontend/ast/expression/BinaryExpression.hpp"
+#include "celestia/frontend/ast/expression/CallExpression.hpp"
+#include "celestia/frontend/ast/expression/AssignmentExpression.hpp"
+#include "celestia/frontend/ast/expression/WhileExpression.hpp"
+#include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
+#include "celestia/frontend/ast/statements/ExpressionStatementNode.hpp"
 #include "celestia/frontend/ast/expression/BlockExpression.hpp"
 #include "celestia/frontend/ast/expression/BoolLiteral.hpp"
 #include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
@@ -138,6 +143,39 @@ private:
       if (conditional->condition) result.children.push_back(build_node(conditional->condition));
       if (conditional->then_block) result.children.push_back(build_node(conditional->then_block));
       if (conditional->else_block) result.children.push_back(build_node(conditional->else_block));
+      return result;
+    }
+    case ast::NodeKind::WhileExpression: {
+      auto *loop = static_cast<const ast::WhileExpression *>(node);
+      Node result = base(loop, Kind::While);
+      if (loop->condition) result.children.push_back(build_node(loop->condition));
+      if (loop->body) result.children.push_back(build_node(loop->body));
+      return result;
+    }
+    case ast::NodeKind::Call: {
+      auto *call = static_cast<const ast::CallExpressionNode *>(node);
+      Node result = base(call, Kind::Call);
+      if (call->callee) result.children.push_back(build_node(call->callee));
+      for (auto *argument : call->arguments) if (argument) result.children.push_back(build_node(argument));
+      return result;
+    }
+    case ast::NodeKind::Assignment: {
+      auto *assignment = static_cast<const ast::AssignmentExpressionNode *>(node);
+      Node result = base(assignment, Kind::Assignment);
+      if (assignment->target) result.children.push_back(build_node(assignment->target));
+      if (assignment->value) result.children.push_back(build_node(assignment->value));
+      return result;
+    }
+    case ast::NodeKind::ReturnStatement: {
+      auto *statement = static_cast<const ast::ReturnStatement *>(node);
+      Node result = base(statement, Kind::Return);
+      if (statement->value) result.children.push_back(build_node(statement->value));
+      return result;
+    }
+    case ast::NodeKind::ExpressionStatement: {
+      auto *statement = static_cast<const ast::ExpressionStatement *>(node);
+      Node result = base(statement, Kind::ExpressionStatement);
+      if (statement->expression) result.children.push_back(build_node(statement->expression));
       return result;
     }
     case ast::NodeKind::ModuleDeclaration:
