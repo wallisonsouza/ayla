@@ -11,14 +11,14 @@ TypeId TypeChecker::build_struct_type(ast::StructDeclaration *node) {
   SymbolId symbol_id = semantic.symbol(node);
 
   if (!symbol_id.is_valid()) {
-    error(node, "struct has no resolved symbol");
+    internal_error("struct declaration has no associated symbol");
     return TypeId::invalid();
   }
 
   TypeId type_id = context.get_env().types.get_or_create(symbol_id, TypeKind::Struct);
 
   if (!type_id.is_valid()) {
-    error(node, "could not create struct type");
+    internal_error("failed to create struct type");
     return TypeId::invalid();
   }
 
@@ -48,7 +48,7 @@ bool TypeChecker::build_struct_compositions(ast::StructDeclaration *node, Struct
     TypeId composed_type = infer(composition);
 
     if (!composed_type.is_valid()) {
-      error(composition, "could not resolve struct composition type");
+      return false;
       return false;
     }
 
@@ -57,7 +57,7 @@ bool TypeChecker::build_struct_compositions(ast::StructDeclaration *node, Struct
     const auto &composed = context.get_env().types.get(composed_type);
 
     if (composed.kind != TypeKind::Struct) {
-      error(composition, "struct composition must be a struct");
+      report_error(composition, "struct composition must refer to a struct type");
       return false;
     }
 
@@ -65,7 +65,7 @@ bool TypeChecker::build_struct_compositions(ast::StructDeclaration *node, Struct
 
     for (const auto &[name, member_type] : composed_struct.members) {
       if (struct_type.has_member(name)) {
-        error(composition, "duplicate field '" + name + "'");
+        report_error(composition, "duplicate field '" + name + "'");
         return false;
       }
 
@@ -85,26 +85,26 @@ bool TypeChecker::build_struct_fields(ast::StructDeclaration *node, StructType &
     if (!field) continue;
 
     if (!field->name) {
-      error(field, "struct field has no name");
+      report_error(field, "struct field has no name");
       return false;
     }
 
     const auto &name = field->name->str;
 
     if (struct_type.has_member(name)) {
-      error(field, "duplicate field '" + name + "'");
+      report_error(field, "duplicate field '" + name + "'");
       return false;
     }
 
     if (!field->type) {
-      error(field, "field '" + name + "' has no type");
+      report_error(field, "field '" + name + "' has no type");
       return false;
     }
 
     TypeId field_type = resolve_type(field->type);
 
     if (!field_type.is_valid()) {
-      error(field, "could not resolve field type");
+      return false;
       return false;
     }
 
