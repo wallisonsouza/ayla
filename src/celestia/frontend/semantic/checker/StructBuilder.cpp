@@ -24,6 +24,7 @@ TypeId TypeChecker::build_struct_type(ast::StructDeclaration *node) {
   symbol.type = type_id;
 
   auto &type = context.get_env().types.get(type_id);
+  if (type.kind != TypeKind::Struct) internal_error("struct symbol is associated with a non-struct type");
   auto &struct_type = static_cast<StructType &>(type);
 
   struct_type.members.clear();
