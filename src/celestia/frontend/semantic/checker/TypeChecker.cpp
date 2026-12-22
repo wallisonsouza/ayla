@@ -1,4 +1,5 @@
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
+#include "celestia/frontend/semantic/checker/TypeCheckerDiagnostics.hpp"
 #include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/ImportDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/StructDeclaration.hpp"
@@ -57,8 +58,12 @@ TypeId TypeChecker::check(ast::Node *node, ExpectedType expected) {
 
   case ast::NodeKind::BinaryExpression: return check_binary_expression(static_cast<ast::BinaryExpression *>(node), expected);
 
-  default: error(node, "unsupported node in type checker: " + std::string(ast::node_kind_name(node->kind))); return TypeId::invalid();
+  default: internal_error("unsupported node in type checker: " + std::string(ast::node_kind_name(node->kind)));
   }
+}
+
+void TypeChecker::report_error(ast::Node *node, std::string message) {
+  checker::diagnostics::report_invalid_type(context, node ? node->slice : SourceSlice::EMPTY, std::move(message));
 }
 
 } // namespace celestia::semantic
