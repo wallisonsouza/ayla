@@ -26,7 +26,7 @@ void TypeChecker::check_root() {
 
 TypeId TypeChecker::check_declaration(hir::DeclId id) {
   if (!id.is_valid()) return TypeId::invalid();
-
+ 
   return std::visit(
       [this](auto &node) -> TypeId {
         using T = std::decay_t<decltype(node)>;
