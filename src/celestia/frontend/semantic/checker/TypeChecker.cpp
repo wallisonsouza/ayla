@@ -21,6 +21,7 @@ TypeId TypeChecker::current_function() const {
 }
 
 void TypeChecker::check_root() {
+  debug::Trace::header(debug::Category::TypeChecker, "Starting type checking ({} root modules)", hir_.root_modules.size());
   for (const auto module : hir_.root_modules) {
     if (module.is_valid()) check_declaration(module);
   }
@@ -33,6 +34,7 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
     using T = std::decay_t<decltype(node)>;
 
     if constexpr (std::is_same_v<T, hir::ModuleDeclaration>) {
+      debug::Trace::log(debug::Category::TypeChecker, "Checking module '{}'", node.name.text);
       return check_module(node);
     } else if constexpr (std::is_same_v<T, hir::VariableDeclaration>) {
       return check_variable(node);
@@ -69,6 +71,7 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
 }
 
 TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
+  debug::Trace::header(debug::Category::TypeChecker, "Module '{}': checking declarations", node.name.text);
   // Register nominal types before checking signatures so declarations can refer
   // to structs and enums declared later in the same module.
   for (auto declaration : node.declarations) {
@@ -120,6 +123,7 @@ TypeId TypeChecker::check_variable(hir::VariableDeclaration &node) {
 
   node.type = declared;
   if (node.symbol.is_valid()) context.get_env().symbols.get(node.symbol).type = declared;
+  debug::Trace::log(debug::Category::TypeChecker, "Variable '{}' : {}", node.symbol.is_valid() ? context.get_env().symbols.get(node.symbol).name : "<pattern>", describe_type(declared));
   set_type(node.pattern, declared);
   return context.get_env().builtins.void_type;
 }
@@ -174,6 +178,7 @@ TypeId TypeChecker::make_function_type(hir::FunctionDeclaration &node) {
 }
 
 TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
+  debug::Trace::header(debug::Category::TypeChecker, "Function '{}'", node.name.text);
   TypeId function_id = make_function_type(node);
   if (!function_id.is_valid()) return TypeId::invalid();
 
@@ -189,6 +194,8 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
     function.return_state = ReturnTypeState::Inferred;
   }
 
+  debug::Trace::log(debug::Category::TypeChecker, "Function '{}' -> ({}) -> {}",
+                    node.name.text, function.params.size(), describe_type(function.return_type));
   return function_id;
 }
 
@@ -261,7 +268,7 @@ TypeId TypeChecker::check_enum(hir::EnumDeclaration &node) {
 TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
   if (!id.is_valid()) return TypeId::invalid();
 
-  return std::visit([this](auto &node) -> TypeId {
+  TypeId result = std::visit([this](auto &node) -> TypeId {
     using T = std::decay_t<decltype(node)>;
 
     if constexpr (std::is_same_v<T, hir::NamedType>) {
@@ -307,11 +314,14 @@ TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
     }
     return TypeId::invalid();
   }, hir_.types.get(id));
+  if (result.is_valid())
+    debug::Trace::log(debug::Category::TypeChecker, "Resolved type -> {}", describe_type(result));
+  return result;
 }
 
 TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
   if (!id.is_valid()) return TypeId::invalid();
-  return std::visit([this, expected](auto &node) -> TypeId {
+  TypeId result = std::visit([this, expected](auto &node) -> TypeId {
     using T = std::decay_t<decltype(node)>;
     if constexpr (std::is_same_v<T, hir::NamedPattern>) {
       TypeId type = expected.type;
@@ -340,6 +350,9 @@ TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
       return expected.type;
     }
   }, hir_.patterns.get(id));
+  if (result.is_valid())
+    debug::Trace::log(debug::Category::TypeChecker, "Pattern type -> {}", describe_type(result));
+  return result;
 }
 
 TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
@@ -434,8 +447,12 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
 
   if (result.is_valid()) {
     set_type(id, result);
-    return check_expected(result, expected, std::visit([](const auto &node) { return node.info.slice; }, hir_.expressions.get(id)));
+    TypeId checked = check_expected(result, expected, std::visit([](const auto &node) { return node.info.slice; }, hir_.expressions.get(id)));
+    if (checked.is_valid())
+      debug::Trace::log(debug::Category::TypeChecker, "Expression inferred as {}", describe_type(checked));
+    return checked;
   }
+  debug::Trace::log(debug::Category::TypeChecker, "Expression type could not be determined");
   return result;
 }
 
@@ -652,6 +669,7 @@ void TypeChecker::set_type(hir::TypeExprId id, TypeId type) {
 }
 
 void TypeChecker::report_type_mismatch(SourceSlice actual_slice, TypeId expected, TypeId actual, SourceSlice expected_slice) {
+  debug::Trace::log(debug::Category::TypeChecker, "Type mismatch: expected {}, found {}", describe_type(expected), describe_type(actual));
   context.unit.diagnostics.report({
       .severity = diagnostic::Severity::Error,
       .code = diagnostic::DiagnosticCode::TypeMismatch,
@@ -664,6 +682,7 @@ void TypeChecker::report_type_mismatch(SourceSlice actual_slice, TypeId expected
   });
 }
 void TypeChecker::report_invalid_type(SourceSlice slice, std::string message) {
+  debug::Trace::log(debug::Category::TypeChecker, "Type error: {}", message);
   context.unit.diagnostics.report({
       .severity = diagnostic::Severity::Error,
       .code = diagnostic::DiagnosticCode::InvalidType,
@@ -673,6 +692,7 @@ void TypeChecker::report_invalid_type(SourceSlice slice, std::string message) {
   });
 }
 void TypeChecker::report_cannot_infer(SourceSlice slice) {
+  debug::Trace::log(debug::Category::TypeChecker, "Cannot infer type at source location");
   context.unit.diagnostics.report({
       .severity = diagnostic::Severity::Error,
       .code = diagnostic::DiagnosticCode::CannotInferType,
