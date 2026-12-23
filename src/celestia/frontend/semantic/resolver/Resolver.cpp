@@ -186,12 +186,20 @@ void Resolver::resolve_pattern(hir::PatternId id) {
   std::visit([this](auto &node) {
     using T = std::decay_t<decltype(node)>;
     if constexpr (std::is_same_v<T, hir::NamedPattern>) {
+      // NamedPattern introduces a declaration collected earlier. Preserve its
+      // owner and report the binding without performing a name lookup.
       set_owner(node.symbol);
+      if (node.symbol.is_valid()) {
+        const auto &symbol = context.get_env().symbols.get(node.symbol);
+        debug::Trace::log(debug::Category::Resolver,
+                          "Binding '{}' -> symbol {} ({}) in scope {}",
+                          node.name.text, node.symbol.index(), symbol.name,
+                          stack.current().index());
+      }
       resolve_type(node.annotation);
     } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
       node.symbol = require_symbol(node.name, stack.current());
       if (node.symbol.is_valid()) {
-        set_owner(node.symbol);
         debug::Trace::log(debug::Category::Resolver,
                           "Enum variant pattern '{}' -> symbol {}",
                           node.name.text, node.symbol.index());
@@ -210,7 +218,6 @@ void Resolver::resolve_type(hir::TypeExprId id) {
     if constexpr (std::is_same_v<T, hir::NamedType>) {
       node.symbol = require_symbol(node.name, stack.current());
       if (node.symbol.is_valid()) {
-        set_owner(node.symbol);
         debug::Trace::log(debug::Category::Resolver,
                           "Type '{}' -> symbol {}", node.name.text,
                           node.symbol.index());
@@ -218,7 +225,6 @@ void Resolver::resolve_type(hir::TypeExprId id) {
     } else if constexpr (std::is_same_v<T, hir::GenericType>) {
       node.symbol = require_symbol(node.name, stack.current());
       if (node.symbol.is_valid()) {
-        set_owner(node.symbol);
         debug::Trace::log(debug::Category::Resolver,
                           "Generic type '{}' -> symbol {}",
                           node.name.text, node.symbol.index());
@@ -254,7 +260,6 @@ void Resolver::resolve_expression(hir::ExprId id) {
     if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
       node.symbol = require_symbol(node.name, stack.current());
       if (node.symbol.is_valid()) {
-        set_owner(node.symbol);
         debug::Trace::log(debug::Category::Resolver,
                           "Identifier '{}' -> symbol {}",
                           node.name.text, node.symbol.index());
