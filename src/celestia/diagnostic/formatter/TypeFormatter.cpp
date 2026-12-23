@@ -37,6 +37,16 @@ std::string DiagnosticFormatter::format_type(const CompilerEnvironment &env, cel
     return result;
   }
 
+  case celestia::semantic::TypeKind::Enum: {
+    const auto &enum_type = static_cast<const celestia::semantic::EnumType &>(type);
+    return env.symbols.get(enum_type.symbol).name;
+  }
+
+  case celestia::semantic::TypeKind::Struct: {
+    const auto &structure = static_cast<const celestia::semantic::StructType &>(type);
+    return env.symbols.get(structure.symbol).name;
+  }
+
   case celestia::semantic::TypeKind::GenericInstance: {
     const auto &generic = static_cast<const celestia::semantic::GenericInstanceType &>(type);
 
