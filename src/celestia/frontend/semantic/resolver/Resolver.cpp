@@ -1,109 +1,275 @@
-// #include "Resolver.hpp"
-// #include "celestia/frontend/ast/NodeCast.hpp"
+#include "celestia/frontend/semantic/resolver/Resolver.hpp"
 
-// namespace celestia::semantic {
+#include "celestia/frontend/semantic/scope/ScopeLookup.hpp"
+#include "debug/Trace.hpp"
 
-// Resolver::Resolver(SemanticContext &context) : context(context), stack(ScopeId::invalid()) {}
+#include <cassert>
+#include <type_traits>
+#include <variant>
 
-// void Resolver::resolve_node(ast::Node *node) {
+namespace celestia::semantic {
 
-//   if (!node) return;
+Resolver::Resolver(SemanticContext &context)
+    : context(context), hir_(*context.unit.hir), stack(ScopeId::invalid()) {}
 
-//   switch (node->kind) {
+void Resolver::resolve_root() {
+  for (const auto module_id : hir_.root_modules) {
+    if (module_id.is_valid()) resolve_declaration(module_id);
+  }
+}
 
-//   // Names
-//   case ast::NodeKind::Identifier:
-//   case ast::NodeKind::QualifiedName: break;
+SymbolId Resolver::require_symbol(const hir::Name &name, ScopeId scope_id) {
+  if (name.text.empty() || !scope_id.is_valid()) return SymbolId::invalid();
 
-//   // Literals
-//   case ast::NodeKind::StructLiteral: struct_literal(ast::as<ast::StructLiteral>(node)); break;
+  const auto symbol = ScopeLookup::lookup(context.get_env(), scope_id, name.text);
+  if (!symbol.is_valid()) {
+    debug::Trace::log(debug::Category::Resolver, "Unresolved name '{}' in scope {}",
+                      name.text, scope_id.index());
+  }
+  return symbol;
+}
 
-//   case ast::NodeKind::ArrayLiteral: array_literal(ast::as<ast::ArrayLiteral>(node)); break;
+void Resolver::set_owner(SymbolId symbol) {
+  if (!symbol.is_valid() || !current_module.is_valid()) return;
+  context.get_env().symbols.get(symbol).module = current_module;
+}
 
-//   case ast::NodeKind::ObjectLiteral: object_literal(ast::as<ast::ObjectLiteral>(node)); break;
+void Resolver::resolve_module(hir::ModuleDeclaration &node) {
+  if (!node.scope.is_valid()) return;
 
-//   case ast::NodeKind::NumberLiteral:
-//   case ast::NodeKind::StringLiteral:
-//   case ast::NodeKind::BooleanLiteral:
-//   case ast::NodeKind::NullLiteral: break;
+  const auto previous_module = current_module;
+  current_module = node.module;
 
-//   // Expressions
-//   case ast::NodeKind::BinaryExpression: binary_expression(ast::as<ast::BinaryExpression>(node)); break;
+  stack.push(node.scope);
+  debug::Trace::log(debug::Category::Resolver, "Module '{}' (scope {})",
+                    node.name.text, node.scope.index());
 
-//   case ast::NodeKind::UnaryExpression: unary_expression(ast::as<ast::UnaryExpressionNode>(node)); break;
+  for (const auto declaration : node.declarations) resolve_declaration(declaration);
 
-//   case ast::NodeKind::Assignment: assignment(ast::as<ast::AssignmentExpressionNode>(node)); break;
+  stack.pop();
+  current_module = previous_module;
+}
 
-//   case ast::NodeKind::Call: function_call(ast::as<ast::CallExpressionNode>(node)); break;
+void Resolver::resolve_function(hir::FunctionDeclaration &node) {
+  set_owner(node.symbol);
+  if (!node.scope.is_valid()) return;
 
-//   case ast::NodeKind::MemberAccess: member_access(ast::as<ast::MemberAccessExpressionNode>(node)); break;
+  stack.push(node.scope);
 
-//   case ast::NodeKind::IndexAccess: index_access(ast::as<ast::IndexAccessExpressionNode>(node)); break;
+  for (auto &generic : node.generic_parameters) {
+    set_owner(generic.symbol);
+    for (const auto constraint : generic.constraints) resolve_type(constraint);
+  }
 
-//   case ast::NodeKind::IdentifierExpression: resolve_identifier_expression(ast::as<ast::IdentifierExpressionNode>(node)); break;
+  for (const auto parameter : node.parameters) resolve_pattern(parameter);
+  resolve_type(node.return_type);
+  resolve_expression(node.body);
 
-//   // Statements
-//   case ast::NodeKind::IfExpression: resolve_if_expression(ast::as<ast::IfExpression>(node)); break;
+  stack.pop();
+}
 
-//   case ast::NodeKind::WhileExpression: while_expression(ast::as<ast::WhileExpression>(node)); break;
+void Resolver::resolve_block(hir::BlockExpression &node) {
+  if (node.scope.is_valid()) stack.push(node.scope);
 
-//   case ast::NodeKind::BlockExpression: resolve_block_expression(ast::as<ast::BlockExpression>(node)); break;
+  for (const auto &item : node.items) {
+    std::visit([this](auto id) {
+      using T = decltype(id);
+      if constexpr (std::is_same_v<T, hir::DeclId>) resolve_declaration(id);
+      else if constexpr (std::is_same_v<T, hir::StmtId>) resolve_statement(id);
+      else if constexpr (std::is_same_v<T, hir::ExprId>) resolve_expression(id);
+    }, item.value);
+  }
 
-//   case ast::NodeKind::ExpressionStatement: expression_statement(ast::as<ast::ExpressionStatement>(node)); break;
+  resolve_expression(node.value);
+  if (node.scope.is_valid()) stack.pop();
+}
 
-//   case ast::NodeKind::ReturnStatement: return_statement(ast::as<ast::ReturnStatement>(node)); break;
+void Resolver::resolve_declaration(hir::DeclId id) {
+  if (!id.is_valid()) return;
 
-//   // Patterns
-//   case ast::NodeKind::NamedPattern: named_pattern(ast::as<ast::NamedPattern>(node)); break;
+  auto &declaration = hir_.declarations.get(id);
+  std::visit([this](auto &node) {
+    using T = std::decay_t<decltype(node)>;
 
-//   // Declarations
-//   case ast::NodeKind::EnumDeclaration: resolve_enum_declaration(ast::as<ast::EnumDeclaration>(node)); break;
+    if constexpr (std::is_same_v<T, hir::ModuleDeclaration>) {
+      resolve_module(node);
+    } else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
+      resolve_function(node);
+    } else if constexpr (std::is_same_v<T, hir::VariableDeclaration>) {
+      if (node.symbol.is_valid()) set_owner(node.symbol);
+      resolve_pattern(node.pattern);
+      resolve_expression(node.initializer);
+    } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
+      set_owner(node.symbol);
+      if (node.scope.is_valid()) stack.push(node.scope);
+      for (auto &generic : node.generic_parameters) {
+        set_owner(generic.symbol);
+        for (const auto constraint : generic.constraints) resolve_type(constraint);
+      }
+      for (auto &field : node.fields) {
+        set_owner(field.symbol);
+        resolve_type(field.type_expression);
+      }
+      for (const auto composition : node.compositions) resolve_type(composition);
+      if (node.scope.is_valid()) stack.pop();
+    } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
+      set_owner(node.symbol);
+      if (node.scope.is_valid()) stack.push(node.scope);
+      for (auto &generic : node.generic_parameters) {
+        set_owner(generic.symbol);
+        for (const auto constraint : generic.constraints) resolve_type(constraint);
+      }
+      for (auto &variant : node.variants) {
+        set_owner(variant.symbol);
+        for (const auto payload : variant.payload) resolve_type(payload);
+      }
+      if (node.scope.is_valid()) stack.pop();
+    } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
+      set_owner(node.symbol);
+      if (node.scope.is_valid()) stack.push(node.scope);
+      for (auto &generic : node.generic_parameters) {
+        set_owner(generic.symbol);
+        for (const auto constraint : generic.constraints) resolve_type(constraint);
+      }
+      for (const auto member : node.members) resolve_declaration(member);
+      if (node.scope.is_valid()) stack.pop();
+    } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
+      if (node.scope.is_valid()) stack.push(node.scope);
+      for (auto &generic : node.generic_parameters) {
+        set_owner(generic.symbol);
+        for (const auto constraint : generic.constraints) resolve_type(constraint);
+      }
+      resolve_type(node.target);
+      resolve_type(node.capability);
+      for (const auto member : node.members) resolve_declaration(member);
+      if (node.scope.is_valid()) stack.pop();
+    } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
+      set_owner(node.symbol);
+      if (node.scope.is_valid()) stack.push(node.scope);
+      for (auto &generic : node.generic_parameters) {
+        set_owner(generic.symbol);
+        for (const auto constraint : generic.constraints) resolve_type(constraint);
+      }
+      if (node.scope.is_valid()) stack.pop();
+    } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
+      resolve_expression(node.body);
+    } else if constexpr (std::is_same_v<T, hir::ImportDeclaration>) {
+      // Import loading/module binding is handled by module discovery.
+    }
+  }, declaration);
+}
 
-//   case ast::NodeKind::EnumVariant: resolve_enum_variant(ast::as<ast::EnumVariant>(node)); break;
+void Resolver::resolve_pattern(hir::PatternId id) {
+  if (!id.is_valid()) return;
 
-//   case ast::NodeKind::TypeDeclaration: resolve_type_declaration(ast::as<ast::TypeDeclaration>(node)); break;
+  auto &pattern = hir_.patterns.get(id);
+  std::visit([this](auto &node) {
+    using T = std::decay_t<decltype(node)>;
+    if constexpr (std::is_same_v<T, hir::NamedPattern>) {
+      set_owner(node.symbol);
+      resolve_type(node.annotation);
+    } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
+      node.symbol = require_symbol(node.name, stack.current());
+      set_owner(node.symbol);
+      for (const auto argument : node.arguments) resolve_pattern(argument);
+    }
+  }, pattern);
+}
 
-//   case ast::NodeKind::VariableDeclaration: resolve_variable_declaration(ast::as<ast::VariableDeclaration>(node)); break;
+void Resolver::resolve_type(hir::TypeExprId id) {
+  if (!id.is_valid()) return;
 
-//   case ast::NodeKind::FunctionDeclaration: resolve_function_declaration(ast::as<ast::FunctionDeclaration>(node)); break;
+  auto &type = hir_.types.get(id);
+  std::visit([this](auto &node) {
+    using T = std::decay_t<decltype(node)>;
+    if constexpr (std::is_same_v<T, hir::NamedType>) {
+      node.symbol = require_symbol(node.name, stack.current());
+      if (node.symbol.is_valid()) set_owner(node.symbol);
+    } else if constexpr (std::is_same_v<T, hir::GenericType>) {
+      node.symbol = require_symbol(node.name, stack.current());
+      if (node.symbol.is_valid()) set_owner(node.symbol);
+      for (const auto argument : node.arguments) resolve_type(argument);
+    } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
+      for (const auto parameter : node.parameters) resolve_type(parameter);
+      resolve_type(node.return_type);
+    }
+  }, type);
+}
 
-//   case ast::NodeKind::ModuleDeclaration: resolve_module_declaration(ast::as<ast::ModuleDeclaration>(node)); break;
+void Resolver::resolve_statement(hir::StmtId id) {
+  if (!id.is_valid()) return;
 
-//   case ast::NodeKind::ImportDeclaration: resolve_import_declaration(ast::as<ast::ImportDeclaration>(node)); break;
+  auto &statement = hir_.statements.get(id);
+  std::visit([this](auto &node) {
+    using T = std::decay_t<decltype(node)>;
+    if constexpr (std::is_same_v<T, hir::ExpressionStatement>)
+      resolve_expression(node.expression);
+    else if constexpr (std::is_same_v<T, hir::ReturnStatement>)
+      resolve_expression(node.value);
+  }, statement);
+}
 
-//   case ast::NodeKind::CapabilityDeclaration: resolve_capability_declaration(ast::as<ast::CapabilityDeclaration>(node)); break;
+void Resolver::resolve_expression(hir::ExprId id) {
+  if (!id.is_valid()) return;
 
-//   case ast::NodeKind::ImplementationDeclaration: resolve_impl_declaration(ast::as<ast::ImplDeclaration>(node)); break;
+  auto &expression = hir_.expressions.get(id);
+  std::visit([this](auto &node) {
+    using T = std::decay_t<decltype(node)>;
 
-//   case ast::NodeKind::FieldDeclaration: resolve_field_declaration(ast::as<ast::FieldDeclaration>(node)); break;
+    if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
+      node.symbol = require_symbol(node.name, stack.current());
+      set_owner(node.symbol);
+    } else if constexpr (std::is_same_v<T, hir::BinaryExpression>) {
+      resolve_expression(node.lhs);
+      resolve_expression(node.rhs);
+    } else if constexpr (std::is_same_v<T, hir::UnaryExpression>) {
+      resolve_expression(node.operand);
+    } else if constexpr (std::is_same_v<T, hir::CallExpression>) {
+      resolve_expression(node.callee);
+      for (const auto argument : node.generic_arguments) resolve_type(argument);
+      for (const auto argument : node.arguments) resolve_expression(argument);
+      if (node.callee.is_valid()) {
+        auto &callee = hir_.expressions.get(node.callee);
+        if (auto *identifier = std::get_if<hir::IdentifierExpression>(&callee))
+          node.symbol = identifier->symbol;
+        else if (auto *member = std::get_if<hir::MemberAccessExpression>(&callee))
+          node.symbol = member->symbol;
+      }
+    } else if constexpr (std::is_same_v<T, hir::AssignmentExpression>) {
+      resolve_expression(node.target);
+      resolve_expression(node.value);
+    } else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>) {
+      // The member itself is resolved after the base expression's type is known.
+      resolve_expression(node.base);
+    } else if constexpr (std::is_same_v<T, hir::IndexAccessExpression>) {
+      resolve_expression(node.base);
+      resolve_expression(node.index);
+    } else if constexpr (std::is_same_v<T, hir::IfExpression>) {
+      resolve_expression(node.condition);
+      resolve_expression(node.then_branch);
+      resolve_expression(node.else_branch);
+    } else if constexpr (std::is_same_v<T, hir::WhileExpression>) {
+      resolve_expression(node.condition);
+      resolve_expression(node.body);
+    } else if constexpr (std::is_same_v<T, hir::BlockExpression>) {
+      resolve_block(node);
+    } else if constexpr (std::is_same_v<T, hir::ArrayLiteral>) {
+      for (const auto element : node.elements) resolve_expression(element);
+    } else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
+      for (const auto &field : node.fields) resolve_expression(field.value);
+    } else if constexpr (std::is_same_v<T, hir::StructLiteral>) {
+      resolve_type(node.type_expression);
+      for (const auto &field : node.fields) resolve_expression(field.value);
+    } else if constexpr (std::is_same_v<T, hir::MatchExpression>) {
+      resolve_expression(node.value);
+      for (auto &arm : node.arms) {
+        if (arm.scope.is_valid()) stack.push(arm.scope);
+        resolve_pattern(arm.pattern);
+        resolve_expression(arm.body);
+        if (arm.scope.is_valid()) stack.pop();
+      }
+    }
+  }, expression);
+}
 
-//   case ast::NodeKind::StructDeclaration: resolve_struct_declaration(ast::as<ast::StructDeclaration>(node)); break;
-
-//   case ast::NodeKind::ModuleInitDeclaration: resolve_module_init_declaration(ast::as<ast::ModuleInitDeclaration>(node)); break;
-
-//   // Types
-//   case ast::NodeKind::NamedType: resolve_named_type(ast::as<ast::NamedType>(node)); break;
-
-//   case ast::NodeKind::GenericType: resolve_generic_type(ast::as<ast::GenericType>(node)); break;
-
-//   case ast::NodeKind::GenericParameter: resolve_generic_parameter(ast::as<ast::GenericParameter>(node)); break;
-
-//   case ast::NodeKind::FunctionType: resolve_function_type(ast::as<ast::FunctionType>(node)); break;
-
-//   default: std::cerr << "Resolver: unhandled NodeKind: " << ast::node_kind_name(node->kind) << '\n'; break;
-//   }
-// }
-
-// void Resolver::resolve_root(ast::RootNode *node) {
-
-//   if (!node) return;
-
-//   for (auto *module : node->modules) {
-
-//     if (!module) continue;
-
-//     resolve_node(module);
-//   }
-// }
-
-// } // namespace celestia::semantic
+} // namespace celestia::semantic
