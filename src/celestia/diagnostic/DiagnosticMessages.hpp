@@ -154,8 +154,8 @@ inline const std::unordered_map<DiagnosticCode, DiagnosticMessage> messages = {
     {DiagnosticCode::InvalidBinaryOperation,
      {
          .origin = "TYPE_CHECKER",
-         .title = "invalid operation",
-         .text = "invalid operation: '{lhs} {operator} {rhs}'",
+         .title = "invalid binary operation",
+         .text = "cannot apply '{operator}' to '{lhs}' and '{rhs}'",
      }},
 
     {DiagnosticCode::CannotInferType,
@@ -219,6 +219,13 @@ inline const std::unordered_map<LabelCode, DiagnosticMessage> label_messages = {
          .origin = "TYPE_CHECKER",
          .title = "right operand",
          .text = "has type '{type}'",
+     }},
+
+    {LabelCode::BinaryOperator,
+     {
+         .origin = "TYPE_CHECKER",
+         .title = "binary operator",
+         .text = "cannot apply '{operator}' to '{lhs}' and '{rhs}'",
      }},
 
     {LabelCode::FoundType,
