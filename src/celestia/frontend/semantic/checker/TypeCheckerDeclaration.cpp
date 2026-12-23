@@ -28,7 +28,10 @@ TypeId TypeChecker::check_variable(hir::VariableDeclaration &node) {
   node.type = declared;
   if (node.symbol.is_valid()) context.get_env().symbols.get(node.symbol).type = declared;
   debug::Trace::log(debug::Category::TypeChecker, "Variable '{}' : {}", node.symbol.is_valid() ? context.get_env().symbols.get(node.symbol).name : "<pattern>", describe_type(declared));
-  set_type(node.pattern, declared);
+  // Propagate the inferred initializer type to every binding in the pattern.
+  // The pattern is checked before the initializer, so its symbols may not have
+  // a type yet at that point.
+  check_pattern(node.pattern, ExpectedType{declared, node.info.slice});
   return context.get_env().builtins.void_type;
 }
 
