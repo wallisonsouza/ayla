@@ -108,6 +108,7 @@ enum class LabelCode {
 
   LeftOperand,
   RightOperand,
+  BinaryOperator,
 
   PreviousDeclaration,
   ConflictingDeclaration,
