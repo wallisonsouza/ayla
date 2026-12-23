@@ -20,11 +20,9 @@ private:
   SemanticContext &context;
   hir::HIR &hir_;
 
-  SymbolId declare_symbol(std::string_view name, SymbolKind kind,
-                          Visibility visibility, SourceSlice slice);
+  SymbolId declare_symbol(std::string_view name, SymbolKind kind, bool exported, SourceSlice slice);
 
   ScopeId enter_scope(core::ScopeKind kind);
-  Visibility declaration_visibility(const std::vector<hir::Modifier> &modifiers) const;
 
   void collect_module(hir::ModuleDeclaration &node);
   void collect_declaration(hir::DeclId id);

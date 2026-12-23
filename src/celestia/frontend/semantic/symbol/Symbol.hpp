@@ -2,7 +2,6 @@
 
 #include "SymbolKind.hpp"
 #include "celestia/core/modifiers/ModifierSet.hpp"
-#include "celestia/core/modifiers/Visibility.hpp"
 #include "celestia/frontend/semantic/id/ids.hpp"
 
 #include <string>
@@ -15,10 +14,8 @@ struct Symbol {
   SymbolKind kind;
 
   std::string name;
-  Visibility visibility = Visibility::Private;
+  bool exported = false;
   ModifierSet modifiers;
 
-  Symbol(celestia::semantic::SymbolId id, std::string name, SymbolKind kind,
-         Visibility visibility, bool /*builtin*/)
-      : id(id), kind(kind), name(std::move(name)), visibility(visibility) {}
+  Symbol(celestia::semantic::SymbolId id, std::string name, SymbolKind kind, bool exported) : id(id), kind(kind), name(std::move(name)), exported(exported) {}
 };
