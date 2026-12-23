@@ -174,7 +174,9 @@ TypeId TypeChecker::check_binary(hir::BinaryExpression &node) {
   TypeId result = binary_result_type(node.operation, lhs, rhs);
 
   if (!result.is_valid()) {
-    report_invalid_binary(node.info.slice, node.operation, lhs, rhs);
+    const SourceSlice lhs_slice = std::visit([](const auto &expression) { return expression.info.slice; }, hir_.expressions.get(node.lhs));
+    const SourceSlice rhs_slice = std::visit([](const auto &expression) { return expression.info.slice; }, hir_.expressions.get(node.rhs));
+    report_invalid_binary(node.info.slice, lhs_slice, rhs_slice, node.operation, lhs, rhs);
   } else {
     debug::Trace::log(debug::Category::TypeChecker, "Binary result -> {}", describe_type(result));
   }
