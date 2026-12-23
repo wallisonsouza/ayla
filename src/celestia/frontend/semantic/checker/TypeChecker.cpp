@@ -26,7 +26,7 @@ void TypeChecker::check_root() {
 
 TypeId TypeChecker::check_declaration(hir::DeclId id) {
   if (!id.is_valid()) return TypeId::invalid();
- 
+
   return std::visit(
       [this](auto &node) -> TypeId {
         using T = std::decay_t<decltype(node)>;
@@ -88,7 +88,7 @@ TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
             }
           } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
             if (decl.symbol.is_valid()) {
-              decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Struct);
+              decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Enum);
               context.get_env().symbols.get(decl.symbol).type = decl.type;
             }
           } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
