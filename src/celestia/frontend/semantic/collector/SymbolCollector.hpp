@@ -10,18 +10,6 @@
 
 namespace celestia::semantic {
 
-enum class DeclareResultKind {
-  Success,
-  Redeclaration,
-  InvalidScope,
-  CreationFailed,
-};
-
-struct DeclareResult {
-  DeclareResultKind kind;
-  SymbolId symbol = SymbolId::invalid();
-};
-
 class SymbolCollector {
 public:
   explicit SymbolCollector(SemanticContext &context);
