@@ -573,9 +573,7 @@ ast::Expression *Parser::parse_postfix_expression() {
 
     // MemberAccess consome o DOT dentro de parse_member_access().
     // Call e IndexAccess são consumidos aqui.
-    if (op != PostfixOperation::MemberAccess) {
-      tokens.consume();
-    }
+    if (op != PostfixOperation::MemberAccess) { tokens.consume(); }
 
     switch (op) {
 
@@ -614,7 +612,6 @@ ast::Expression *Parser::parse_member_access(ast::Expression *base) {
     return nullptr;
   }
   debug::Trace::log(debug::Category::Parser, "[MemberAccess] DOT consumed next={}", static_cast<uint32_t>(tokens.kind()));
-
 
   auto member_result = parse_identifier();
 
@@ -755,36 +752,64 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee, std::vector
 
   auto &tokens = context.tokens();
 
-  if (!tokens.match(TokenKind::OPEN_PAREN)) return nullptr;
+  debug::Trace::header(debug::Category::Parser, "[Call] begin");
+
+  debug::Trace::log(debug::Category::Parser, "[Call] callee kind={} token={}", static_cast<uint32_t>(callee->kind), static_cast<uint32_t>(tokens.kind()));
+
+  debug::Trace::log(debug::Category::Parser, "[Call] generic arguments={}", generic_arguments.size());
+
+  if (!tokens.match(TokenKind::OPEN_PAREN)) {
+    debug::Trace::log(debug::Category::Parser, "[Call] expected OPEN_PAREN, found={}", static_cast<uint32_t>(tokens.kind()));
+
+    return nullptr;
+  }
+
+  debug::Trace::log(debug::Category::Parser, "[Call] OPEN_PAREN consumed, next={}", static_cast<uint32_t>(tokens.kind()));
 
   std::vector<ast::Expression *> args;
 
   while (!tokens.is_end()) {
 
-    if (tokens.match(TokenKind::CLOSE_PAREN)) break;
+    debug::Trace::log(debug::Category::Parser, "[Call] argument loop token={}", static_cast<uint32_t>(tokens.kind()));
 
-    auto *expr = parse_expression();
-
-    if (!expr) return nullptr;
-
-    args.push_back(expr);
-
-    if (!tokens.match(TokenKind::COMMA)) {
-
-      if (!tokens.match(TokenKind::CLOSE_PAREN)) return nullptr;
+    if (tokens.match(TokenKind::CLOSE_PAREN)) {
+      debug::Trace::log(debug::Category::Parser, "[Call] empty call or arguments finished");
 
       break;
     }
+
+    auto *argument = parse_expression();
+
+    if (!argument) {
+      debug::Trace::log(debug::Category::Parser, "[Call] failed to parse argument token={}", static_cast<uint32_t>(tokens.kind()));
+
+      return nullptr;
+    }
+
+    args.push_back(argument);
+
+    debug::Trace::log(debug::Category::Parser, "[Call] argument parsed count={} next={}", args.size(), static_cast<uint32_t>(tokens.kind()));
+
+    if (tokens.match(TokenKind::COMMA)) {
+      debug::Trace::log(debug::Category::Parser, "[Call] COMMA consumed");
+
+      continue;
+    }
+
+    if (tokens.match(TokenKind::CLOSE_PAREN)) {
+      debug::Trace::log(debug::Category::Parser, "[Call] CLOSE_PAREN consumed");
+
+      break;
+    }
+
+    debug::Trace::log(debug::Category::Parser, "[Call] expected COMMA or CLOSE_PAREN, found={}", static_cast<uint32_t>(tokens.kind()));
+
+    return nullptr;
   }
 
-  /*
-   * Nesse ponto current() é o token seguinte
-   * ao ')', então precisamos recuperar o token
-   * anterior para obter o fechamento.
-   *
-   * Se seu TokenStream possuir previous(), use-o.
-   */
   auto *close = tokens.previous();
+
+  debug::Trace::log(debug::Category::Parser, "[Call] arguments complete count={} close={}", args.size(), close ? static_cast<uint32_t>(close->kind()) : 0u);
 
   auto *node = context.get_ast().alloc<ast::CallExpressionNode>(callee, std::move(generic_arguments), std::move(args));
 
@@ -792,7 +817,9 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee, std::vector
 
   if (close) node->slice.extend_to(close->slice);
 
+
+  debug::Trace::header(debug::Category::Parser, "[Call] success");
+
   return node;
 }
-
 } // namespace celestia::syntax

@@ -1,10 +1,7 @@
-Direction: enum {
-    North
-    South
-    East
-    West
+Message: enum {
+    Write(String)
 }
 
 main: fun() {
-    let north: Direction = Direction.As
+    let message = Message.Write(42)
 }
