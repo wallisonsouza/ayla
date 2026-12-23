@@ -169,7 +169,7 @@ inline const std::unordered_map<DiagnosticCode, DiagnosticMessage> messages = {
      {
          .origin = "TYPE_CHECKER",
          .title = "invalid type",
-         .text = "invalid type",
+         .text = "{message}",
      }},
 
     {DiagnosticCode::InvalidAssignment,
