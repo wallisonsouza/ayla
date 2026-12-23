@@ -13,12 +13,9 @@
 
 namespace celestia::semantic {
 
-TypeChecker::TypeChecker(SemanticContext &context)
-    : context(context), hir_(*context.unit.hir) {}
+TypeChecker::TypeChecker(SemanticContext &context) : context(context), hir_(*context.unit.hir) {}
 
-TypeId TypeChecker::current_function() const {
-  return function_stack.empty() ? TypeId::invalid() : function_stack.back();
-}
+TypeId TypeChecker::current_function() const { return function_stack.empty() ? TypeId::invalid() : function_stack.back(); }
 
 void TypeChecker::check_root() {
   debug::Trace::header(debug::Category::TypeChecker, "Starting type checking ({} root modules)", hir_.root_modules.size());
@@ -30,47 +27,49 @@ void TypeChecker::check_root() {
 TypeId TypeChecker::check_declaration(hir::DeclId id) {
   if (!id.is_valid()) return TypeId::invalid();
 
-  return std::visit([this](auto &node) -> TypeId {
-    using T = std::decay_t<decltype(node)>;
+  return std::visit(
+      [this](auto &node) -> TypeId {
+        using T = std::decay_t<decltype(node)>;
 
-    if constexpr (std::is_same_v<T, hir::ModuleDeclaration>) {
-      debug::Trace::log(debug::Category::TypeChecker, "Checking module '{}'", node.name.text);
-      return check_module(node);
-    } else if constexpr (std::is_same_v<T, hir::VariableDeclaration>) {
-      debug::Trace::log(debug::Category::TypeChecker, "Checking variable declaration");
-      return check_variable(node);
-    } else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
-      return check_function(node);
-    } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
-      debug::Trace::header(debug::Category::TypeChecker, "Struct '{}'", node.name.text);
-      return check_struct(node);
-    } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
-      debug::Trace::header(debug::Category::TypeChecker, "Enum '{}'", node.name.text);
-      return check_enum(node);
-    } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
-      if (node.body.is_valid()) check_expression(node.body);
-      return context.get_env().builtins.void_type;
-    } else if constexpr (std::is_same_v<T, hir::ImportDeclaration>) {
-      return context.get_env().builtins.void_type;
-    } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
-      for (auto member : node.members) check_declaration(member);
-      return context.get_env().builtins.void_type;
-    } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
-      resolve_type(node.target);
-      resolve_type(node.capability);
-      for (auto member : node.members) check_declaration(member);
-      return context.get_env().builtins.void_type;
-    } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
-      if (node.symbol.is_valid() && !node.generic_parameters.empty()) {
-        auto type = context.get_env().types.get_or_create_generic(node.symbol, node.generic_parameters.size());
-        node.type = type;
-        context.get_env().symbols.get(node.symbol).type = type;
-      }
-      return context.get_env().builtins.void_type;
-    } else {
-      return TypeId::invalid();
-    }
-  }, hir_.declarations.get(id));
+        if constexpr (std::is_same_v<T, hir::ModuleDeclaration>) {
+          debug::Trace::log(debug::Category::TypeChecker, "Checking module '{}'", node.name.text);
+          return check_module(node);
+        } else if constexpr (std::is_same_v<T, hir::VariableDeclaration>) {
+          debug::Trace::log(debug::Category::TypeChecker, "Checking variable declaration");
+          return check_variable(node);
+        } else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
+          return check_function(node);
+        } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
+          debug::Trace::header(debug::Category::TypeChecker, "Struct '{}'", node.name.text);
+          return check_struct(node);
+        } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
+          debug::Trace::header(debug::Category::TypeChecker, "Enum '{}'", node.name.text);
+          return check_enum(node);
+        } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
+          if (node.body.is_valid()) check_expression(node.body);
+          return context.get_env().builtins.void_type;
+        } else if constexpr (std::is_same_v<T, hir::ImportDeclaration>) {
+          return context.get_env().builtins.void_type;
+        } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
+          for (auto member : node.members) check_declaration(member);
+          return context.get_env().builtins.void_type;
+        } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
+          resolve_type(node.target);
+          resolve_type(node.capability);
+          for (auto member : node.members) check_declaration(member);
+          return context.get_env().builtins.void_type;
+        } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
+          if (node.symbol.is_valid() && !node.generic_parameters.empty()) {
+            auto type = context.get_env().types.get_or_create_generic(node.symbol, node.generic_parameters.size());
+            node.type = type;
+            context.get_env().symbols.get(node.symbol).type = type;
+          }
+          return context.get_env().builtins.void_type;
+        } else {
+          return TypeId::invalid();
+        }
+      },
+      hir_.declarations.get(id));
 }
 
 TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
@@ -79,33 +78,34 @@ TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
   // to structs and enums declared later in the same module.
   for (auto declaration : node.declarations) {
     if (!declaration.is_valid()) continue;
-    std::visit([this](auto &decl) {
-      using T = std::decay_t<decltype(decl)>;
-      if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
-        if (decl.symbol.is_valid()) {
-          decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Struct);
-          context.get_env().symbols.get(decl.symbol).type = decl.type;
-        }
-      } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
-        if (decl.symbol.is_valid()) {
-          decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Struct);
-          context.get_env().symbols.get(decl.symbol).type = decl.type;
-        }
-      } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
-        register_generic_parameters(decl.generic_parameters);
-        if (decl.symbol.is_valid() && !decl.generic_parameters.empty()) {
-          decl.type = context.get_env().types.get_or_create_generic(decl.symbol, decl.generic_parameters.size());
-          context.get_env().symbols.get(decl.symbol).type = decl.type;
-        }
-      }
-    }, hir_.declarations.get(declaration));
+    std::visit(
+        [this](auto &decl) {
+          using T = std::decay_t<decltype(decl)>;
+          if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
+            if (decl.symbol.is_valid()) {
+              decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Struct);
+              context.get_env().symbols.get(decl.symbol).type = decl.type;
+            }
+          } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
+            if (decl.symbol.is_valid()) {
+              decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Struct);
+              context.get_env().symbols.get(decl.symbol).type = decl.type;
+            }
+          } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
+            register_generic_parameters(decl.generic_parameters);
+            if (decl.symbol.is_valid() && !decl.generic_parameters.empty()) {
+              decl.type = context.get_env().types.get_or_create_generic(decl.symbol, decl.generic_parameters.size());
+              context.get_env().symbols.get(decl.symbol).type = decl.type;
+            }
+          }
+        },
+        hir_.declarations.get(declaration));
   }
   // Function signatures are also available before checking any function body,
   // allowing calls to functions declared later in the module.
   for (auto declaration : node.declarations) {
     if (!declaration.is_valid()) continue;
-    if (auto *function = std::get_if<hir::FunctionDeclaration>(&hir_.declarations.get(declaration)))
-      make_function_type(*function);
+    if (auto *function = std::get_if<hir::FunctionDeclaration>(&hir_.declarations.get(declaration))) make_function_type(*function);
   }
   for (auto declaration : node.declarations) check_declaration(declaration);
   if (node.module.is_valid()) context.get_env().modules.get(node.module).add_state(ModuleState::Checked);
@@ -198,8 +198,7 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
     function.return_state = ReturnTypeState::Inferred;
   }
 
-  debug::Trace::log(debug::Category::TypeChecker, "Function '{}' -> ({}) -> {}",
-                    node.name.text, function.params.size(), describe_type(function.return_type));
+  debug::Trace::log(debug::Category::TypeChecker, "Function '{}' -> ({}) -> {}", node.name.text, function.params.size(), describe_type(function.return_type));
   return function_id;
 }
 
@@ -251,9 +250,7 @@ TypeId TypeChecker::make_struct_type(hir::StructDeclaration &node) {
   return type_id;
 }
 
-TypeId TypeChecker::check_struct(hir::StructDeclaration &node) {
-  return make_struct_type(node);
-}
+TypeId TypeChecker::check_struct(hir::StructDeclaration &node) { return make_struct_type(node); }
 
 TypeId TypeChecker::check_enum(hir::EnumDeclaration &node) {
   register_generic_parameters(node.generic_parameters);
@@ -272,197 +269,207 @@ TypeId TypeChecker::check_enum(hir::EnumDeclaration &node) {
 TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
   if (!id.is_valid()) return TypeId::invalid();
 
-  TypeId result = std::visit([this](auto &node) -> TypeId {
-    using T = std::decay_t<decltype(node)>;
+  TypeId result = std::visit(
+      [this](auto &node) -> TypeId {
+        using T = std::decay_t<decltype(node)>;
 
-    if constexpr (std::is_same_v<T, hir::NamedType>) {
-      if (!node.symbol.is_valid()) {
-        report_invalid_type(node.info.slice, "named type has not been resolved");
+        if constexpr (std::is_same_v<T, hir::NamedType>) {
+          if (!node.symbol.is_valid()) {
+            report_invalid_type(node.info.slice, "named type has not been resolved");
+            return TypeId::invalid();
+          }
+          TypeId type = context.get_env().symbols.get(node.symbol).type;
+          if (!type.is_valid()) report_invalid_type(node.info.slice, "symbol '" + node.name.text + "' is not a type");
+          node.type = type;
+          return type;
+        } else if constexpr (std::is_same_v<T, hir::GenericType>) {
+          if (!node.symbol.is_valid()) {
+            report_invalid_type(node.info.slice, "generic type has not been resolved");
+            return TypeId::invalid();
+          }
+          TypeId constructor = context.get_env().symbols.get(node.symbol).type;
+          if (!constructor.is_valid()) {
+            report_invalid_type(node.info.slice, "generic symbol '" + node.name.text + "' has no type");
+            return TypeId::invalid();
+          }
+          const auto &base = context.get_env().types.get(constructor);
+          if (base.kind != TypeKind::Generic) {
+            report_invalid_type(node.info.slice, "type '" + node.name.text + "' is not generic");
+            return TypeId::invalid();
+          }
+          const auto &generic = static_cast<const GenericDeclarationType &>(base);
+          if (generic.arity != node.arguments.size()) {
+            report_invalid_type(node.info.slice, "wrong number of generic type arguments");
+            return TypeId::invalid();
+          }
+          std::vector<TypeId> arguments;
+          for (auto argument : node.arguments) {
+            TypeId type = resolve_type(argument);
+            if (!type.is_valid()) return TypeId::invalid();
+            arguments.push_back(type);
+          }
+          node.type = context.get_env().types.get_or_create_generic_instance(constructor, arguments);
+          return node.type;
+        } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
+          report_invalid_type(node.info.slice, "function type expressions are not yet supported by the type manager");
+          return TypeId::invalid();
+        }
         return TypeId::invalid();
-      }
-      TypeId type = context.get_env().symbols.get(node.symbol).type;
-      if (!type.is_valid()) report_invalid_type(node.info.slice, "symbol '" + node.name.text + "' is not a type");
-      node.type = type;
-      return type;
-    } else if constexpr (std::is_same_v<T, hir::GenericType>) {
-      if (!node.symbol.is_valid()) {
-        report_invalid_type(node.info.slice, "generic type has not been resolved");
-        return TypeId::invalid();
-      }
-      TypeId constructor = context.get_env().symbols.get(node.symbol).type;
-      if (!constructor.is_valid()) {
-        report_invalid_type(node.info.slice, "generic symbol '" + node.name.text + "' has no type");
-        return TypeId::invalid();
-      }
-      const auto &base = context.get_env().types.get(constructor);
-      if (base.kind != TypeKind::Generic) {
-        report_invalid_type(node.info.slice, "type '" + node.name.text + "' is not generic");
-        return TypeId::invalid();
-      }
-      const auto &generic = static_cast<const GenericDeclarationType &>(base);
-      if (generic.arity != node.arguments.size()) {
-        report_invalid_type(node.info.slice, "wrong number of generic type arguments");
-        return TypeId::invalid();
-      }
-      std::vector<TypeId> arguments;
-      for (auto argument : node.arguments) {
-        TypeId type = resolve_type(argument);
-        if (!type.is_valid()) return TypeId::invalid();
-        arguments.push_back(type);
-      }
-      node.type = context.get_env().types.get_or_create_generic_instance(constructor, arguments);
-      return node.type;
-    } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
-      report_invalid_type(node.info.slice, "function type expressions are not yet supported by the type manager");
-      return TypeId::invalid();
-    }
-    return TypeId::invalid();
-  }, hir_.types.get(id));
-  if (result.is_valid())
-    debug::Trace::log(debug::Category::TypeChecker, "Resolved type -> {}", describe_type(result));
+      },
+      hir_.types.get(id));
+  if (result.is_valid()) debug::Trace::log(debug::Category::TypeChecker, "Resolved type -> {}", describe_type(result));
   return result;
 }
 
 TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
   if (!id.is_valid()) return TypeId::invalid();
-  TypeId result = std::visit([this, expected](auto &node) -> TypeId {
-    using T = std::decay_t<decltype(node)>;
-    if constexpr (std::is_same_v<T, hir::NamedPattern>) {
-      TypeId type = expected.type;
-      if (node.annotation.is_valid()) {
-        TypeId annotated = resolve_type(node.annotation);
-        if (!annotated.is_valid()) return TypeId::invalid();
-        if (type.is_valid() && !is_assignable(type, annotated)) {
-          report_type_mismatch(node.info.slice, type, annotated, node.info.slice);
-          return TypeId::invalid();
+  TypeId result = std::visit(
+      [this, expected](auto &node) -> TypeId {
+        using T = std::decay_t<decltype(node)>;
+        if constexpr (std::is_same_v<T, hir::NamedPattern>) {
+          TypeId type = expected.type;
+          if (node.annotation.is_valid()) {
+            TypeId annotated = resolve_type(node.annotation);
+            if (!annotated.is_valid()) return TypeId::invalid();
+            if (type.is_valid() && !is_assignable(type, annotated)) {
+              report_type_mismatch(node.info.slice, type, annotated, node.info.slice);
+              return TypeId::invalid();
+            }
+            type = annotated;
+          }
+          if (!type.is_valid() && node.symbol.is_valid()) type = context.get_env().symbols.get(node.symbol).type;
+          if (type.is_valid()) {
+            node.type = type;
+            if (node.symbol.is_valid()) context.get_env().symbols.get(node.symbol).type = type;
+            debug::Trace::log(debug::Category::TypeChecker, "Binding '{}' -> {}", node.name.text, describe_type(type));
+          } else {
+            debug::Trace::log(debug::Category::TypeChecker, "Binding '{}' has no inferred type yet", node.name.text);
+          }
+          return type;
+        } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
+          if (!node.symbol.is_valid()) return TypeId::invalid();
+          TypeId type = context.get_env().symbols.get(node.symbol).type;
+          node.type = type;
+          for (auto argument : node.arguments) check_pattern(argument, ExpectedType::none());
+          return type;
+        } else {
+          return expected.type;
         }
-        type = annotated;
-      }
-      if (!type.is_valid() && node.symbol.is_valid()) type = context.get_env().symbols.get(node.symbol).type;
-      if (type.is_valid()) {
-        node.type = type;
-        if (node.symbol.is_valid()) context.get_env().symbols.get(node.symbol).type = type;
-        debug::Trace::log(debug::Category::TypeChecker, "Binding '{}' -> {}", node.name.text, describe_type(type));
-      } else {
-        debug::Trace::log(debug::Category::TypeChecker, "Binding '{}' has no inferred type yet", node.name.text);
-      }
-      return type;
-    } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
-      if (!node.symbol.is_valid()) return TypeId::invalid();
-      TypeId type = context.get_env().symbols.get(node.symbol).type;
-      node.type = type;
-      for (auto argument : node.arguments) check_pattern(argument, ExpectedType::none());
-      return type;
-    } else {
-      return expected.type;
-    }
-  }, hir_.patterns.get(id));
-  if (result.is_valid())
-    debug::Trace::log(debug::Category::TypeChecker, "Pattern type -> {}", describe_type(result));
+      },
+      hir_.patterns.get(id));
+  if (result.is_valid()) debug::Trace::log(debug::Category::TypeChecker, "Pattern type -> {}", describe_type(result));
   return result;
 }
 
 TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
   if (!id.is_valid()) return context.get_env().builtins.void_type;
 
-  TypeId result = std::visit([this, expected](auto &node) -> TypeId {
-    using T = std::decay_t<decltype(node)>;
+  TypeId result = std::visit(
+      [this, expected](auto &node) -> TypeId {
+        using T = std::decay_t<decltype(node)>;
 
-    if constexpr (std::is_same_v<T, hir::NumberLiteral>) return context.get_env().builtins.int_type;
-    else if constexpr (std::is_same_v<T, hir::StringLiteral>) return context.get_env().builtins.string_type;
-    else if constexpr (std::is_same_v<T, hir::BooleanLiteral>) return context.get_env().builtins.bool_type;
-    else if constexpr (std::is_same_v<T, hir::NullLiteral>) {
-      report_invalid_type(node.info.slice, "cannot infer the type of null without an expected type");
-      return TypeId::invalid();
-    } else if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
-      if (!node.symbol.is_valid()) {
-        debug::Trace::log(debug::Category::TypeChecker, "Identifier '{}' has no resolved symbol", node.name.text);
-        return TypeId::invalid();
-      }
-      TypeId type = context.get_env().symbols.get(node.symbol).type;
-      debug::Trace::log(debug::Category::TypeChecker, "Identifier '{}' -> symbol {} : {}",
-                        node.name.text, node.symbol.index(), describe_type(type));
-      return type;
-    } else if constexpr (std::is_same_v<T, hir::BinaryExpression>) return check_binary(node);
-    else if constexpr (std::is_same_v<T, hir::UnaryExpression>) {
-      TypeId operand = check_expression(node.operand);
-      if (!operand.is_valid()) return operand;
-      if (node.operation == UnaryOperation::Not) {
-        if (!is_same_type(operand, context.get_env().builtins.bool_type)) {
-          report_type_mismatch(node.info.slice, context.get_env().builtins.bool_type, operand);
+        if constexpr (std::is_same_v<T, hir::NumberLiteral>)
+          return context.get_env().builtins.int_type;
+        else if constexpr (std::is_same_v<T, hir::StringLiteral>)
+          return context.get_env().builtins.string_type;
+        else if constexpr (std::is_same_v<T, hir::BooleanLiteral>)
+          return context.get_env().builtins.bool_type;
+        else if constexpr (std::is_same_v<T, hir::NullLiteral>) {
+          report_invalid_type(node.info.slice, "cannot infer the type of null without an expected type");
           return TypeId::invalid();
+        } else if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
+          if (!node.symbol.is_valid()) {
+            debug::Trace::log(debug::Category::TypeChecker, "Identifier '{}' has no resolved symbol", node.name.text);
+            return TypeId::invalid();
+          }
+          TypeId type = context.get_env().symbols.get(node.symbol).type;
+          debug::Trace::log(debug::Category::TypeChecker, "Identifier '{}' -> symbol {} : {}", node.name.text, node.symbol.index(), describe_type(type));
+          return type;
+        } else if constexpr (std::is_same_v<T, hir::BinaryExpression>)
+          return check_binary(node);
+        else if constexpr (std::is_same_v<T, hir::UnaryExpression>) {
+          TypeId operand = check_expression(node.operand);
+          if (!operand.is_valid()) return operand;
+          if (node.operation == UnaryOperation::Not) {
+            if (!is_same_type(operand, context.get_env().builtins.bool_type)) {
+              report_type_mismatch(node.info.slice, context.get_env().builtins.bool_type, operand);
+              return TypeId::invalid();
+            }
+            return context.get_env().builtins.bool_type;
+          }
+          return operand;
+        } else if constexpr (std::is_same_v<T, hir::CallExpression>)
+          return check_call(node);
+        else if constexpr (std::is_same_v<T, hir::AssignmentExpression>) {
+          TypeId target = check_expression(node.target);
+          TypeId value = check_expression(node.value, ExpectedType{target, node.info.slice});
+          if (!target.is_valid() || !value.is_valid() || !is_assignable(target, value)) {
+            if (target.is_valid() && value.is_valid()) report_type_mismatch(node.info.slice, target, value);
+            return TypeId::invalid();
+          }
+          return target;
+        } else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>) {
+          TypeId base_type = check_expression(node.base);
+          if (!base_type.is_valid()) return base_type;
+          const auto &base = context.get_env().types.get(base_type);
+          if (base.kind == TypeKind::Struct) {
+            const auto &structure = static_cast<const StructType &>(base);
+            TypeId member = structure.get_member(node.member.text);
+            if (member.is_valid()) return member;
+          } else if (base.kind == TypeKind::Object) {
+            const auto &object = static_cast<const ObjectType &>(base);
+            TypeId member = object.get_member(node.member.text);
+            if (member.is_valid()) return member;
+          }
+          report_invalid_type(node.member.info.slice, "type has no member '" + node.member.text + "'");
+          return TypeId::invalid();
+        } else if constexpr (std::is_same_v<T, hir::IndexAccessExpression>) {
+          TypeId base = check_expression(node.base);
+          TypeId index = check_expression(node.index, ExpectedType{context.get_env().builtins.int_type, node.info.slice});
+          if (!base.is_valid() || !index.is_valid()) return TypeId::invalid();
+          const auto &type = context.get_env().types.get(base);
+          if (type.kind == TypeKind::GenericInstance) {
+            const auto &instance = static_cast<const GenericInstanceType &>(type);
+            if (instance.constructor == context.get_env().constructors.array_constructor && instance.arguments.size() == 1) return instance.arguments.front();
+          }
+          report_invalid_type(node.info.slice, "indexed expression is not an array");
+          return TypeId::invalid();
+        } else if constexpr (std::is_same_v<T, hir::IfExpression>)
+          return check_if(node, expected);
+        else if constexpr (std::is_same_v<T, hir::WhileExpression>) {
+          check_expression(node.condition, ExpectedType{context.get_env().builtins.bool_type, node.info.slice});
+          check_expression(node.body);
+          return context.get_env().builtins.void_type;
+        } else if constexpr (std::is_same_v<T, hir::BlockExpression>)
+          return check_block(node, expected);
+        else if constexpr (std::is_same_v<T, hir::ArrayLiteral>)
+          return check_array(node, expected);
+        else if constexpr (std::is_same_v<T, hir::StructLiteral>)
+          return check_struct_literal(node, expected);
+        else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
+          for (const auto &field : node.fields) check_expression(field.value);
+          report_invalid_type(node.info.slice, "object literal type inference is not implemented");
+          return TypeId::invalid();
+        } else if constexpr (std::is_same_v<T, hir::MatchExpression>) {
+          TypeId value = check_expression(node.value);
+          TypeId common = TypeId::invalid();
+          for (auto &arm : node.arms) {
+            check_pattern(arm.pattern, ExpectedType::none());
+            TypeId arm_type = check_expression(arm.body, expected);
+            if (!arm_type.is_valid()) return TypeId::invalid();
+            common = common.is_valid() ? (is_assignable(common, arm_type) ? common : arm_type) : arm_type;
+          }
+          (void)value;
+          return common;
         }
-        return context.get_env().builtins.bool_type;
-      }
-      return operand;
-    } else if constexpr (std::is_same_v<T, hir::CallExpression>) return check_call(node);
-    else if constexpr (std::is_same_v<T, hir::AssignmentExpression>) {
-      TypeId target = check_expression(node.target);
-      TypeId value = check_expression(node.value, ExpectedType{target, node.info.slice});
-      if (!target.is_valid() || !value.is_valid() || !is_assignable(target, value)) {
-        if (target.is_valid() && value.is_valid()) report_type_mismatch(node.info.slice, target, value);
         return TypeId::invalid();
-      }
-      return target;
-    } else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>) {
-      TypeId base_type = check_expression(node.base);
-      if (!base_type.is_valid()) return base_type;
-      const auto &base = context.get_env().types.get(base_type);
-      if (base.kind == TypeKind::Struct) {
-        const auto &structure = static_cast<const StructType &>(base);
-        TypeId member = structure.get_member(node.member.text);
-        if (member.is_valid()) return member;
-      } else if (base.kind == TypeKind::Object) {
-        const auto &object = static_cast<const ObjectType &>(base);
-        TypeId member = object.get_member(node.member.text);
-        if (member.is_valid()) return member;
-      }
-      report_invalid_type(node.member.info.slice, "type has no member '" + node.member.text + "'");
-      return TypeId::invalid();
-    } else if constexpr (std::is_same_v<T, hir::IndexAccessExpression>) {
-      TypeId base = check_expression(node.base);
-      TypeId index = check_expression(node.index, ExpectedType{context.get_env().builtins.int_type, node.info.slice});
-      if (!base.is_valid() || !index.is_valid()) return TypeId::invalid();
-      const auto &type = context.get_env().types.get(base);
-      if (type.kind == TypeKind::GenericInstance) {
-        const auto &instance = static_cast<const GenericInstanceType &>(type);
-        if (instance.constructor == context.get_env().constructors.array_constructor && instance.arguments.size() == 1)
-          return instance.arguments.front();
-      }
-      report_invalid_type(node.info.slice, "indexed expression is not an array");
-      return TypeId::invalid();
-    } else if constexpr (std::is_same_v<T, hir::IfExpression>) return check_if(node, expected);
-    else if constexpr (std::is_same_v<T, hir::WhileExpression>) {
-      check_expression(node.condition, ExpectedType{context.get_env().builtins.bool_type, node.info.slice});
-      check_expression(node.body);
-      return context.get_env().builtins.void_type;
-    } else if constexpr (std::is_same_v<T, hir::BlockExpression>) return check_block(node, expected);
-    else if constexpr (std::is_same_v<T, hir::ArrayLiteral>) return check_array(node, expected);
-    else if constexpr (std::is_same_v<T, hir::StructLiteral>) return check_struct_literal(node, expected);
-    else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
-      for (const auto &field : node.fields) check_expression(field.value);
-      report_invalid_type(node.info.slice, "object literal type inference is not implemented");
-      return TypeId::invalid();
-    } else if constexpr (std::is_same_v<T, hir::MatchExpression>) {
-      TypeId value = check_expression(node.value);
-      TypeId common = TypeId::invalid();
-      for (auto &arm : node.arms) {
-        check_pattern(arm.pattern, ExpectedType::none());
-        TypeId arm_type = check_expression(arm.body, expected);
-        if (!arm_type.is_valid()) return TypeId::invalid();
-        common = common.is_valid() ? (is_assignable(common, arm_type) ? common : arm_type) : arm_type;
-      }
-      (void)value;
-      return common;
-    }
-    return TypeId::invalid();
-  }, hir_.expressions.get(id));
+      },
+      hir_.expressions.get(id));
 
   if (result.is_valid()) {
     set_type(id, result);
     TypeId checked = check_expected(result, expected, std::visit([](const auto &node) { return node.info.slice; }, hir_.expressions.get(id)));
-    if (checked.is_valid())
-      debug::Trace::log(debug::Category::TypeChecker, "Expression inferred as {}", describe_type(checked));
+    if (checked.is_valid()) debug::Trace::log(debug::Category::TypeChecker, "Expression inferred as {}", describe_type(checked));
     return checked;
   }
   debug::Trace::log(debug::Category::TypeChecker, "Expression type could not be determined");
@@ -473,8 +480,7 @@ TypeId TypeChecker::check_binary(hir::BinaryExpression &node) {
   TypeId lhs = check_expression(node.lhs);
   TypeId rhs = check_expression(node.rhs);
   if (!lhs.is_valid() || !rhs.is_valid()) return TypeId::invalid();
-  debug::Trace::log(debug::Category::TypeChecker, "Binary '{}' : {} and {}",
-                    binary_operation_string(node.operation), describe_type(lhs), describe_type(rhs));
+  debug::Trace::log(debug::Category::TypeChecker, "Binary '{}' : {} and {}", binary_operation_string(node.operation), describe_type(lhs), describe_type(rhs));
   TypeId result = binary_result_type(node.operation, lhs, rhs);
   if (!result.is_valid()) {
     report_invalid_type(node.info.slice, "invalid operands for binary operator '" + std::string(binary_operation_string(node.operation)) + "'");
@@ -499,8 +505,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
     return TypeId::invalid();
   }
   for (size_t i = 0; i < node.arguments.size(); ++i) {
-    debug::Trace::log(debug::Category::TypeChecker, "Argument {} expects {}",
-                      i, describe_type(function.params[i]));
+    debug::Trace::log(debug::Category::TypeChecker, "Argument {} expects {}", i, describe_type(function.params[i]));
     TypeId actual = check_expression(node.arguments[i], ExpectedType{function.params[i], node.info.slice});
     if (!actual.is_valid() || !is_assignable(function.params[i], actual)) return TypeId::invalid();
   }
@@ -531,12 +536,17 @@ TypeId TypeChecker::check_if(hir::IfExpression &node, ExpectedType expected) {
 
 TypeId TypeChecker::check_block(hir::BlockExpression &node, ExpectedType expected) {
   for (const auto &item : node.items) {
-    std::visit([this](auto id) {
-      using T = decltype(id);
-      if constexpr (std::is_same_v<T, hir::DeclId>) check_declaration(id);
-      else if constexpr (std::is_same_v<T, hir::StmtId>) check_statement(id);
-      else if constexpr (std::is_same_v<T, hir::ExprId>) check_expression(id);
-    }, item.value);
+    std::visit(
+        [this](auto id) {
+          using T = decltype(id);
+          if constexpr (std::is_same_v<T, hir::DeclId>)
+            check_declaration(id);
+          else if constexpr (std::is_same_v<T, hir::StmtId>)
+            check_statement(id);
+          else if constexpr (std::is_same_v<T, hir::ExprId>)
+            check_expression(id);
+        },
+        item.value);
   }
   TypeId result = node.value.is_valid() ? check_expression(node.value, expected) : context.get_env().builtins.void_type;
   node.type = result;
@@ -549,14 +559,14 @@ TypeId TypeChecker::check_array(hir::ArrayLiteral &node, ExpectedType expected) 
     const auto &base = context.get_env().types.get(expected.type);
     if (base.kind == TypeKind::GenericInstance) {
       const auto &instance = static_cast<const GenericInstanceType &>(base);
-      if (instance.constructor == context.get_env().constructors.array_constructor && instance.arguments.size() == 1)
-        element_type = instance.arguments.front();
+      if (instance.constructor == context.get_env().constructors.array_constructor && instance.arguments.size() == 1) element_type = instance.arguments.front();
     }
   }
   for (auto element : node.elements) {
     TypeId actual = check_expression(element, element_type.is_valid() ? ExpectedType{element_type, node.info.slice} : ExpectedType::none());
     if (!actual.is_valid()) return TypeId::invalid();
-    if (!element_type.is_valid()) element_type = actual;
+    if (!element_type.is_valid())
+      element_type = actual;
     else if (!is_assignable(element_type, actual)) {
       report_type_mismatch(node.info.slice, element_type, actual);
       return TypeId::invalid();
@@ -593,12 +603,16 @@ TypeId TypeChecker::check_struct_literal(hir::StructLiteral &node, ExpectedType 
 
 TypeId TypeChecker::check_statement(hir::StmtId id) {
   if (!id.is_valid()) return TypeId::invalid();
-  return std::visit([this](auto &node) -> TypeId {
-    using T = std::decay_t<decltype(node)>;
-    if constexpr (std::is_same_v<T, hir::ExpressionStatement>) return check_expression(node.expression);
-    else if constexpr (std::is_same_v<T, hir::ReturnStatement>) return check_return(node);
-    return TypeId::invalid();
-  }, hir_.statements.get(id));
+  return std::visit(
+      [this](auto &node) -> TypeId {
+        using T = std::decay_t<decltype(node)>;
+        if constexpr (std::is_same_v<T, hir::ExpressionStatement>)
+          return check_expression(node.expression);
+        else if constexpr (std::is_same_v<T, hir::ReturnStatement>)
+          return check_return(node);
+        return TypeId::invalid();
+      },
+      hir_.statements.get(id));
 }
 
 TypeId TypeChecker::check_return(hir::ReturnStatement &node) {
@@ -626,9 +640,7 @@ TypeId TypeChecker::check_expected(TypeId actual, ExpectedType expected, SourceS
   return TypeId::invalid();
 }
 
-bool TypeChecker::is_same_type(TypeId lhs, TypeId rhs) const {
-  return lhs.is_valid() && rhs.is_valid() && lhs == rhs;
-}
+bool TypeChecker::is_same_type(TypeId lhs, TypeId rhs) const { return lhs.is_valid() && rhs.is_valid() && lhs == rhs; }
 
 bool TypeChecker::is_assignable(TypeId target, TypeId source) const {
   if (!target.is_valid() || !source.is_valid()) return false;
@@ -654,20 +666,16 @@ TypeId TypeChecker::binary_result_type(BinaryOperation operation, TypeId lhs, Ty
   case BinaryOperation::Subtract:
   case BinaryOperation::Multiply:
   case BinaryOperation::Divide:
-  case BinaryOperation::Modulo:
-    return is_same_type(lhs, rhs) ? lhs : TypeId::invalid();
+  case BinaryOperation::Modulo: return is_same_type(lhs, rhs) ? lhs : TypeId::invalid();
   case BinaryOperation::And:
-  case BinaryOperation::Or:
-    return is_same_type(lhs, bool_type) && is_same_type(rhs, bool_type) ? bool_type : TypeId::invalid();
+  case BinaryOperation::Or: return is_same_type(lhs, bool_type) && is_same_type(rhs, bool_type) ? bool_type : TypeId::invalid();
   case BinaryOperation::Equal:
   case BinaryOperation::NotEqual:
   case BinaryOperation::Less:
   case BinaryOperation::LessEqual:
   case BinaryOperation::Greater:
-  case BinaryOperation::GreaterEqual:
-    return is_same_type(lhs, rhs) ? bool_type : TypeId::invalid();
-  case BinaryOperation::Assign:
-    return is_assignable(lhs, rhs) ? lhs : TypeId::invalid();
+  case BinaryOperation::GreaterEqual: return is_same_type(lhs, rhs) ? bool_type : TypeId::invalid();
+  case BinaryOperation::Assign: return is_assignable(lhs, rhs) ? lhs : TypeId::invalid();
   }
   return TypeId::invalid();
 }
@@ -678,15 +686,19 @@ void TypeChecker::set_type(hir::ExprId id, TypeId type) {
 }
 void TypeChecker::set_type(hir::PatternId id, TypeId type) {
   if (!id.is_valid()) return;
-  std::visit([type](auto &node) {
-    if constexpr (requires { node.type = type; }) node.type = type;
-  }, hir_.patterns.get(id));
+  std::visit(
+      [type](auto &node) {
+        if constexpr (requires { node.type = type; }) node.type = type;
+      },
+      hir_.patterns.get(id));
 }
 void TypeChecker::set_type(hir::TypeExprId id, TypeId type) {
   if (!id.is_valid()) return;
-  std::visit([type](auto &node) {
-    if constexpr (requires { node.type = type; }) node.type = type;
-  }, hir_.types.get(id));
+  std::visit(
+      [type](auto &node) {
+        if constexpr (requires { node.type = type; }) node.type = type;
+      },
+      hir_.types.get(id));
 }
 
 void TypeChecker::report_type_mismatch(SourceSlice actual_slice, TypeId expected, TypeId actual, SourceSlice expected_slice) {
@@ -696,10 +708,11 @@ void TypeChecker::report_type_mismatch(SourceSlice actual_slice, TypeId expected
       .code = diagnostic::DiagnosticCode::TypeMismatch,
       .primary_slice = actual_slice,
       .arguments = {},
-      .labels = {
-          diagnostic::label(expected_slice, diagnostic::LabelCode::ExpectedType, {expected}),
-          diagnostic::label(actual_slice, diagnostic::LabelCode::FoundType, {actual}),
-      },
+      .labels =
+          {
+              diagnostic::label(expected_slice, diagnostic::LabelCode::ExpectedType, {expected}),
+              diagnostic::label(actual_slice, diagnostic::LabelCode::FoundType, {actual}),
+          },
   });
 }
 void TypeChecker::report_invalid_type(SourceSlice slice, std::string message) {

@@ -1,6 +1,7 @@
 module main
 
 add: fun() -> Int {
-    let a = 10
+    let a = "20"
     let b = 20
+    return a + b
 }
