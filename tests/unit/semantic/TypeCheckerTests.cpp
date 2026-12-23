@@ -8,8 +8,7 @@
 
 namespace {
 
-void expect_error(const TestCompilation &compilation, size_t index,
-                  diagnostic::DiagnosticCode code, std::uint32_t line) {
+void expect_error(const TestCompilation &compilation, size_t index, diagnostic::DiagnosticCode code, std::uint32_t line) {
   const auto &diagnostics = compilation.diagnostics();
   ASSERT_GT(diagnostics.size(), index);
 
@@ -19,10 +18,7 @@ void expect_error(const TestCompilation &compilation, size_t index,
   EXPECT_EQ(diagnostic.primary_slice.begin.line, line);
 }
 
-void expect_type_label(const TestCompilation &compilation,
-                       const diagnostic::Label &label,
-                       diagnostic::LabelCode code,
-                       std::string_view expected_type) {
+void expect_type_label(const TestCompilation &compilation, const diagnostic::Label &label, diagnostic::LabelCode code, std::string_view expected_type) {
   EXPECT_EQ(label.code, code);
   ASSERT_EQ(label.arguments.size(), 1u);
 
@@ -53,10 +49,8 @@ main: fun() -> Int {
   const auto &diagnostic = diagnostics.front();
   ASSERT_EQ(diagnostic.labels.size(), 2u);
 
-  expect_type_label(compilation, diagnostic.labels[0],
-                    diagnostic::LabelCode::ExpectedType, "int");
-  expect_type_label(compilation, diagnostic.labels[1],
-                    diagnostic::LabelCode::FoundType, "string");
+  expect_type_label(compilation, diagnostic.labels[0], diagnostic::LabelCode::ExpectedType, "int");
+  expect_type_label(compilation, diagnostic.labels[1], diagnostic::LabelCode::FoundType, "string");
 }
 
 TEST(TypeChecker, ReportsReturnTypeMismatch) {
@@ -74,10 +68,8 @@ main: fun() -> Int {
 
   const auto &diagnostic = compilation.diagnostics().front();
   ASSERT_EQ(diagnostic.labels.size(), 2u);
-  expect_type_label(compilation, diagnostic.labels[0],
-                    diagnostic::LabelCode::ExpectedType, "int");
-  expect_type_label(compilation, diagnostic.labels[1],
-                    diagnostic::LabelCode::FoundType, "string");
+  expect_type_label(compilation, diagnostic.labels[0], diagnostic::LabelCode::ExpectedType, "int");
+  expect_type_label(compilation, diagnostic.labels[1], diagnostic::LabelCode::FoundType, "string");
 }
 
 TEST(TypeChecker, ReportsFunctionArgumentTypeMismatch) {
@@ -98,10 +90,8 @@ main: fun() {
 
   const auto &diagnostic = compilation.diagnostics().front();
   ASSERT_EQ(diagnostic.labels.size(), 2u);
-  expect_type_label(compilation, diagnostic.labels[0],
-                    diagnostic::LabelCode::ExpectedType, "int");
-  expect_type_label(compilation, diagnostic.labels[1],
-                    diagnostic::LabelCode::FoundType, "string");
+  expect_type_label(compilation, diagnostic.labels[0], diagnostic::LabelCode::ExpectedType, "int");
+  expect_type_label(compilation, diagnostic.labels[1], diagnostic::LabelCode::FoundType, "string");
 }
 
 TEST(TypeChecker, ReportsInvalidBinaryOperation) {

@@ -52,7 +52,7 @@ public:
     return unit_->diagnostics.all();
   }
 
-  const CompilerEnvironment &environment() const {
+   CompilerEnvironment &environment()  {
     return compiler_.environment();
   }
 
