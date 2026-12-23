@@ -1,7 +1,10 @@
-module main
+Direction: enum {
+    North
+    South
+    East
+    West
+}
 
-add: fun() -> Int {
-    let a = "20"
-    let b = 20
-    return a + b
+main: fun() {
+    let north: Direction = Direction.North
 }
