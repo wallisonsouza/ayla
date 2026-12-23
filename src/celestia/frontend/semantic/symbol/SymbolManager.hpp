@@ -15,34 +15,35 @@ private:
   std::vector<Symbol> symbols;
 
 public:
-  celestia::semantic::SymbolId create_symbol(const std::string &name, SymbolKind kind, Visibility visibility = Visibility::Private, bool is_builtin = false, celestia::ast::Node *decl = nullptr) {
-
-    if (next_id == celestia::semantic::SymbolId::INVALID) { throw std::runtime_error("celestia::semantic::SymbolId overflow"); }
+  celestia::semantic::SymbolId create_symbol(
+      const std::string &name, SymbolKind kind,
+      Visibility visibility = Visibility::Private, bool is_builtin = false) {
+    if (next_id == celestia::semantic::SymbolId::INVALID)
+      throw std::runtime_error("celestia::semantic::SymbolId overflow");
 
     celestia::semantic::SymbolId id(next_id++);
-
-    symbols.emplace_back(id, name, kind, visibility, is_builtin, decl);
-   
-
+    symbols.emplace_back(id, name, kind, visibility, is_builtin);
     return id;
   }
 
   Symbol &get(celestia::semantic::SymbolId id) {
-    if (!id.is_valid()) { throw std::runtime_error("invalid SymbolId"); }
+    if (!id.is_valid())
+      throw std::runtime_error("invalid SymbolId");
 
     const auto index = id.index();
-
-    if (index >= symbols.size()) { throw std::runtime_error("invalid SymbolId"); }
+    if (index >= symbols.size())
+      throw std::runtime_error("invalid SymbolId");
 
     return symbols[index];
   }
 
   const Symbol &get(celestia::semantic::SymbolId id) const {
-    if (!id.is_valid()) { throw std::runtime_error("invalid SymbolId"); }
+    if (!id.is_valid())
+      throw std::runtime_error("invalid SymbolId");
 
     const auto index = id.index();
-
-    if (index >= symbols.size()) { throw std::runtime_error("invalid SymbolId"); }
+    if (index >= symbols.size())
+      throw std::runtime_error("invalid SymbolId");
 
     return symbols[index];
   }
