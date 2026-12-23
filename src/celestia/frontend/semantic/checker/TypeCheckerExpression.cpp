@@ -8,6 +8,60 @@
 
 namespace celestia::semantic {
 
+TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
+  TypeId base_type = check_expression(node.base);
+
+  if (!base_type.is_valid()) return TypeId::invalid();
+
+  const auto &base = context.get_env().types.get(base_type);
+
+  switch (base.kind) {
+  case TypeKind::Struct: {
+    const auto &structure = static_cast<const StructType &>(base);
+
+    TypeId member = structure.get_member(node.member.text);
+
+    if (!member.is_valid()) {
+      report_invalid_type(node.member.info.slice, "struct '" + describe_type(base_type) + "' has no field named '" + node.member.text + "'");
+
+      return TypeId::invalid();
+    }
+
+    return member;
+  }
+
+  case TypeKind::Enum: {
+    const auto &enum_type = static_cast<const EnumType &>(base);
+
+    const EnumVariant *variant = enum_type.get_variant(node.member.text);
+
+    if (!variant) {
+      report_invalid_type(node.member.info.slice, "enum '" + describe_type(base_type) + "' has no variant named '" + node.member.text + "'");
+
+      return TypeId::invalid();
+    }
+
+    // A variante pertence ao próprio tipo do enum.
+    return base_type;
+  }
+
+  case TypeKind::Object: {
+    const auto &object = static_cast<const ObjectType &>(base);
+
+    TypeId member = object.get_member(node.member.text);
+
+    if (!member.is_valid()) {
+      report_invalid_type(node.member.info.slice, "object has no member named '" + node.member.text + "'");
+
+      return TypeId::invalid();
+    }
+
+    return member;
+  }
+
+  default: report_invalid_type(node.member.info.slice, "type '" + describe_type(base_type) + "' does not support member access"); return TypeId::invalid();
+  }
+}
 TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
   if (!id.is_valid()) return TypeId::invalid();
   TypeId result = std::visit(
@@ -95,22 +149,9 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
             return TypeId::invalid();
           }
           return target;
-        } else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>) {
-          TypeId base_type = check_expression(node.base);
-          if (!base_type.is_valid()) return base_type;
-          const auto &base = context.get_env().types.get(base_type);
-          if (base.kind == TypeKind::Struct) {
-            const auto &structure = static_cast<const StructType &>(base);
-            TypeId member = structure.get_member(node.member.text);
-            if (member.is_valid()) return member;
-          } else if (base.kind == TypeKind::Object) {
-            const auto &object = static_cast<const ObjectType &>(base);
-            TypeId member = object.get_member(node.member.text);
-            if (member.is_valid()) return member;
-          }
-          report_invalid_type(node.member.info.slice, "type has no member '" + node.member.text + "'");
-          return TypeId::invalid();
-        } else if constexpr (std::is_same_v<T, hir::IndexAccessExpression>) {
+        } else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>)
+          return check_member_access(node);
+        else if constexpr (std::is_same_v<T, hir::IndexAccessExpression>) {
           TypeId base = check_expression(node.base);
           TypeId index = check_expression(node.index, ExpectedType{context.get_env().builtins.int_type, node.info.slice});
           if (!base.is_valid() || !index.is_valid()) return TypeId::invalid();

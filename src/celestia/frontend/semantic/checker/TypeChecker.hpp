@@ -39,6 +39,8 @@ private:
   TypeId check_enum(hir::EnumDeclaration &node);
   TypeId check_module(hir::ModuleDeclaration &node);
 
+
+  TypeId check_member_access(hir::MemberAccessExpression &node);
   TypeId check_return(hir::ReturnStatement &node);
   TypeId check_binary(hir::BinaryExpression &node);
   TypeId check_call(hir::CallExpression &node);
