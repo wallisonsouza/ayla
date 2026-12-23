@@ -26,6 +26,8 @@ struct Type {
     switch (kind) {
     case TypeKind::Unknown: return "Unknown";
 
+    case TypeKind::Never: return "Never";
+
     case TypeKind::Primitive: return "Primitive";
 
     case TypeKind::Function: return "Function";
