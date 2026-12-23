@@ -5,6 +5,7 @@
 #include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
 #include "celestia/frontend/ast/expression/IndexAcessExpression.hpp"
 #include "celestia/frontend/ast/expression/MemberAccessExpression.hpp"
+#include "celestia/frontend/ast/expression/NullLiteral.hpp"
 #include "celestia/frontend/ast/expression/UnaryExpression.hpp"
 
 #include "celestia/frontend/ast/expression/BlockExpression.hpp"
@@ -393,6 +394,14 @@ ast::Expression *Parser::parse_primary_expression() {
 
   case TokenKind::TRUE:
   case TokenKind::FALSE: return parse_literal_expression();
+
+  case TokenKind::NULL_LITERAL: {
+    auto *literal = context.tokens().match(TokenKind::NULL_LITERAL);
+    if (!literal) return nullptr;
+    auto *node = context.get_ast().alloc<ast::NullLiteral>();
+    node->slice = literal->slice;
+    return node;
+  }
 
   case TokenKind::IDENTIFIER: return parse_identifier_expression();
 
