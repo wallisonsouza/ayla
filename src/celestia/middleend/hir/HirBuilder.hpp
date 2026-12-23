@@ -56,8 +56,7 @@ public:
 
     if (root) {
       for (const auto *module : root->modules) {
-        if (module)
-          result.root_modules.push_back(build_declaration(module));
+        if (module) result.root_modules.push_back(build_declaration(module));
       }
     }
 
@@ -69,25 +68,21 @@ private:
   HIR *hir_ = nullptr;
 
   NodeInfo node_info(const ast::Node *node) const {
-    if (!node)
-      return {};
+    if (!node) return {};
     return NodeInfo{.slice = node->slice};
   }
 
   Name build_name(const ast::NameNode *node) const {
-    if (!node)
-      return {};
+    if (!node) return {};
     return Name{.info = node_info(node), .text = node->get_str()};
   }
 
   Modifiers build_modifiers(const ast::Declaration *node) const {
     Modifiers result;
-    if (!node)
-      return result;
+    if (!node) return result;
 
     for (const auto *prefix : node->prefixes) {
-      if (!prefix)
-        continue;
+      if (!prefix) continue;
 
       switch (prefix->kind) {
       case ast::PrefixKind::Mut: result.add(Modifier::Mutable, prefix->slice); break;
@@ -100,14 +95,12 @@ private:
     return result;
   }
 
-  std::vector<GenericParameter> build_generic_parameters(
-      const std::vector<ast::GenericParameter *> &parameters) {
+  std::vector<GenericParameter> build_generic_parameters(const std::vector<ast::GenericParameter *> &parameters) {
     std::vector<GenericParameter> result;
     result.reserve(parameters.size());
 
     for (const auto *parameter : parameters) {
-      if (!parameter)
-        continue;
+      if (!parameter) continue;
 
       GenericParameter generic{
           .info = node_info(parameter),
@@ -115,8 +108,7 @@ private:
       };
 
       for (const auto *constraint : parameter->constraints) {
-        if (constraint)
-          generic.constraints.push_back(build_type(constraint));
+        if (constraint) generic.constraints.push_back(build_type(constraint));
       }
 
       result.push_back(std::move(generic));
@@ -126,8 +118,7 @@ private:
   }
 
   TypeExprId build_type(const ast::Type *node) {
-    if (!node)
-      return TypeExprId::invalid();
+    if (!node) return TypeExprId::invalid();
 
     switch (node->kind) {
     case ast::NodeKind::NamedType: {
@@ -146,8 +137,7 @@ private:
       };
 
       for (const auto *argument : type->arguments) {
-        if (argument)
-          result.arguments.push_back(build_type(argument));
+        if (argument) result.arguments.push_back(build_type(argument));
       }
 
       return hir_->types.add(std::move(result));
@@ -161,21 +151,18 @@ private:
       };
 
       for (const auto *parameter : type->parameters) {
-        if (parameter)
-          result.parameters.push_back(build_type(parameter));
+        if (parameter) result.parameters.push_back(build_type(parameter));
       }
 
       return hir_->types.add(std::move(result));
     }
 
-    default:
-      return TypeExprId::invalid();
+    default: return TypeExprId::invalid();
     }
   }
 
   PatternId build_pattern(const ast::PatternNode *node) {
-    if (!node)
-      return PatternId::invalid();
+    if (!node) return PatternId::invalid();
 
     switch (node->kind) {
     case ast::NodeKind::NamedPattern: {
@@ -195,24 +182,20 @@ private:
       };
 
       for (const auto *argument : pattern->arguments) {
-        if (argument)
-          result.arguments.push_back(build_pattern(argument));
+        if (argument) result.arguments.push_back(build_pattern(argument));
       }
 
       return hir_->patterns.add(std::move(result));
     }
 
-    case ast::NodeKind::WildcardPattern:
-      return hir_->patterns.add(WildcardPattern{.info = node_info(node)});
+    case ast::NodeKind::WildcardPattern: return hir_->patterns.add(WildcardPattern{.info = node_info(node)});
 
-    default:
-      return PatternId::invalid();
+    default: return PatternId::invalid();
     }
   }
 
   ExprId build_expression(const ast::Expression *node) {
-    if (!node)
-      return ExprId::invalid();
+    if (!node) return ExprId::invalid();
 
     switch (node->kind) {
     case ast::NodeKind::NumberLiteral: {
@@ -239,8 +222,7 @@ private:
       });
     }
 
-    case ast::NodeKind::NullLiteral:
-      return hir_->expressions.add(NullLiteral{.info = node_info(node)});
+    case ast::NodeKind::NullLiteral: return hir_->expressions.add(NullLiteral{.info = node_info(node)});
 
     case ast::NodeKind::IdentifierExpression: {
       const auto *expression = static_cast<const ast::IdentifierExpressionNode *>(node);
@@ -277,13 +259,11 @@ private:
       };
 
       for (const auto *argument : expression->generic_arguments) {
-        if (argument)
-          result.generic_arguments.push_back(build_type(argument));
+        if (argument) result.generic_arguments.push_back(build_type(argument));
       }
 
       for (const auto *argument : expression->arguments) {
-        if (argument)
-          result.arguments.push_back(build_expression(argument));
+        if (argument) result.arguments.push_back(build_expression(argument));
       }
 
       return hir_->expressions.add(std::move(result));
@@ -343,8 +323,7 @@ private:
       };
 
       for (const auto *item : block->items) {
-        if (!item)
-          continue;
+        if (!item) continue;
 
         switch (item->kind) {
         case ast::NodeKind::VariableDeclaration:
@@ -356,19 +335,13 @@ private:
         case ast::NodeKind::ImportDeclaration:
         case ast::NodeKind::ModuleDeclaration:
         case ast::NodeKind::ModuleInitDeclaration:
-        case ast::NodeKind::TypeDeclaration:
-          result.items.push_back(BlockItem{
-              build_declaration(static_cast<const ast::Declaration *>(item))});
-          break;
+        case ast::NodeKind::TypeDeclaration: result.items.push_back(BlockItem{build_declaration(static_cast<const ast::Declaration *>(item))}); break;
 
         case ast::NodeKind::ReturnStatement:
-        case ast::NodeKind::ExpressionStatement:
-          result.items.push_back(BlockItem{build_statement(item)});
-          break;
+        case ast::NodeKind::ExpressionStatement: result.items.push_back(BlockItem{build_statement(item)}); break;
 
         default:
-          if (const auto *expression = dynamic_cast<const ast::Expression *>(item))
-            result.items.push_back(BlockItem{build_expression(expression)});
+          if (const auto *expression = dynamic_cast<const ast::Expression *>(item)) result.items.push_back(BlockItem{build_expression(expression)});
           break;
         }
       }
@@ -381,8 +354,7 @@ private:
       ArrayLiteral result{.info = node_info(literal)};
 
       for (const auto *element : literal->elements) {
-        if (element)
-          result.elements.push_back(build_expression(element));
+        if (element) result.elements.push_back(build_expression(element));
       }
 
       return hir_->expressions.add(std::move(result));
@@ -393,8 +365,7 @@ private:
       ObjectLiteral result{.info = node_info(literal)};
 
       for (const auto *field : literal->fields) {
-        if (!field)
-          continue;
+        if (!field) continue;
 
         result.fields.push_back(ObjectLiteralField{
             .info = node_info(field),
@@ -414,8 +385,7 @@ private:
       };
 
       for (const auto *field : literal->fields) {
-        if (!field)
-          continue;
+        if (!field) continue;
 
         result.fields.push_back(StructLiteralField{
             .info = node_info(field),
@@ -435,8 +405,7 @@ private:
       };
 
       for (const auto *arm : expression->arms) {
-        if (!arm)
-          continue;
+        if (!arm) continue;
 
         result.arms.push_back(MatchArm{
             .info = node_info(arm),
@@ -448,14 +417,12 @@ private:
       return hir_->expressions.add(std::move(result));
     }
 
-    default:
-      return ExprId::invalid();
+    default: return ExprId::invalid();
     }
   }
 
   StmtId build_statement(const ast::Node *node) {
-    if (!node)
-      return StmtId::invalid();
+    if (!node) return StmtId::invalid();
 
     switch (node->kind) {
     case ast::NodeKind::ExpressionStatement: {
@@ -474,14 +441,12 @@ private:
       });
     }
 
-    default:
-      return StmtId::invalid();
+    default: return StmtId::invalid();
     }
   }
 
   DeclId build_declaration(const ast::Declaration *node) {
-    if (!node)
-      return DeclId::invalid();
+    if (!node) return DeclId::invalid();
 
     const auto modifiers = build_modifiers(node);
 
@@ -495,8 +460,7 @@ private:
       };
 
       for (const auto *member : declaration->declarations) {
-        if (member)
-          result.declarations.push_back(build_declaration(member));
+        if (member) result.declarations.push_back(build_declaration(member));
       }
 
       return hir_->declarations.add(std::move(result));
@@ -507,18 +471,14 @@ private:
       FunctionDeclaration result{
           .info = node_info(declaration),
           .name = build_name(declaration->name),
-          .generic_parameters = build_generic_parameters(
-              declaration->name
-                  ? declaration->name->parameters
-                  : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
           .return_type = build_type(declaration->return_type),
           .body = build_expression(declaration->body),
           .modifiers = modifiers,
       };
 
       for (const auto *parameter : declaration->parameters) {
-        if (parameter)
-          result.parameters.push_back(build_pattern(parameter));
+        if (parameter) result.parameters.push_back(build_pattern(parameter));
       }
 
       return hir_->declarations.add(std::move(result));
@@ -539,21 +499,16 @@ private:
       StructDeclaration result{
           .info = node_info(declaration),
           .name = build_name(declaration->name),
-          .generic_parameters = build_generic_parameters(
-              declaration->name
-                  ? declaration->name->parameters
-                  : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
           .modifiers = modifiers,
       };
 
       for (const auto *composition : declaration->compositions) {
-        if (composition)
-          result.compositions.push_back(build_type(composition));
+        if (composition) result.compositions.push_back(build_type(composition));
       }
 
       for (const auto *field : declaration->fields) {
-        if (!field)
-          continue;
+        if (!field) continue;
 
         result.fields.push_back(StructField{
             .info = node_info(field),
@@ -570,16 +525,12 @@ private:
       EnumDeclaration result{
           .info = node_info(declaration),
           .name = build_name(declaration->name),
-          .generic_parameters = build_generic_parameters(
-              declaration->name
-                  ? declaration->name->parameters
-                  : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
           .modifiers = modifiers,
       };
 
       for (const auto *variant : declaration->variants) {
-        if (!variant)
-          continue;
+        if (!variant) continue;
 
         EnumVariant item{
             .info = node_info(variant),
@@ -587,8 +538,7 @@ private:
         };
 
         for (const auto *payload_type : variant->payload) {
-          if (payload_type)
-            item.payload.push_back(build_type(payload_type));
+          if (payload_type) item.payload.push_back(build_type(payload_type));
         }
 
         result.variants.push_back(std::move(item));
@@ -602,16 +552,12 @@ private:
       CapabilityDeclaration result{
           .info = node_info(declaration),
           .name = build_name(declaration->name),
-          .generic_parameters = build_generic_parameters(
-              declaration->name
-                  ? declaration->name->parameters
-                  : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
           .modifiers = modifiers,
       };
 
       for (const auto *member : declaration->members) {
-        if (member)
-          result.members.push_back(build_declaration(member));
+        if (member) result.members.push_back(build_declaration(member));
       }
 
       return hir_->declarations.add(std::move(result));
@@ -628,8 +574,7 @@ private:
       };
 
       for (const auto *member : declaration->members) {
-        if (member)
-          result.members.push_back(build_declaration(member));
+        if (member) result.members.push_back(build_declaration(member));
       }
 
       return hir_->declarations.add(std::move(result));
@@ -669,16 +614,12 @@ private:
       return hir_->declarations.add(TypeDeclaration{
           .info = node_info(declaration),
           .name = build_name(declaration->name),
-          .generic_parameters = build_generic_parameters(
-              declaration->name
-                  ? declaration->name->parameters
-                  : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
           .modifiers = modifiers,
       });
     }
 
-    default:
-      return DeclId::invalid();
+    default: return DeclId::invalid();
     }
   }
 };
