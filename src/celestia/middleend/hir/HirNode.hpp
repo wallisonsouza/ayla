@@ -32,7 +32,50 @@ struct GenericParameter {
   std::vector<TypeExprId> constraints;
 };
 
-enum class Modifier : uint8_t { Mutable, Static, Extern, Export };
+enum class Modifier : uint8_t {
+  None    = 0,
+  Mutable = 1u << 0,
+  Static  = 1u << 1,
+  Extern  = 1u << 2,
+  Export  = 1u << 3
+};
+
+constexpr Modifier operator|(Modifier lhs, Modifier rhs) {
+  return static_cast<Modifier>(
+      static_cast<uint8_t>(lhs) | static_cast<uint8_t>(rhs));
+}
+
+constexpr Modifier operator&(Modifier lhs, Modifier rhs) {
+  return static_cast<Modifier>(
+      static_cast<uint8_t>(lhs) & static_cast<uint8_t>(rhs));
+}
+
+struct ModifierInfo {
+  Modifier modifier = Modifier::None;
+  SourceSlice slice{};
+};
+
+struct Modifiers {
+  Modifier flags = Modifier::None;
+  std::vector<ModifierInfo> locations;
+
+  constexpr bool has(Modifier modifier) const {
+    return (flags & modifier) != Modifier::None;
+  }
+
+  void add(Modifier modifier, SourceSlice slice) {
+    flags = flags | modifier;
+    locations.push_back(ModifierInfo{modifier, slice});
+  }
+
+  const SourceSlice* find(Modifier modifier) const {
+    for (const auto& location : locations) {
+      if (location.modifier == modifier)
+        return &location.slice;
+    }
+    return nullptr;
+  }
+};
 
 struct NamedPattern {
   NodeInfo info;
@@ -296,7 +339,7 @@ struct VariableDeclaration {
 
   PatternId pattern;
   ExprId initializer;
-  std::vector<Modifier> modifiers;
+  Modifiers modifiers;
 };
 
 struct FunctionDeclaration {
@@ -310,7 +353,7 @@ struct FunctionDeclaration {
   std::vector<PatternId> parameters;
   TypeExprId return_type;
   ExprId body;
-  std::vector<Modifier> modifiers;
+  Modifiers modifiers;
 };
 
 struct StructField {
@@ -332,7 +375,7 @@ struct StructDeclaration {
   std::vector<GenericParameter> generic_parameters;
   std::vector<TypeExprId> compositions;
   std::vector<StructField> fields;
-  std::vector<Modifier> modifiers;
+  Modifiers modifiers;
 };
 
 struct EnumVariant {
@@ -353,7 +396,7 @@ struct EnumDeclaration {
   Name name;
   std::vector<GenericParameter> generic_parameters;
   std::vector<EnumVariant> variants;
-  std::vector<Modifier> modifiers;
+  Modifiers modifiers;
 };
 
 struct CapabilityDeclaration {
@@ -365,7 +408,7 @@ struct CapabilityDeclaration {
   Name name;
   std::vector<GenericParameter> generic_parameters;
   std::vector<DeclId> members;
-  std::vector<Modifier> modifiers;
+  Modifiers modifiers;
 };
 
 struct ImplementationDeclaration {
@@ -376,7 +419,7 @@ struct ImplementationDeclaration {
   TypeExprId target;
   TypeExprId capability;
   std::vector<DeclId> members;
-  std::vector<Modifier> modifiers;
+  Modifiers modifiers;
 };
 
 struct ImportDeclaration {
@@ -388,7 +431,7 @@ struct ImportDeclaration {
   std::string alias;
   bool has_path = false;
   bool has_alias = false;
-  std::vector<Modifier> modifiers;
+  Modifiers modifiers;
 };
 
 struct ModuleInitDeclaration {
@@ -403,7 +446,7 @@ struct ModuleDeclaration {
 
   Name name;
   std::vector<DeclId> declarations;
-  std::vector<Modifier> modifiers;
+  Modifiers modifiers;
 };
 
 struct TypeDeclaration {
@@ -414,7 +457,7 @@ struct TypeDeclaration {
 
   Name name;
   std::vector<GenericParameter> generic_parameters;
-  std::vector<Modifier> modifiers;
+  Modifiers modifiers;
 };
 
 using Declaration = std::variant<VariableDeclaration,
