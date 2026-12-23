@@ -60,10 +60,20 @@ struct PreparedLabels {
 inline void print_header(const Diagnostic &diagnostic, const core::source::Source &source, const CompilerEnvironment &env) {
 
   const auto message = get_message(diagnostic.code);
-
   const auto severity = diagnostic.severity == Severity::Warning ? "warning" : "error";
 
-  debug::Console::log(debug::Color::MediumSlateBlue, severity, ": ", debug::Color::SoftRed, message.title);
+  debug::Console::write(debug::Color::MediumSlateBlue, severity, ": ", debug::Color::SoftRed, message.title);
+
+  // Binary-operation diagnostics already show their detailed explanation at the operator.
+  if (diagnostic.code != DiagnosticCode::InvalidBinaryOperation) {
+    const auto details = DiagnosticFormatter::format(message.text, diagnostic, env, source);
+
+    if (!details.empty() && details != message.title) {
+      debug::Console::write(debug::Color::SoftRed, ": ", details);
+    }
+  }
+
+  debug::Console::log(debug::Color::White, "");
 }
 
 inline void print_file_info(SourceSlice slice, const core::source::Source &source) {
