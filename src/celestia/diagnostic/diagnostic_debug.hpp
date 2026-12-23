@@ -61,9 +61,9 @@ inline void print_header(const Diagnostic &diagnostic, const core::source::Sourc
 
   const auto message = get_message(diagnostic.code);
 
-  const auto text = DiagnosticFormatter::format(message.text, diagnostic, env, source);
+  const auto severity = diagnostic.severity == Severity::Warning ? "warning" : "error";
 
-  debug::Console::log(debug::Color::MediumSlateBlue, "error", "[", message.origin, "]: ", debug::Color::SoftRed, text);
+  debug::Console::log(debug::Color::MediumSlateBlue, severity, ": ", debug::Color::SoftRed, message.title);
 }
 
 inline void print_file_info(SourceSlice slice, const core::source::Source &source) {
