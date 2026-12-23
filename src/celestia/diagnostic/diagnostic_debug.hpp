@@ -87,7 +87,14 @@ inline PreparedLabels prepare_labels(const std::vector<Label> &labels, const Lin
     const auto symbol = marker_symbol(label.code);
     const std::string mark(1, symbol);
 
-    const auto underline = marker.underline(cut, label.slice.get_span(), " ", mark);
+    std::string underline;
+    if (label.code == LabelCode::BinaryOperator) {
+      const auto span = label.slice.get_span();
+      const auto center = span.begin + (span.end - span.begin) / 2;
+      underline = marker.caret(cut, core::source::Span{center, center + 1});
+    } else {
+      underline = marker.underline(cut, label.slice.get_span(), " ", mark);
+    }
 
     const auto column = underline.find_first_not_of(' ');
 
