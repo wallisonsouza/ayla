@@ -676,19 +676,15 @@ ast::Expression *Parser::parse_unary_expression() {
 
 ast::Expression *Parser::parse_identifier_expression() {
 
-  auto *start = context.tokens().current();
+  auto result = parse_identifier();
 
-  auto name = parse_identifier_name();
+  if (!result.is_ok()) return nullptr;
 
-  if (!name.is_ok()) return nullptr;
+  auto *identifier = result.value();
 
-  auto *node = context.get_ast().alloc<ast::IdentifierExpressionNode>(name.value());
+  auto *node = context.get_ast().alloc<ast::IdentifierExpressionNode>(identifier);
 
-  /*
-   * Caso parse_identifier_name() não preencha
-   * o slice do próprio nome.
-   */
-  node->slice = start->slice;
+  node->slice = identifier->slice;
 
   return node;
 }
