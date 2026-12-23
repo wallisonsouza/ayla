@@ -1,3 +1,4 @@
+#include "celestia/core/modifiers/Modifier.hpp"
 #include "celestia/frontend/semantic/collector/SymbolCollector.hpp"
 
 #include "debug/Trace.hpp"
@@ -13,7 +14,7 @@ void SymbolCollector::collect_generic_parameters(std::vector<hir::GenericParamet
 }
 
 void SymbolCollector::collect_function(hir::FunctionDeclaration &node) {
-  node.symbol = declare_symbol(node.name.text, SymbolKind::Function, node.modifiers.has(hir::Modifier::Export), node.name.info.slice);
+  node.symbol = declare_symbol(node.name.text, SymbolKind::Function, node.modifiers.has(Modifier::Export), node.name.info.slice);
 
   if (!node.symbol.is_valid()) return;
 
@@ -38,7 +39,7 @@ void SymbolCollector::collect_variable(hir::VariableDeclaration &node) {
 }
 
 void SymbolCollector::collect_struct(hir::StructDeclaration &node) {
-  node.symbol = declare_symbol(node.name.text, SymbolKind::Struct, node.modifiers.has(hir::Modifier::Export), node.name.info.slice);
+  node.symbol = declare_symbol(node.name.text, SymbolKind::Struct, node.modifiers.has(Modifier::Export), node.name.info.slice);
 
   if (!node.symbol.is_valid()) return;
 
@@ -61,7 +62,7 @@ void SymbolCollector::collect_struct(hir::StructDeclaration &node) {
 }
 
 void SymbolCollector::collect_enum(hir::EnumDeclaration &node) {
-  node.symbol = declare_symbol(node.name.text, SymbolKind::Enum, node.modifiers.has(hir::Modifier::Export), node.name.info.slice);
+  node.symbol = declare_symbol(node.name.text, SymbolKind::Enum, node.modifiers.has(Modifier::Export), node.name.info.slice);
 
   if (!node.symbol.is_valid()) return;
 
@@ -84,7 +85,7 @@ void SymbolCollector::collect_enum(hir::EnumDeclaration &node) {
 }
 
 void SymbolCollector::collect_capability(hir::CapabilityDeclaration &node) {
-  node.symbol = declare_symbol(node.name.text, SymbolKind::Capability, node.modifiers.has(hir::Modifier::Export), node.name.info.slice);
+  node.symbol = declare_symbol(node.name.text, SymbolKind::Capability, node.modifiers.has(Modifier::Export), node.name.info.slice);
 
   if (!node.symbol.is_valid()) return;
 
@@ -118,7 +119,7 @@ void SymbolCollector::collect_implementation(hir::ImplementationDeclaration &nod
 }
 
 void SymbolCollector::collect_type(hir::TypeDeclaration &node) {
-  node.symbol = declare_symbol(node.name.text, SymbolKind::Type, node.modifiers.has(hir::Modifier::Export), node.name.info.slice);
+  node.symbol = declare_symbol(node.name.text, SymbolKind::Type, node.modifiers.has(Modifier::Export), node.name.info.slice);
 
   if (!node.symbol.is_valid()) return;
 
