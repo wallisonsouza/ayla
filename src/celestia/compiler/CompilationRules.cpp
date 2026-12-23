@@ -5,6 +5,7 @@
 #include "celestia/stages/LexerStage.hpp"
 #include "celestia/middleend/lowering/LoweringStage.hpp"
 #include "celestia/stages/ParserStage.hpp"
+#include "celestia/stages/HirBuilderStage.hpp"
 #include "celestia/stages/ResolverStage.hpp"
 #include "celestia/stages/SymbolCollectorStage.hpp"
 
@@ -27,7 +28,9 @@ CompilationRules CompilationRules::normal() {
 
   rules.add<ParserStage>(StageId::Parser, {StageId::Lex});
 
-  rules.add<celestia::semantic::SymbolCollectorStage>(StageId::SymbolCollector, {StageId::Parser});
+  rules.add<HirBuilderStage>(StageId::HIRBuild, {StageId::Parser});
+
+  rules.add<celestia::semantic::SymbolCollectorStage>(StageId::SymbolCollector, {StageId::HIRBuild});
 
   rules.add<celestia::semantic::ResolverStage>(StageId::Resolver, {StageId::SymbolCollector});
 
