@@ -30,8 +30,7 @@ struct CompilationUnit {
 
   celestia::semantic::SemanticInfo semantic;
 
-  // Produced after semantic checking and consumed by middle-end stages.
-  std::unique_ptr<celestia::hir::HirProgram> hir;
+  std::unique_ptr<celestia::hir::HIR> hir;
 
   void set_root(celestia::ast::RootNode *r) { root = r; }
 

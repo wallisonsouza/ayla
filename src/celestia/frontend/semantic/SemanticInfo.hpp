@@ -12,7 +12,7 @@ class SemanticInfo {
 private:
   std::unordered_map<const ast::Node *, SymbolId> symbols;
   std::unordered_map<const ast::Node *, TypeId> types;
-  std::unordered_map<const ast::Node *, ScopeId> scopes;
+  // std::unordered_map<const ast::Node *, ScopeId> scopes;
   std::unordered_map<const ast::Node *, ModuleId> modules;
 
 public:
@@ -39,18 +39,19 @@ public:
   }
 
   // Scope
-  void set_scope(ast::Node *node, ScopeId scope) { scopes[node] = scope; }
+  // void set_scope(ast::Node *node, ScopeId scope) { scopes[node] = scope; }
 
-  ScopeId scope(const ast::Node *node) const {
-    assert(node);
+  // ScopeId scope(const ast::Node *node) const {
+  //   assert(node);
 
-    auto it = scopes.find(node);
+  //   auto it = scopes.find(node);
 
-    if (it == scopes.end()) return ScopeId::invalid();
+  //   if (it == scopes.end()) return ScopeId::invalid();
 
-    return it->second;
-  }
+  //   return it->second;
+  // }
   // Module
+  
   void set_module(ast::Node *node, ModuleId module) { modules[node] = module; }
 
   ModuleId module(const ast::Node *node) const {

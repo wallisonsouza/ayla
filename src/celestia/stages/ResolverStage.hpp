@@ -9,11 +9,11 @@ class ResolverStage : public Stage {
 public:
   void run(Compiler &compiler, CompilationUnit &unit) override {
 
-    SemanticContext ctx(compiler, unit);
+    // SemanticContext ctx(compiler, unit);
 
-    Resolver resolver = Resolver(ctx);
+    // Resolver resolver = Resolver(ctx);
 
-    resolver.resolve_root(unit.root);
+    // resolver.resolve_root(unit.root);
   }
 };
 

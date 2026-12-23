@@ -7,7 +7,7 @@ target_sources(ayla PRIVATE
 
 
     # Resolver
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/declaration/ResolveModuleDeclaration.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolveModuleDeclaration.cpp
     ${CMAKE_CURRENT_LIST_DIR}/resolver/Resolver.cpp
     ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverDeclaration.cpp
     ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverExpression.cpp

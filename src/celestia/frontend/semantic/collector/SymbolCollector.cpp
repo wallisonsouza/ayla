@@ -69,7 +69,7 @@ ScopeId SymbolCollector::enter_scope(core::ScopeKind kind, ast::Node *node) {
 
   if (!scope.is_valid()) return ScopeId::invalid();
 
-  if (node) context.unit.semantic.set_scope(node, scope);
+  // if (node) context.unit.semantic.set_scope(node, scope);
 
   context.stack.push(scope);
 
@@ -93,7 +93,7 @@ void SymbolCollector::collect_module_init(ast::ModuleInitDeclaration *node) {
     if (!item) continue;
   }
 
-  context.unit.semantic.set_scope(node, context.stack.current());
+  // context.unit.semantic.set_scope(node, context.stack.current());
 
   collect_node(node->body);
 }
@@ -164,7 +164,7 @@ void SymbolCollector::collect_module(ast::ModuleDeclaration *node) {
   }
 
   context.unit.semantic.set_module(node, module_id);
-  context.unit.semantic.set_scope(node, scope);
+  // context.unit.semantic.set_scope(node, scope);
 
   context.stack.push(scope);
 

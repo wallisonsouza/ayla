@@ -1,148 +1,148 @@
-#pragma once
+// #pragma once
 
-#include "celestia/diagnostic/Diagnostic.hpp"
-#include "celestia/frontend/semantic/SemanticContext.hpp"
+// #include "celestia/diagnostic/Diagnostic.hpp"
+// #include "celestia/frontend/semantic/SemanticContext.hpp"
 
-#include <string>
-#include <utility>
+// #include <string>
+// #include <utility>
 
-namespace diagnostic {
-inline Diagnostic type_mismatch(SourceSlice primary_slice, SourceSlice expected_slice, SourceSlice actual_slice, celestia::semantic::TypeId expected, celestia::semantic::TypeId actual) {
+// namespace diagnostic {
+// inline Diagnostic type_mismatch(SourceSlice primary_slice, SourceSlice expected_slice, SourceSlice actual_slice, celestia::semantic::TypeId expected, celestia::semantic::TypeId actual) {
 
-  return {
+//   return {
 
-      .severity = Severity::Error,
+//       .severity = Severity::Error,
 
-      .code = DiagnosticCode::TypeMismatch,
+//       .code = DiagnosticCode::TypeMismatch,
 
-      .primary_slice = primary_slice,
+//       .primary_slice = primary_slice,
 
-      .arguments = {},
+//       .arguments = {},
 
-      .labels =
-          {
+//       .labels =
+//           {
 
-              {
+//               {
 
-                  .slice = expected_slice,
+//                   .slice = expected_slice,
 
-                  .code = LabelCode::ExpectedType,
+//                   .code = LabelCode::ExpectedType,
 
-                  .arguments = {expected},
+//                   .arguments = {expected},
 
-              },
-              {
+//               },
+//               {
 
-                  .slice = actual_slice,
+//                   .slice = actual_slice,
 
-                  .code = LabelCode::FoundType,
+//                   .code = LabelCode::FoundType,
 
-                  .arguments = {actual},
+//                   .arguments = {actual},
 
-              },
+//               },
 
-          },
+//           },
 
-  };
-}
+//   };
+// }
 
-inline Diagnostic
-invalid_binary_operation(SourceSlice primary_slice, SourceSlice lhs_slice, SourceSlice rhs_slice, BinaryOperation operation, celestia::semantic::TypeId lhs, celestia::semantic::TypeId rhs) {
+// inline Diagnostic
+// invalid_binary_operation(SourceSlice primary_slice, SourceSlice lhs_slice, SourceSlice rhs_slice, BinaryOperation operation, celestia::semantic::TypeId lhs, celestia::semantic::TypeId rhs) {
 
-  return {
+//   return {
 
-      .severity = Severity::Error,
+//       .severity = Severity::Error,
 
-      .code = DiagnosticCode::InvalidBinaryOperation,
+//       .code = DiagnosticCode::InvalidBinaryOperation,
 
-      .primary_slice = primary_slice,
+//       .primary_slice = primary_slice,
 
-      .arguments = {OperationTypes{.lhs = lhs, .rhs = rhs}, operation},
+//       .arguments = {OperationTypes{.lhs = lhs, .rhs = rhs}, operation},
 
-      .labels =
-          {
+//       .labels =
+//           {
 
-              {
+//               {
 
-                  .slice = lhs_slice,
+//                   .slice = lhs_slice,
 
-                  .code = LabelCode::LeftOperand,
+//                   .code = LabelCode::LeftOperand,
 
-                  .arguments = {lhs},
+//                   .arguments = {lhs},
 
-              },
+//               },
 
-              {
+//               {
 
-                  .slice = rhs_slice,
+//                   .slice = rhs_slice,
 
-                  .code = LabelCode::RightOperand,
+//                   .code = LabelCode::RightOperand,
 
-                  .arguments = {rhs},
+//                   .arguments = {rhs},
 
-              },
+//               },
 
-          },
+//           },
 
-  };
-}
+//   };
+// }
 
-inline Diagnostic invalid_type(SourceSlice slice, std::string message) {
-  return {
-      .severity = Severity::Error,
-      .code = DiagnosticCode::InvalidType,
-      .primary_slice = slice,
-      .arguments = {std::move(message)},
-      .labels = {label(slice, LabelCode::Location)},
-  };
-}
+// inline Diagnostic invalid_type(SourceSlice slice, std::string message) {
+//   return {
+//       .severity = Severity::Error,
+//       .code = DiagnosticCode::InvalidType,
+//       .primary_slice = slice,
+//       .arguments = {std::move(message)},
+//       .labels = {label(slice, LabelCode::Location)},
+//   };
+// }
 
-inline Diagnostic cannot_infer_type(SourceSlice slice) {
+// inline Diagnostic cannot_infer_type(SourceSlice slice) {
 
-  return {
+//   return {
 
-      .severity = Severity::Error,
+//       .severity = Severity::Error,
 
-      .code = DiagnosticCode::CannotInferType,
+//       .code = DiagnosticCode::CannotInferType,
 
-      .primary_slice = slice,
+//       .primary_slice = slice,
 
-      .arguments = {},
+//       .arguments = {},
 
-      .labels =
-          {
+//       .labels =
+//           {
 
-              {
+//               {
 
-                  .slice = slice,
+//                   .slice = slice,
 
-                  .code = LabelCode::Location,
+//                   .code = LabelCode::Location,
 
-                  .arguments = {},
+//                   .arguments = {},
 
-              },
+//               },
 
-          },
+//           },
 
-  };
-}
+//   };
+// }
 
-} // namespace diagnostic
+// } // namespace diagnostic
 
-namespace celestia::semantic::checker::diagnostics {
+// namespace celestia::semantic::checker::diagnostics {
 
-inline void report_type_mismatch(semantic::SemanticContext &context, SourceSlice expected_slice, SourceSlice actual_slice, semantic::TypeId expected, semantic::TypeId actual) {
+// inline void report_type_mismatch(semantic::SemanticContext &context, SourceSlice expected_slice, SourceSlice actual_slice, semantic::TypeId expected, semantic::TypeId actual) {
 
-  context.unit.diagnostics.report(diagnostic::type_mismatch(context.diagnostic_slice(), expected_slice, actual_slice, expected, actual));
-}
+//   context.unit.diagnostics.report(diagnostic::type_mismatch(context.diagnostic_slice(), expected_slice, actual_slice, expected, actual));
+// }
 
-inline void report_invalid_binary_operation(semantic::SemanticContext &context, SourceSlice lhs_slice, SourceSlice rhs_slice, BinaryOperation operation, semantic::TypeId lhs, semantic::TypeId rhs) {
+// inline void report_invalid_binary_operation(semantic::SemanticContext &context, SourceSlice lhs_slice, SourceSlice rhs_slice, BinaryOperation operation, semantic::TypeId lhs, semantic::TypeId rhs) {
 
-  context.unit.diagnostics.report(diagnostic::invalid_binary_operation(context.diagnostic_slice(), lhs_slice, rhs_slice, operation, lhs, rhs));
-}
+//   context.unit.diagnostics.report(diagnostic::invalid_binary_operation(context.diagnostic_slice(), lhs_slice, rhs_slice, operation, lhs, rhs));
+// }
 
-inline void report_cannot_infer_type(semantic::SemanticContext &context, SourceSlice slice) { context.unit.diagnostics.report(diagnostic::cannot_infer_type(slice)); }
+// inline void report_cannot_infer_type(semantic::SemanticContext &context, SourceSlice slice) { context.unit.diagnostics.report(diagnostic::cannot_infer_type(slice)); }
 
-inline void report_invalid_type(semantic::SemanticContext &context, SourceSlice slice, std::string message) { context.unit.diagnostics.report(diagnostic::invalid_type(slice, std::move(message))); }
+// inline void report_invalid_type(semantic::SemanticContext &context, SourceSlice slice, std::string message) { context.unit.diagnostics.report(diagnostic::invalid_type(slice, std::move(message))); }
 
-} // namespace celestia::semantic::checker::diagnostics
+// } // namespace celestia::semantic::checker::diagnostics

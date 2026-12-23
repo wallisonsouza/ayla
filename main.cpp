@@ -1,6 +1,6 @@
 #include "ayla/AylaMain.hpp"
 #include "ayla/comand/CommandLine.hpp"
-#include "celestia/frontend/semantic/resolver/Trace.hpp"
+#include "debug/Trace.hpp"
 
 int main(int argc, char **argv) {
 

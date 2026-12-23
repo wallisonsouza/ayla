@@ -1,10 +1,10 @@
 #pragma once
 
+#include "celestia/compiler/ContextStack.hpp"
 #include "celestia/frontend/ast/ASTFwd.hpp"
 #include "celestia/frontend/ast/declaration/EnumDeclaration.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
 #include "celestia/frontend/semantic/SemanticContext.hpp"
-#include "celestia/frontend/semantic/resolver/ContextStack.hpp"
 #include "celestia/frontend/semantic/scope/Scope.hpp"
 
 namespace celestia::semantic {
@@ -29,8 +29,6 @@ public:
 
 private:
   SemanticContext &context;
-
-  
 
   bool has_symbol(const std::string &name) const;
   void collect_node(ast::Node *node);

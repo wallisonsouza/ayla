@@ -2,7 +2,7 @@
 
 #include "Symbol.hpp"
 #include "celestia/frontend/semantic/id/ids.hpp"
-#include "celestia/frontend/semantic/resolver/Trace.hpp"
+#include "debug/Trace.hpp"
 
 #include <cstdint>
 #include <stdexcept>

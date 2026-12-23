@@ -1,7 +1,7 @@
 #include "celestia/frontend/ast/ASTFwd.hpp"
 #include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
-#include "celestia/frontend/semantic/resolver/Trace.hpp"
+#include "debug/Trace.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 #include "celestia/frontend/syntax/parser/ParserContext.hpp"
 
