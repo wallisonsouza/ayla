@@ -72,7 +72,7 @@ private:
 
   NodeInfo node_info(const ast::Node *node) const {
     if (!node) return {};
-    return NodeInfo{.slice = node->slice, .symbol = semantic_info_.symbol(node), .type = semantic_info_.type(node), .scope = semantic::ScopeId::invalid(), .module = semantic_info_.module(node)};
+    return NodeInfo{.slice = node->slice};
   }
 
   Name build_name(const ast::NameNode *node) const {
