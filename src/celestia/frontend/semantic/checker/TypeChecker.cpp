@@ -69,6 +69,37 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
 }
 
 TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
+  // Register nominal types before checking signatures so declarations can refer
+  // to structs and enums declared later in the same module.
+  for (auto declaration : node.declarations) {
+    if (!declaration.is_valid()) continue;
+    std::visit([this](auto &decl) {
+      using T = std::decay_t<decltype(decl)>;
+      if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
+        if (decl.symbol.is_valid()) {
+          decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Struct);
+          context.get_env().symbols.get(decl.symbol).type = decl.type;
+        }
+      } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
+        if (decl.symbol.is_valid()) {
+          decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Struct);
+          context.get_env().symbols.get(decl.symbol).type = decl.type;
+        }
+      } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
+        if (decl.symbol.is_valid() && !decl.generic_parameters.empty()) {
+          decl.type = context.get_env().types.get_or_create_generic(decl.symbol, decl.generic_parameters.size());
+          context.get_env().symbols.get(decl.symbol).type = decl.type;
+        }
+      }
+    }, hir_.declarations.get(declaration));
+  }
+  // Function signatures are also available before checking any function body,
+  // allowing calls to functions declared later in the module.
+  for (auto declaration : node.declarations) {
+    if (!declaration.is_valid()) continue;
+    if (auto *function = std::get_if<hir::FunctionDeclaration>(&hir_.declarations.get(declaration)))
+      make_function_type(*function);
+  }
   for (auto declaration : node.declarations) check_declaration(declaration);
   if (node.module.is_valid()) context.get_env().modules.get(node.module).add_state(ModuleState::Checked);
   return context.get_env().builtins.void_type;
@@ -258,8 +289,6 @@ TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
       node.type = context.get_env().types.get_or_create_generic_instance(constructor, arguments);
       return node.type;
     } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
-      auto *type = context.get_env().types.get_or_create_never().is_valid() ? nullptr : nullptr;
-      (void)type;
       report_invalid_type(node.info.slice, "function type expressions are not yet supported by the type manager");
       return TypeId::invalid();
     }
