@@ -166,25 +166,4 @@ TypeId TypeChecker::check_enum(hir::EnumDeclaration &node) {
   return type_id;
 }
 
-TypeId TypeChecker::check_struct_literal(hir::StructLiteral &node, ExpectedType expected) {
-  TypeId structure_type = expected.is_valid() ? expected.type : resolve_type(node.type_expression);
-  if (!structure_type.is_valid()) return TypeId::invalid();
-  const auto &base = context.get_env().types.get(structure_type);
-  if (base.kind != TypeKind::Struct) {
-    report_invalid_type(node.info.slice, "struct literal requires a struct type");
-    return TypeId::invalid();
-  }
-  const auto &structure = static_cast<const StructType &>(base);
-  for (const auto &field : node.fields) {
-    TypeId field_type = structure.get_member(field.name.text);
-    if (!field_type.is_valid()) {
-      report_invalid_type(field.info.slice, "struct has no field '" + field.name.text + "'");
-      return TypeId::invalid();
-    }
-    TypeId actual = check_expression(field.value, ExpectedType{field_type, field.info.slice});
-    if (!actual.is_valid() || !is_assignable(field_type, actual)) return TypeId::invalid();
-  }
-  return structure_type;
-}
-
 } // namespace celestia::semantic
