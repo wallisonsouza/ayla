@@ -29,9 +29,11 @@ inline char marker_symbol(LabelCode code) {
   switch (code) {
   case LabelCode::ExpectedType: return '~';
 
-  case LabelCode::FoundType:
+  case LabelCode::BinaryOperator: return '^';
   case LabelCode::LeftOperand:
-  case LabelCode::RightOperand: return '^';
+  case LabelCode::RightOperand: return '-';
+
+  case LabelCode::FoundType: return '^';
 
   default: return '^';
   }
