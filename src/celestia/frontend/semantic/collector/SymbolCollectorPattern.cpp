@@ -13,7 +13,7 @@ void SymbolCollector::collect_pattern(hir::PatternId id, SymbolKind kind) {
         using T = std::decay_t<decltype(node)>;
 
         if constexpr (std::is_same_v<T, hir::NamedPattern>) {
-          node.symbol = declare_symbol(node.name.text, kind, Visibility::Private, node.name.info.slice);
+          node.symbol = declare_symbol(node.name.text, kind, false, node.name.info.slice);
           if (node.symbol.is_valid()) {
             debug::Trace::log(debug::Category::SymbolCollector, "Binding '{}' -> symbol {} (scope {})", node.name.text, node.symbol.index(), context.stack.current().index());
           }
