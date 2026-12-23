@@ -22,9 +22,14 @@ SymbolId Resolver::require_symbol(const hir::Name &name, ScopeId scope_id) {
   if (name.text.empty() || !scope_id.is_valid()) return SymbolId::invalid();
 
   const auto symbol = ScopeLookup::lookup(context.get_env(), scope_id, name.text);
-  if (!symbol.is_valid()) {
-    debug::Trace::log(debug::Category::Resolver, "Unresolved name '{}' in scope {}",
-                      name.text, scope_id.index());
+  if (symbol.is_valid()) {
+    const auto &resolved = context.get_env().symbols.get(symbol);
+    debug::Trace::log(debug::Category::Resolver,
+                      "Resolved '{}' -> symbol {} ({}) in scope {}",
+                      name.text, symbol.index(), resolved.name, scope_id.index());
+  } else {
+    debug::Trace::log(debug::Category::Resolver,
+                      "Unresolved '{}' in scope {}", name.text, scope_id.index());
   }
   return symbol;
 }
@@ -41,8 +46,9 @@ void Resolver::resolve_module(hir::ModuleDeclaration &node) {
   current_module = node.module;
 
   stack.push(node.scope);
-  debug::Trace::log(debug::Category::Resolver, "Module '{}' (scope {})",
-                    node.name.text, node.scope.index());
+  debug::Trace::log(debug::Category::Resolver,
+                    "Module '{}' -> module {} (scope {})",
+                    node.name.text, node.module.index(), node.scope.index());
 
   for (const auto declaration : node.declarations) resolve_declaration(declaration);
 
@@ -52,6 +58,9 @@ void Resolver::resolve_module(hir::ModuleDeclaration &node) {
 
 void Resolver::resolve_function(hir::FunctionDeclaration &node) {
   set_owner(node.symbol);
+  debug::Trace::log(debug::Category::Resolver,
+                    "Function '{}' -> symbol {} (scope {})",
+                    node.name.text, node.symbol.index(), node.scope.index());
   if (!node.scope.is_valid()) return;
 
   stack.push(node.scope);
@@ -96,11 +105,19 @@ void Resolver::resolve_declaration(hir::DeclId id) {
     } else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
       resolve_function(node);
     } else if constexpr (std::is_same_v<T, hir::VariableDeclaration>) {
-      if (node.symbol.is_valid()) set_owner(node.symbol);
+      if (node.symbol.is_valid()) {
+        set_owner(node.symbol);
+        debug::Trace::log(debug::Category::Resolver,
+                          "Variable declaration -> symbol {}",
+                          node.symbol.index());
+      }
       resolve_pattern(node.pattern);
       resolve_expression(node.initializer);
     } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
       set_owner(node.symbol);
+      debug::Trace::log(debug::Category::Resolver,
+                        "Struct '{}' -> symbol {} (scope {})",
+                        node.name.text, node.symbol.index(), node.scope.index());
       if (node.scope.is_valid()) stack.push(node.scope);
       for (auto &generic : node.generic_parameters) {
         set_owner(generic.symbol);
@@ -114,6 +131,9 @@ void Resolver::resolve_declaration(hir::DeclId id) {
       if (node.scope.is_valid()) stack.pop();
     } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
       set_owner(node.symbol);
+      debug::Trace::log(debug::Category::Resolver,
+                        "Enum '{}' -> symbol {} (scope {})",
+                        node.name.text, node.symbol.index(), node.scope.index());
       if (node.scope.is_valid()) stack.push(node.scope);
       for (auto &generic : node.generic_parameters) {
         set_owner(generic.symbol);
@@ -170,7 +190,12 @@ void Resolver::resolve_pattern(hir::PatternId id) {
       resolve_type(node.annotation);
     } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
       node.symbol = require_symbol(node.name, stack.current());
-      set_owner(node.symbol);
+      if (node.symbol.is_valid()) {
+        set_owner(node.symbol);
+        debug::Trace::log(debug::Category::Resolver,
+                          "Enum variant pattern '{}' -> symbol {}",
+                          node.name.text, node.symbol.index());
+      }
       for (const auto argument : node.arguments) resolve_pattern(argument);
     }
   }, pattern);
@@ -184,10 +209,20 @@ void Resolver::resolve_type(hir::TypeExprId id) {
     using T = std::decay_t<decltype(node)>;
     if constexpr (std::is_same_v<T, hir::NamedType>) {
       node.symbol = require_symbol(node.name, stack.current());
-      if (node.symbol.is_valid()) set_owner(node.symbol);
+      if (node.symbol.is_valid()) {
+        set_owner(node.symbol);
+        debug::Trace::log(debug::Category::Resolver,
+                          "Type '{}' -> symbol {}", node.name.text,
+                          node.symbol.index());
+      }
     } else if constexpr (std::is_same_v<T, hir::GenericType>) {
       node.symbol = require_symbol(node.name, stack.current());
-      if (node.symbol.is_valid()) set_owner(node.symbol);
+      if (node.symbol.is_valid()) {
+        set_owner(node.symbol);
+        debug::Trace::log(debug::Category::Resolver,
+                          "Generic type '{}' -> symbol {}",
+                          node.name.text, node.symbol.index());
+      }
       for (const auto argument : node.arguments) resolve_type(argument);
     } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
       for (const auto parameter : node.parameters) resolve_type(parameter);
@@ -218,7 +253,12 @@ void Resolver::resolve_expression(hir::ExprId id) {
 
     if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
       node.symbol = require_symbol(node.name, stack.current());
-      set_owner(node.symbol);
+      if (node.symbol.is_valid()) {
+        set_owner(node.symbol);
+        debug::Trace::log(debug::Category::Resolver,
+                          "Identifier '{}' -> symbol {}",
+                          node.name.text, node.symbol.index());
+      }
     } else if constexpr (std::is_same_v<T, hir::BinaryExpression>) {
       resolve_expression(node.lhs);
       resolve_expression(node.rhs);
