@@ -27,4 +27,8 @@ target_sources(ayla PRIVATE
 
     # Type checker (HIR)
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeChecker.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerDeclaration.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerExpression.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerType.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerDiagnostic.cpp
 )
