@@ -47,6 +47,7 @@ private:
   TypeId check_struct_literal(hir::StructLiteral &node, ExpectedType expected);
   TypeId check_if(hir::IfExpression &node, ExpectedType expected);
 
+  void register_generic_parameters(std::vector<hir::GenericParameter> &parameters);
   TypeId make_function_type(hir::FunctionDeclaration &node);
   TypeId make_struct_type(hir::StructDeclaration &node);
   TypeId check_expected(TypeId actual, ExpectedType expected, SourceSlice actual_slice);
