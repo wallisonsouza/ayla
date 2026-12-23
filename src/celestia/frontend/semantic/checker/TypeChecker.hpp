@@ -44,6 +44,7 @@ private:
   TypeId check_return(hir::ReturnStatement &node);
   TypeId check_binary(hir::BinaryExpression &node);
   TypeId check_call(hir::CallExpression &node);
+  TypeId check_enum_constructor(hir::CallExpression &node, hir::MemberAccessExpression &member, TypeId enum_id);
   TypeId check_block(hir::BlockExpression &node, ExpectedType expected);
   TypeId check_array(hir::ArrayLiteral &node, ExpectedType expected);
   TypeId check_struct_literal(hir::StructLiteral &node, ExpectedType expected);
