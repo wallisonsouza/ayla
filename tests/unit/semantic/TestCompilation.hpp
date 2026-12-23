@@ -6,6 +6,7 @@
 #include "celestia/compiler/CompilationRules.hpp"
 
 #include <atomic>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
