@@ -462,7 +462,13 @@ TypeId TypeChecker::check_if(hir::IfExpression &node, ExpectedType expected) {
   if (!condition.is_valid()) return TypeId::invalid();
   TypeId then_type = check_expression(node.then_branch, expected);
   if (!then_type.is_valid()) return TypeId::invalid();
-  if (!node.else_branch.is_valid()) return context.get_env().builtins.void_type;
+  if (!node.else_branch.is_valid()) {
+    if (!is_same_type(then_type, context.get_env().builtins.void_type)) {
+      report_type_mismatch(node.info.slice, context.get_env().builtins.void_type, then_type);
+      return TypeId::invalid();
+    }
+    return context.get_env().builtins.void_type;
+  }
   TypeId else_type = check_expression(node.else_branch, expected);
   if (!else_type.is_valid()) return TypeId::invalid();
   if (expected.is_valid()) return expected.type;
