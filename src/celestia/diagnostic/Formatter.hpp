@@ -84,6 +84,17 @@ private:
     std::visit([&](const auto &value) { format_label_argument_impl(result, code, value, env, source); }, argument);
   }
 
+  static void format_label_argument_impl(std::string &result, LabelCode code, BinaryOperation operation, const CompilerEnvironment &, const core::source::Source &) {
+    if (code == LabelCode::BinaryOperator) replace(result, "{operator}", format_binary_operation(operation));
+  }
+
+  static void format_label_argument_impl(std::string &result, LabelCode code, const OperationTypes &types, const CompilerEnvironment &env, const core::source::Source &) {
+    if (code == LabelCode::BinaryOperator) {
+      replace(result, "{lhs}", format_type(env, types.lhs));
+      replace(result, "{rhs}", format_type(env, types.rhs));
+    }
+  }
+
   static void format_label_argument_impl(std::string &result, LabelCode code, celestia::semantic::TypeId id, const CompilerEnvironment &env, const core::source::Source &) {
     const std::string type = format_type(env, id);
 
@@ -122,6 +133,17 @@ private:
 
   static void format_label_argument_styled(StyledText &result, LabelCode code, const Argument &argument, const CompilerEnvironment &env, const core::source::Source &source) {
     std::visit([&](const auto &value) { format_label_argument_styled_impl(result, code, value, env, source); }, argument);
+  }
+
+  static void format_label_argument_styled_impl(StyledText &result, LabelCode code, BinaryOperation operation, const CompilerEnvironment &, const core::source::Source &) {
+    if (code == LabelCode::BinaryOperator) replace_styled(result, "{operator}", format_binary_operation(operation), TextRole::Normal);
+  }
+
+  static void format_label_argument_styled_impl(StyledText &result, LabelCode code, const OperationTypes &types, const CompilerEnvironment &env, const core::source::Source &) {
+    if (code == LabelCode::BinaryOperator) {
+      replace_styled(result, "{lhs}", format_type(env, types.lhs), TextRole::Type);
+      replace_styled(result, "{rhs}", format_type(env, types.rhs), TextRole::Type);
+    }
   }
 
   static void format_label_argument_styled_impl(StyledText &result, LabelCode code, celestia::semantic::TypeId id, const CompilerEnvironment &env, const core::source::Source &) {
