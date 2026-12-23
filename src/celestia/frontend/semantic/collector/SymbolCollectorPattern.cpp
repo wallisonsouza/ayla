@@ -1,29 +1,32 @@
-#include "celestia/frontend/ast/NodeCast.hpp"
-#include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
 #include "celestia/frontend/semantic/collector/SymbolCollector.hpp"
-#include "celestia/frontend/semantic/collector/SymbolCollectorDiagnostics.hpp"
+
+#include "debug/Trace.hpp"
 
 namespace celestia::semantic {
 
-void SymbolCollector::collect_pattern(ast::PatternNode *pattern, SymbolKind kind) {
-  assert(pattern);
+void SymbolCollector::collect_pattern(hir::PatternId id, SymbolKind kind) {
+  if (!id.is_valid())
+    return;
 
-  switch (pattern->kind) {
-  case ast::NodeKind::NamedPattern: collect_named_pattern(ast::as<ast::NamedPattern>(pattern), kind); break;
+  auto &pattern = hir_.patterns.get(id);
+  std::visit([this, kind](auto &node) {
+    using T = std::decay_t<decltype(node)>;
 
-  default: break;
-  }
-}
-
-
-void SymbolCollector::collect_named_pattern(ast::NamedPattern *pattern, SymbolKind kind) {
-  assert(pattern && pattern->name);
-
-  auto symbol = declare_symbol(pattern->name, kind, Visibility::Private, pattern);
-
-  if (!symbol.is_valid()) return;
-
-  debug::Trace::header(debug::Category::SymbolCollector, "binding '{}' -> {} (scope {})", pattern->name->get_str(), symbol.index(), context.stack.current().index());
+    if constexpr (std::is_same_v<T, hir::NamedPattern>) {
+      node.symbol = declare_symbol(node.name.text, kind, Visibility::Private,
+                                   node.name.info.slice);
+      if (node.symbol.is_valid()) {
+        debug::Trace::log(
+            debug::Category::SymbolCollector,
+            "Binding '{}' -> symbol {} (scope {})", node.name.text,
+            node.symbol.index(), context.stack.current().index());
+      }
+    } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
+      // The variant name is a reference, not a new binding.
+      for (const auto argument : node.arguments)
+        collect_pattern(argument, SymbolKind::Variable);
+    }
+  }, pattern);
 }
 
 } // namespace celestia::semantic
