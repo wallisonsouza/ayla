@@ -14,11 +14,13 @@ public:
     values_.push_back(std::move(value));
     return id;
   }
-  T &get(IdT id) { return values_.at(id.value); }
-  const T &get(IdT id) const { return values_.at(id.value); }
+
+  T &get(IdT id) { return values_.at(id.index()); }
+  const T &get(IdT id) const { return values_.at(id.index()); }
   std::size_t size() const noexcept { return values_.size(); }
 
 private:
   std::vector<T> values_;
 };
+
 } // namespace celestia::hir
