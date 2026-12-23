@@ -52,10 +52,9 @@ public:
     return unit_->diagnostics.all();
   }
 
-   CompilerEnvironment &environment()  {
+CompilerEnvironment &environment() {
     return compiler_.environment();
-  }
-
+}
 private:
   static std::filesystem::path make_source_path() {
     static std::atomic_uint64_t next_id{0};

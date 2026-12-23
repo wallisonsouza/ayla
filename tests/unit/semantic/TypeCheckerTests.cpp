@@ -18,11 +18,12 @@ void expect_error(const TestCompilation &compilation, size_t index, diagnostic::
   EXPECT_EQ(diagnostic.primary_slice.begin.line, line);
 }
 
-void expect_type_label(const TestCompilation &compilation, const diagnostic::Label &label, diagnostic::LabelCode code, std::string_view expected_type) {
+void expect_type_label(TestCompilation &compilation, const diagnostic::Label &label, diagnostic::LabelCode code, std::string_view expected_type) {
   EXPECT_EQ(label.code, code);
   ASSERT_EQ(label.arguments.size(), 1u);
 
   const auto *type = std::get_if<celestia::semantic::TypeId>(&label.arguments.front());
+
   ASSERT_NE(type, nullptr);
 
   EXPECT_EQ(compilation.environment().types.get(*type).to_string(), expected_type);
