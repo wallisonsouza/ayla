@@ -1,4 +1,4 @@
-target_sources(ayla PRIVATE
+target_sources(ayla_core PRIVATE
 
     # Collector
     ${CMAKE_CURRENT_LIST_DIR}/collector/SymbolCollector.cpp
