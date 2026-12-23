@@ -6,6 +6,34 @@
 
 #include <variant>
 
+namespace {
+
+void expect_error(const TestCompilation &compilation, size_t index,
+                  diagnostic::DiagnosticCode code, std::uint32_t line) {
+  const auto &diagnostics = compilation.diagnostics();
+  ASSERT_GT(diagnostics.size(), index);
+
+  const auto &diagnostic = diagnostics[index];
+  EXPECT_EQ(diagnostic.code, code);
+  EXPECT_EQ(diagnostic.severity, diagnostic::Severity::Error);
+  EXPECT_EQ(diagnostic.primary_slice.begin.line, line);
+}
+
+void expect_type_label(const TestCompilation &compilation,
+                       const diagnostic::Label &label,
+                       diagnostic::LabelCode code,
+                       std::string_view expected_type) {
+  EXPECT_EQ(label.code, code);
+  ASSERT_EQ(label.arguments.size(), 1u);
+
+  const auto *type = std::get_if<celestia::semantic::TypeId>(&label.arguments.front());
+  ASSERT_NE(type, nullptr);
+
+  EXPECT_EQ(compilation.environment().types.get(*type).to_string(), expected_type);
+}
+
+} // namespace
+
 TEST(TypeChecker, ReportsTypeMismatch) {
   TestCompilation compilation(R"(module main
 
@@ -20,29 +48,100 @@ main: fun() -> Int {
   const auto &diagnostics = compilation.diagnostics();
 
   ASSERT_EQ(diagnostics.size(), 1u);
+  expect_error(compilation, 0, diagnostic::DiagnosticCode::TypeMismatch, 4u);
 
   const auto &diagnostic = diagnostics.front();
-
-  EXPECT_EQ(diagnostic.code, diagnostic::DiagnosticCode::TypeMismatch);
-  EXPECT_EQ(diagnostic.severity, diagnostic::Severity::Error);
-  EXPECT_EQ(diagnostic.primary_slice.begin.line, 4u);
-
   ASSERT_EQ(diagnostic.labels.size(), 2u);
 
-  EXPECT_EQ(diagnostic.labels[0].code, diagnostic::LabelCode::ExpectedType);
-  EXPECT_EQ(diagnostic.labels[1].code, diagnostic::LabelCode::FoundType);
+  expect_type_label(compilation, diagnostic.labels[0],
+                    diagnostic::LabelCode::ExpectedType, "int");
+  expect_type_label(compilation, diagnostic.labels[1],
+                    diagnostic::LabelCode::FoundType, "string");
+}
 
-  ASSERT_EQ(diagnostic.labels[0].arguments.size(), 1u);
-  ASSERT_EQ(diagnostic.labels[1].arguments.size(), 1u);
+TEST(TypeChecker, ReportsReturnTypeMismatch) {
+  TestCompilation compilation(R"(module main
 
-  const auto *expected_type =
-      std::get_if<celestia::semantic::TypeId>(&diagnostic.labels[0].arguments[0]);
-  const auto *found_type =
-      std::get_if<celestia::semantic::TypeId>(&diagnostic.labels[1].arguments[0]);
+main: fun() -> Int {
+    return "hello"
+}
+)");
 
-  ASSERT_NE(expected_type, nullptr);
-  ASSERT_NE(found_type, nullptr);
+  compilation.run_typechecker();
 
-  EXPECT_EQ(compilation.environment().types.get(*expected_type).to_string(), "Int");
-  EXPECT_EQ(compilation.environment().types.get(*found_type).to_string(), "String");
+  ASSERT_EQ(compilation.diagnostics().size(), 1u);
+  expect_error(compilation, 0, diagnostic::DiagnosticCode::TypeMismatch, 4u);
+
+  const auto &diagnostic = compilation.diagnostics().front();
+  ASSERT_EQ(diagnostic.labels.size(), 2u);
+  expect_type_label(compilation, diagnostic.labels[0],
+                    diagnostic::LabelCode::ExpectedType, "int");
+  expect_type_label(compilation, diagnostic.labels[1],
+                    diagnostic::LabelCode::FoundType, "string");
+}
+
+TEST(TypeChecker, ReportsFunctionArgumentTypeMismatch) {
+  TestCompilation compilation(R"(module main
+
+consume: fun(value: Int) {
+}
+
+main: fun() {
+    consume("hello")
+}
+)");
+
+  compilation.run_typechecker();
+
+  ASSERT_EQ(compilation.diagnostics().size(), 1u);
+  expect_error(compilation, 0, diagnostic::DiagnosticCode::TypeMismatch, 7u);
+
+  const auto &diagnostic = compilation.diagnostics().front();
+  ASSERT_EQ(diagnostic.labels.size(), 2u);
+  expect_type_label(compilation, diagnostic.labels[0],
+                    diagnostic::LabelCode::ExpectedType, "int");
+  expect_type_label(compilation, diagnostic.labels[1],
+                    diagnostic::LabelCode::FoundType, "string");
+}
+
+TEST(TypeChecker, ReportsInvalidBinaryOperation) {
+  TestCompilation compilation(R"(module main
+
+main: fun() {
+    let value = 10 + "hello"
+}
+)");
+
+  compilation.run_typechecker();
+
+  ASSERT_EQ(compilation.diagnostics().size(), 1u);
+  expect_error(compilation, 0, diagnostic::DiagnosticCode::InvalidType, 4u);
+}
+
+TEST(TypeChecker, ReportsCannotInferEmptyArrayType) {
+  TestCompilation compilation(R"(module main
+
+main: fun() {
+    let values = []
+}
+)");
+
+  compilation.run_typechecker();
+
+  ASSERT_EQ(compilation.diagnostics().size(), 1u);
+  expect_error(compilation, 0, diagnostic::DiagnosticCode::CannotInferType, 4u);
+}
+
+TEST(TypeChecker, ReportsNullWithoutExpectedType) {
+  TestCompilation compilation(R"(module main
+
+main: fun() {
+    let value = null
+}
+)");
+
+  compilation.run_typechecker();
+
+  ASSERT_EQ(compilation.diagnostics().size(), 1u);
+  expect_error(compilation, 0, diagnostic::DiagnosticCode::InvalidType, 4u);
 }
