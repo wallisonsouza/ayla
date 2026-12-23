@@ -153,7 +153,11 @@ void SymbolCollector::collect_statement(hir::StmtId id) {
 
   auto &statement = hir_.statements.get(id);
   std::visit([this](auto &node) {
-    collect_expression(node.value);
+    using T = std::decay_t<decltype(node)>;
+    if constexpr (std::is_same_v<T, hir::ExpressionStatement>)
+      collect_expression(node.expression);
+    else if constexpr (std::is_same_v<T, hir::ReturnStatement>)
+      collect_expression(node.value);
   }, statement);
 }
 
