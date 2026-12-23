@@ -568,10 +568,14 @@ ast::Expression *Parser::parse_postfix_expression() {
 
     if (!std::holds_alternative<PostfixOperation>(info->op)) return nullptr;
 
-    tokens.consume();
-
     auto op = std::get<PostfixOperation>(info->op);
     debug::Trace::log(debug::Category::Parser, "[Postfix] dispatch operation={}", static_cast<uint32_t>(op));
+
+    // MemberAccess consome o DOT dentro de parse_member_access().
+    // Call e IndexAccess são consumidos aqui.
+    if (op != PostfixOperation::MemberAccess) {
+      tokens.consume();
+    }
 
     switch (op) {
 
