@@ -28,7 +28,7 @@ void TypeChecker::report_type_mismatch(SourceSlice actual_slice, TypeId expected
   });
 }
 
-void TypeChecker::report_invalid_binary(SourceSlice slice, BinaryOperation operation, TypeId lhs, TypeId rhs) {
+void TypeChecker::report_invalid_binary(SourceSlice slice, SourceSlice lhs_slice, SourceSlice rhs_slice, BinaryOperation operation, TypeId lhs, TypeId rhs) {
 
   debug::Trace::log(debug::Category::TypeChecker, "Invalid binary operation: {} {}", describe_type(lhs), describe_type(rhs));
 
@@ -43,8 +43,9 @@ void TypeChecker::report_invalid_binary(SourceSlice slice, BinaryOperation opera
           },
       .labels =
           {
-              diagnostic::label(slice, diagnostic::LabelCode::LeftOperand, {lhs}),
-              diagnostic::label(slice, diagnostic::LabelCode::RightOperand, {rhs}),
+              diagnostic::label(lhs_slice, diagnostic::LabelCode::LeftOperand, {lhs}),
+              diagnostic::label({lhs_slice.end, rhs_slice.begin}, diagnostic::LabelCode::BinaryOperator, {operation, diagnostic::OperationTypes{lhs, rhs}}),
+              diagnostic::label(rhs_slice, diagnostic::LabelCode::RightOperand, {rhs}),
           },
   });
 }
