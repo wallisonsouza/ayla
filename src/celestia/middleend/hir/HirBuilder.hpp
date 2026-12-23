@@ -4,19 +4,19 @@
 #include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/ModuleDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
-#include "celestia/frontend/ast/expression/BinaryExpression.hpp"
-#include "celestia/frontend/ast/expression/CallExpression.hpp"
 #include "celestia/frontend/ast/expression/AssignmentExpression.hpp"
-#include "celestia/frontend/ast/expression/WhileExpression.hpp"
-#include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
-#include "celestia/frontend/ast/statements/ExpressionStatementNode.hpp"
+#include "celestia/frontend/ast/expression/BinaryExpression.hpp"
 #include "celestia/frontend/ast/expression/BlockExpression.hpp"
 #include "celestia/frontend/ast/expression/BoolLiteral.hpp"
+#include "celestia/frontend/ast/expression/CallExpression.hpp"
 #include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
 #include "celestia/frontend/ast/expression/IfExpression.hpp"
 #include "celestia/frontend/ast/expression/NumberLiteral.hpp"
 #include "celestia/frontend/ast/expression/StringLiteral.hpp"
+#include "celestia/frontend/ast/expression/WhileExpression.hpp"
 #include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
+#include "celestia/frontend/ast/statements/ExpressionStatementNode.hpp"
+#include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
 #include "celestia/frontend/semantic/SemanticInfo.hpp"
 #include "celestia/middleend/hir/HirNode.hpp"
 
@@ -25,7 +25,6 @@
 namespace celestia::hir {
 
 // Converts checked AST into an AST-independent, typed/resolved tree.
-// Unsupported syntax is represented as Unknown rather than retaining AST data.
 class Builder {
 public:
   explicit Builder(const semantic::SemanticInfo &info) : info_(info) {}
@@ -101,7 +100,8 @@ private:
     case ast::NodeKind::BlockExpression: {
       auto *block = static_cast<const ast::BlockExpression *>(node);
       Node result = base(block, Kind::Block);
-      for (auto *item : block->items) if (item) result.children.push_back(build_node(item));
+      for (auto *item : block->items)
+        if (item) result.children.push_back(build_node(item));
       if (block->value) result.children.push_back(build_node(block->value));
       return result;
     }
@@ -156,7 +156,8 @@ private:
       auto *call = static_cast<const ast::CallExpressionNode *>(node);
       Node result = base(call, Kind::Call);
       if (call->callee) result.children.push_back(build_node(call->callee));
-      for (auto *argument : call->arguments) if (argument) result.children.push_back(build_node(argument));
+      for (auto *argument : call->arguments)
+        if (argument) result.children.push_back(build_node(argument));
       return result;
     }
     case ast::NodeKind::Assignment: {
@@ -178,10 +179,8 @@ private:
       if (statement->expression) result.children.push_back(build_node(statement->expression));
       return result;
     }
-    case ast::NodeKind::ModuleDeclaration:
-      return build_module(static_cast<const ast::ModuleDeclaration *>(node));
-    default:
-      return base(node, Kind::Unknown);
+    case ast::NodeKind::ModuleDeclaration: return build_module(static_cast<const ast::ModuleDeclaration *>(node));
+    default: return base(node, Kind::Unknown);
     }
   }
 };

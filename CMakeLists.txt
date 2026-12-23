@@ -36,6 +36,7 @@ set(AYLA_LOWERING_SOURCES
     # Patterns
     src/celestia/middleend/lowering/pattern/LowerPattern.cpp
 
+    src/celestia/middleend/lowering/LowerigFunc.cpp
     # Types
     src/celestia/middleend/lowering/type/LowerType.cpp
 

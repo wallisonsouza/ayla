@@ -9,9 +9,24 @@
 namespace celestia::hir {
 
 enum class Kind {
-  Program, Module, Function, Variable, Parameter, Block,
-  Identifier, NumberLiteral, StringLiteral, BooleanLiteral,
-  Binary, Call, Assignment, If, While, Return, ExpressionStatement, Unknown
+  Program,
+  Module,
+  Function,
+  Variable,
+  Parameter,
+  Block,
+  Identifier,
+  NumberLiteral,
+  StringLiteral,
+  BooleanLiteral,
+  Binary,
+  Call,
+  Assignment,
+  If,
+  While,
+  Return,
+  ExpressionStatement,
+  Unknown
 };
 
 // HIR owns its structure and never retains AST pointers. Semantic handles are

@@ -42,7 +42,7 @@ void Lowering::lower_struct_declaration(const ast::StructDeclaration *node) {
 
   if (semantic_type_id.is_valid()) {
 
-    auto [it, inserted] = context.ir.get_program().type_map.emplace(semantic_type_id, struct_type);
+    auto [it, inserted] = context.type_map.emplace(semantic_type_id, struct_type);
 
     std::cout << "[Lowering] type map: semantic TypeId(" << semantic_type_id.index() << ") -> IR TypeId(" << it->second.index() << ")";
 
