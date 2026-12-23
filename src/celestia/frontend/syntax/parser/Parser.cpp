@@ -18,6 +18,9 @@ Parser::~Parser() = default;
 
 void Parser::run() {
 
+  auto &trace_tokens = context.tokens();
+  debug::Trace::header(debug::Category::Parser, "[Parser] begin token={}", static_cast<uint32_t>(trace_tokens.kind()));
+
   auto *root = context.get_ast().alloc<ast::RootNode>();
 
   auto &tokens = context.tokens();
@@ -119,6 +122,7 @@ ast::ModuleDeclaration *Parser::parse_explicit_module() {
 void Parser::parse_module_body(ast::ModuleDeclaration *module) {
 
   assert(module);
+  debug::Trace::header(debug::Category::Parser, "[ModuleBody] begin token={}", static_cast<uint32_t>(context.tokens().kind()));
 
   auto &tokens = context.tokens();
 
@@ -129,9 +133,11 @@ void Parser::parse_module_body(ast::ModuleDeclaration *module) {
     // Um novo module inicia outro módulo.
     if (tokens.kind() == TokenKind::MODULE_KEYWORD) { break; }
 
+    debug::Trace::log(debug::Category::Parser, "[ModuleBody] item token={}", static_cast<uint32_t>(tokens.kind()));
     auto declaration = parse_declaration();
+    debug::Trace::log(debug::Category::Parser, "[ModuleBody] declaration status={} next={}", declaration.is_ok() ? "ok" : (declaration.is_error() ? "error" : "no-match"), static_cast<uint32_t>(tokens.kind()));
 
-    if (declaration.is_error()) { return; }
+    if (declaration.is_error()) { debug::Trace::log(debug::Category::Parser, "[ModuleBody] declaration failed"); return; }
 
     if (declaration.is_ok()) {
 
