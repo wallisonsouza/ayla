@@ -10,6 +10,8 @@
 
 #include <vector>
 
+#include "debug/Trace.hpp"
+
 namespace celestia::syntax {
 
 Parser::Parser(ParseContext &context) : context(context) {}
