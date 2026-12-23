@@ -106,7 +106,15 @@ main: fun() {
   compilation.run_typechecker();
 
   ASSERT_EQ(compilation.diagnostics().size(), 1u);
-  expect_error(compilation, 0, diagnostic::DiagnosticCode::InvalidType, 4u);
+  expect_error(compilation, 0, diagnostic::DiagnosticCode::InvalidBinaryOperation, 4u);
+
+  const auto &diagnostic = compilation.diagnostics().front();
+  ASSERT_EQ(diagnostic.labels.size(), 3u);
+  EXPECT_EQ(diagnostic.labels[0].code, diagnostic::LabelCode::LeftOperand);
+  EXPECT_EQ(diagnostic.labels[1].code, diagnostic::LabelCode::BinaryOperator);
+  EXPECT_EQ(diagnostic.labels[2].code, diagnostic::LabelCode::RightOperand);
+  EXPECT_LT(diagnostic.labels[0].slice.begin.offset, diagnostic.labels[1].slice.begin.offset);
+  EXPECT_LT(diagnostic.labels[1].slice.begin.offset, diagnostic.labels[2].slice.begin.offset);
 }
 
 TEST(TypeChecker, ReportsCannotInferEmptyArrayType) {
