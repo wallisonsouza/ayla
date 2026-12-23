@@ -311,11 +311,19 @@ TypeId TypeChecker::check_return(hir::ReturnStatement &node) {
   auto &function = static_cast<FunctionType &>(context.get_env().types.get(function_id));
   TypeId actual = node.value.is_valid() ? check_expression(node.value) : context.get_env().builtins.void_type;
   if (!actual.is_valid()) return TypeId::invalid();
+
+  // ReturnStatement slices may be empty in the current parser. The returned
+  // expression always carries its own source location, so use it for diagnostics.
+  const SourceSlice actual_slice = node.value.is_valid()
+      ? std::visit([](const auto &expression) { return expression.info.slice; },
+                   hir_.expressions.get(node.value))
+      : node.info.slice;
+
   if (function.return_state == ReturnTypeState::Pending) {
     function.return_type = actual;
     function.return_state = ReturnTypeState::Inferred;
   } else if (!is_assignable(function.return_type, actual)) {
-    report_type_mismatch(node.info.slice, function.return_type, actual);
+    report_type_mismatch(actual_slice, function.return_type, actual);
     return TypeId::invalid();
   }
   return context.get_env().builtins.never_type;
