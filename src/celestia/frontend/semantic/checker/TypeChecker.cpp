@@ -86,6 +86,7 @@ TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
           context.get_env().symbols.get(decl.symbol).type = decl.type;
         }
       } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
+        register_generic_parameters(decl.generic_parameters);
         if (decl.symbol.is_valid() && !decl.generic_parameters.empty()) {
           decl.type = context.get_env().types.get_or_create_generic(decl.symbol, decl.generic_parameters.size());
           context.get_env().symbols.get(decl.symbol).type = decl.type;
@@ -123,7 +124,17 @@ TypeId TypeChecker::check_variable(hir::VariableDeclaration &node) {
   return context.get_env().builtins.void_type;
 }
 
+void TypeChecker::register_generic_parameters(std::vector<hir::GenericParameter> &parameters) {
+  for (auto &parameter : parameters) {
+    if (!parameter.symbol.is_valid()) continue;
+    parameter.type = context.get_env().types.get_or_create_generic(parameter.symbol, 0);
+    context.get_env().symbols.get(parameter.symbol).type = parameter.type;
+    for (auto constraint : parameter.constraints) resolve_type(constraint);
+  }
+}
+
 TypeId TypeChecker::make_function_type(hir::FunctionDeclaration &node) {
+  register_generic_parameters(node.generic_parameters);
   if (!node.symbol.is_valid()) {
     report_invalid_type(node.info.slice, "function declaration has no symbol");
     return TypeId::invalid();
@@ -182,6 +193,7 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
 }
 
 TypeId TypeChecker::make_struct_type(hir::StructDeclaration &node) {
+  register_generic_parameters(node.generic_parameters);
   if (!node.symbol.is_valid()) {
     report_invalid_type(node.info.slice, "struct declaration has no symbol");
     return TypeId::invalid();
@@ -233,6 +245,7 @@ TypeId TypeChecker::check_struct(hir::StructDeclaration &node) {
 }
 
 TypeId TypeChecker::check_enum(hir::EnumDeclaration &node) {
+  register_generic_parameters(node.generic_parameters);
   if (!node.symbol.is_valid()) return TypeId::invalid();
   // Enums currently share the nominal struct representation until EnumType is introduced.
   TypeId type_id = context.get_env().types.get_or_create(node.symbol, TypeKind::Struct);
