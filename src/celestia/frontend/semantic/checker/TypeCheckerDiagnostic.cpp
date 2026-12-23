@@ -28,6 +28,27 @@ void TypeChecker::report_type_mismatch(SourceSlice actual_slice, TypeId expected
   });
 }
 
+void TypeChecker::report_invalid_binary(SourceSlice slice, BinaryOperation operation, TypeId lhs, TypeId rhs) {
+
+  debug::Trace::log(debug::Category::TypeChecker, "Invalid binary operation: {} {}", describe_type(lhs), describe_type(rhs));
+
+  context.unit.diagnostics.report({
+      .severity = diagnostic::Severity::Error,
+      .code = diagnostic::DiagnosticCode::InvalidBinaryOperation,
+      .primary_slice = slice,
+      .arguments =
+          {
+              operation,
+              diagnostic::OperationTypes{lhs, rhs},
+          },
+      .labels =
+          {
+              diagnostic::label(slice, diagnostic::LabelCode::LeftOperand, {lhs}),
+              diagnostic::label(slice, diagnostic::LabelCode::RightOperand, {rhs}),
+          },
+  });
+}
+
 void TypeChecker::report_invalid_type(SourceSlice slice, std::string message) {
   debug::Trace::log(debug::Category::TypeChecker, "Type error: {}", message);
   context.unit.diagnostics.report({

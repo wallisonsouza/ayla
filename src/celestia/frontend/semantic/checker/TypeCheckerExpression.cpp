@@ -1,5 +1,5 @@
-#include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 #include "celestia/compiler/CompilerEnvironment.hpp"
+#include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
 #include "debug/Trace.hpp"
 
@@ -166,14 +166,19 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
 TypeId TypeChecker::check_binary(hir::BinaryExpression &node) {
   TypeId lhs = check_expression(node.lhs);
   TypeId rhs = check_expression(node.rhs);
+
   if (!lhs.is_valid() || !rhs.is_valid()) return TypeId::invalid();
+
   debug::Trace::log(debug::Category::TypeChecker, "Binary '{}' : {} and {}", binary_operation_string(node.operation), describe_type(lhs), describe_type(rhs));
+
   TypeId result = binary_result_type(node.operation, lhs, rhs);
+
   if (!result.is_valid()) {
-    report_invalid_type(node.info.slice, "invalid operands for binary operator '" + std::string(binary_operation_string(node.operation)) + "'");
+    report_invalid_binary(node.info.slice, node.operation, lhs, rhs);
   } else {
     debug::Trace::log(debug::Category::TypeChecker, "Binary result -> {}", describe_type(result));
   }
+
   return result;
 }
 
@@ -314,10 +319,7 @@ TypeId TypeChecker::check_return(hir::ReturnStatement &node) {
 
   // ReturnStatement slices may be empty in the current parser. The returned
   // expression always carries its own source location, so use it for diagnostics.
-  const SourceSlice actual_slice = node.value.is_valid()
-      ? std::visit([](const auto &expression) { return expression.info.slice; },
-                   hir_.expressions.get(node.value))
-      : node.info.slice;
+  const SourceSlice actual_slice = node.value.is_valid() ? std::visit([](const auto &expression) { return expression.info.slice; }, hir_.expressions.get(node.value)) : node.info.slice;
 
   if (function.return_state == ReturnTypeState::Pending) {
     function.return_type = actual;
