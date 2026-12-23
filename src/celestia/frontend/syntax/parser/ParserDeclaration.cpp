@@ -19,6 +19,7 @@ Match<ast::Declaration *> Parser::parse_declaration() {
 
   auto prefixes = parse_prefixes();
   auto &tokens = context.tokens();
+  debug::Trace::log(debug::Category::Parser, "[Declaration] enter token={}", static_cast<uint32_t>(tokens.kind()));
 
   switch (tokens.kind()) {
   case TokenKind::MODULE_KEYWORD: return upcast<ast::Declaration>(parse_module_declaration());
@@ -188,6 +189,7 @@ Match<ast::FieldDeclaration *> Parser::parse_field_declaration() {
 Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix prefixes) {
 
   auto &tokens = context.tokens();
+  debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] enter token={}", static_cast<uint32_t>(tokens.kind()));
 
   if (!tokens.match(TokenKind::LET_KEYWORD) && !tokens.match(TokenKind::CONST_KEYWORD)) { return Match<ast::VariableDeclaration *>::no_match(); }
 
@@ -195,7 +197,11 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix pref
 
   auto pattern_result = parse_pattern();
 
-  if (pattern_result.is_error() || pattern_result.is_no_match()) return Match<ast::VariableDeclaration *>::fail();
+  if (pattern_result.is_error() || pattern_result.is_no_match()) {
+    debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] pattern failed token={}", static_cast<uint32_t>(tokens.kind()));
+    return Match<ast::VariableDeclaration *>::fail();
+  }
+  debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] pattern parsed next={}", static_cast<uint32_t>(tokens.kind()));
 
   tokens.skip_trivia();
 
@@ -204,15 +210,18 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix pref
   if (tokens.match(TokenKind::ASSIGN)) {
 
     tokens.skip_trivia();
+    debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] parsing initializer token={}", static_cast<uint32_t>(tokens.kind()));
 
     auto initializer_result = parse_expression();
 
     if (!initializer_result) {
+      debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] initializer FAILED token={}", static_cast<uint32_t>(tokens.kind()));
       parser::diagnostics::report_expected_expression(context);
       return Match<ast::VariableDeclaration *>::fail();
     }
 
     initializer = initializer_result;
+    debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] initializer OK next={}", static_cast<uint32_t>(tokens.kind()));
   }
 
   auto *node = context.get_ast().alloc<ast::VariableDeclaration>(pattern_result.value(), initializer);
