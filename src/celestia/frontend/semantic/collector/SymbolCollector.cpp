@@ -1,190 +1,220 @@
 #include "celestia/frontend/semantic/collector/SymbolCollector.hpp"
-#include "celestia/frontend/ast/NodeCast.hpp"
-#include "celestia/frontend/ast/declaration/CapabilityDeclaration.hpp"
 
-#include "celestia/frontend/ast/declaration/ImplementationDeclaration.hpp"
-#include "celestia/frontend/ast/declaration/StructDeclaration.hpp"
-#include "celestia/frontend/ast/declaration/TypeDeclaration.hpp"
-#include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
-#include "celestia/frontend/semantic/SemanticContext.hpp"
 #include "celestia/frontend/semantic/collector/SymbolCollectorDiagnostics.hpp"
 #include "celestia/frontend/semantic/scope/ScopeLookup.hpp"
+#include "debug/Trace.hpp"
+
+#include <cassert>
+#include <type_traits>
+#include <variant>
 
 namespace celestia::semantic {
 
-SymbolCollector::SymbolCollector(SemanticContext &context) : context(context) {}
+SymbolCollector::SymbolCollector(SemanticContext &context)
+    : context(context), hir_(*context.unit.hir) {}
 
 void SymbolCollector::collect() {
-  if (!context.unit.root) return;
-
-  collect_node(context.unit.root);
+  for (const auto module_id : hir_.root_modules) {
+    if (module_id.is_valid())
+      collect_declaration(module_id);
+  }
 }
 
-bool SymbolCollector::has_symbol(const std::string &name) const {
+SymbolId SymbolCollector::declare_symbol(std::string_view name, SymbolKind kind,
+                                         Visibility visibility, SourceSlice slice) {
+  if (name.empty())
+    return SymbolId::invalid();
 
-  auto scope_id = context.stack.current();
-
-  assert(scope_id.is_valid());
-
-  const auto &scope =context.get_env().scopes.get(scope_id);
-
-  return scope.symbols.contains(name);
-}
-
-SymbolId SymbolCollector::declare_symbol(ast::Identifier *name, SymbolKind kind, Visibility visibility, ast::Node *node) {
-  assert(name);
-
-  const auto text = name->get_str();
   const auto scope_id = context.stack.current();
-
   assert(scope_id.is_valid());
 
-  auto existing = ScopeLookup::find_local(context.get_env(), scope_id, text);
-
+  const auto existing = ScopeLookup::find_local(context.get_env(), scope_id, name);
   if (existing.is_valid()) {
-    collector::diagnostics::report_redeclaration(context, existing, name->slice);
-
+    collector::diagnostics::report_redeclaration(context, existing, slice);
     return SymbolId::invalid();
   }
 
-  auto symbol_id =context.get_env().symbols.create_symbol(text, kind, visibility, false, node);
-
+  const auto symbol_id = context.get_env().symbols.create_symbol(
+      std::string(name), kind, visibility, false);
   assert(symbol_id.is_valid());
 
-  auto &scope =context.get_env().scopes.get(scope_id);
-
-  const bool inserted = scope.symbols.insert(text, symbol_id);
+  auto &scope = context.get_env().scopes.get(scope_id);
+  const bool inserted = scope.symbols.insert(std::string(name), symbol_id);
   assert(inserted);
-
-  if (node) { context.unit.semantic.set_symbol(node, symbol_id); }
 
   return symbol_id;
 }
 
-ScopeId SymbolCollector::enter_scope(core::ScopeKind kind, ast::Node *node) {
-
-  auto parent = context.stack.current();
-
-  auto scope =context.get_env().scopes.create_scope(kind, parent);
-
-  if (!scope.is_valid()) return ScopeId::invalid();
-
-  // if (node) context.unit.semantic.set_scope(node, scope);
-
-  context.stack.push(scope);
-
+ScopeId SymbolCollector::enter_scope(core::ScopeKind kind) {
+  const auto parent = context.stack.current();
+  const auto scope = context.get_env().scopes.create_scope(kind, parent);
+  if (scope.is_valid())
+    context.stack.push(scope);
   return scope;
 }
 
-void SymbolCollector::collect_root(ast::RootNode *node) {
-  if (!node) return;
-
-  for (auto *module : node->modules) {
-    if (module) collect_node(module);
+Visibility SymbolCollector::declaration_visibility(
+    const std::vector<hir::Modifier> &modifiers) const {
+  for (const auto modifier : modifiers) {
+    if (modifier == hir::Modifier::Export)
+      return Visibility::Public;
   }
+  return Visibility::Private;
 }
 
-void SymbolCollector::collect_module_init(ast::ModuleInitDeclaration *node) {
+void SymbolCollector::collect_declaration(hir::DeclId id) {
+  if (!id.is_valid())
+    return;
 
-  if (!node || !node->body) return;
+  auto &declaration = hir_.declarations.get(id);
+  std::visit([this](auto &node) {
+    using T = std::decay_t<decltype(node)>;
 
-  for (auto *item : node->body->items) {
-
-    if (!item) continue;
-  }
-
-  // context.unit.semantic.set_scope(node, context.stack.current());
-
-  collect_node(node->body);
+    if constexpr (std::is_same_v<T, hir::ModuleDeclaration>)
+      collect_module(node);
+    else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>)
+      collect_function(node);
+    else if constexpr (std::is_same_v<T, hir::VariableDeclaration>)
+      collect_variable(node);
+    else if constexpr (std::is_same_v<T, hir::StructDeclaration>)
+      collect_struct(node);
+    else if constexpr (std::is_same_v<T, hir::EnumDeclaration>)
+      collect_enum(node);
+    else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>)
+      collect_capability(node);
+    else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>)
+      collect_implementation(node);
+    else if constexpr (std::is_same_v<T, hir::TypeDeclaration>)
+      collect_type(node);
+    else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>)
+      collect_module_init(node);
+    // Imports do not introduce a local symbol in the current language model.
+  }, declaration);
 }
 
-void SymbolCollector::collect_node(ast::Node *node) {
+void SymbolCollector::collect_module(hir::ModuleDeclaration &node) {
+  if (node.name.text.empty())
+    return;
 
-  if (!node) return;
+  const auto module_id = context.get_env().modules.register_module(node.name.text);
+  if (!module_id.is_valid())
+    return;
 
-  switch (node->kind) {
+  auto &module = context.get_env().modules.get(module_id);
+  auto scope_id = module.scope_id();
 
-  case ast::NodeKind::Root: collect_root(ast::as<ast::RootNode>(node)); break;
-
-  case ast::NodeKind::ModuleDeclaration: collect_module(ast::as<ast::ModuleDeclaration>(node)); break;
-
-  case ast::NodeKind::StructDeclaration: collect_struct_declaration(ast::as<ast::StructDeclaration>(node)); break;
-
-  case ast::NodeKind::FunctionDeclaration: collect_function_declaration(ast::as<ast::FunctionDeclaration>(node)); break;
-
-  case ast::NodeKind::VariableDeclaration: collect_variable_declaration(ast::as<ast::VariableDeclaration>(node)); break;
-
-  case ast::NodeKind::BlockExpression: collect_block_expression(ast::as<ast::BlockExpression>(node)); break;
-
-  case ast::NodeKind::ModuleInitDeclaration: collect_module_init(ast::as<ast::ModuleInitDeclaration>(node)); break;
-
-  case ast::NodeKind::TypeDeclaration: collect_type_declaration(ast::as<ast::TypeDeclaration>(node)); break;
-
-  case ast::NodeKind::FieldDeclaration: collect_field_declaration(ast::as<ast::FieldDeclaration>(node)); break;
-
-  case ast::NodeKind::CapabilityDeclaration: collect_capability_declaration(ast::as<ast::CapabilityDeclaration>(node)); break;
-
-  case ast::NodeKind::GenericParameter: collect_generic_parameter(ast::as<ast::GenericParameter>(node)); break;
-
-  case ast::NodeKind::ImplementationDeclaration: collect_impl_declaration(ast::as<ast::ImplDeclaration>(node)); break;
-
-  case ast::NodeKind::EnumDeclaration: collect_enum_declaration(ast::as<ast::EnumDeclaration>(node)); break;
-
-  case ast::NodeKind::EnumVariant: collect_enum_variant(ast::as<ast::EnumVariant>(node)); break;
-
-  default: break;
-  }
-}
-
-void SymbolCollector::collect_module(ast::ModuleDeclaration *node) {
-
-  if (!node || !node->name) return;
-
-  const auto module_name = node->name->get_str();
-
-  // Cria ou reutiliza o módulo.
-  auto module_id =context.get_env().modules.register_module(module_name);
-
-  if (!module_id.is_valid()) { return; }
-
-  auto &builtin =context.get_env().modules.get(context.get_env().builtin_module);
-
-  auto &module =context.get_env().modules.get(module_id);
-
-  // O módulo ainda não possui scope.
-  ScopeId scope = module.scope_id();
-
-  if (!scope.is_valid()) {
-
-    scope =context.get_env().scopes.create_scope(core::ScopeKind::Module, builtin.scope_id());
-
-    if (!scope.is_valid()) { return; }
-
-    module.set_scope(scope);
+  if (!scope_id.is_valid()) {
+    const auto builtin_scope = context.get_env().modules
+        .get(context.get_env().builtin_module).scope_id();
+    scope_id = context.get_env().scopes.create_scope(core::ScopeKind::Module,
+                                                      builtin_scope);
+    if (!scope_id.is_valid())
+      return;
+    module.set_scope(scope_id);
   }
 
-  context.unit.semantic.set_module(node, module_id);
-  // context.unit.semantic.set_scope(node, scope);
+  node.module = module_id;
+  node.scope = scope_id;
 
-  context.stack.push(scope);
+  context.stack.push(scope_id);
+  debug::Trace::log(debug::Category::SymbolCollector,
+                    "Module '{}' (scope {})", node.name.text, scope_id.index());
 
-  for (auto *declaration : node->declarations) {
-
-    if (!declaration) continue;
-
-    collect_node(declaration);
-  }
+  for (const auto declaration_id : node.declarations)
+    collect_declaration(declaration_id);
 
   context.stack.pop();
 }
 
-void SymbolCollector::collect_block_expression(ast::BlockExpression *node) {
+void SymbolCollector::collect_block(hir::BlockExpression &block) {
+  // A function body uses its function scope. Nested block scopes can be
+  // introduced explicitly once the language's block-scope rules require them.
+  block.scope = context.stack.current();
 
-  if (!node) return;
-
-  for (auto *item : node->items) {
-    if (item) collect_node(item);
+  for (const auto &item : block.items) {
+    std::visit([this](auto id) {
+      using T = decltype(id);
+      if constexpr (std::is_same_v<T, hir::DeclId>)
+        collect_declaration(id);
+      else if constexpr (std::is_same_v<T, hir::StmtId>)
+        collect_statement(id);
+      else if constexpr (std::is_same_v<T, hir::ExprId>)
+        collect_expression(id);
+    }, item.value);
   }
+
+  if (block.value.is_valid())
+    collect_expression(block.value);
+}
+
+void SymbolCollector::collect_statement(hir::StmtId id) {
+  if (!id.is_valid())
+    return;
+
+  auto &statement = hir_.statements.get(id);
+  std::visit([this](auto &node) {
+    collect_expression(node.value);
+  }, statement);
+}
+
+void SymbolCollector::collect_expression(hir::ExprId id) {
+  if (!id.is_valid())
+    return;
+
+  auto &expression = hir_.expressions.get(id);
+  std::visit([this](auto &node) {
+    using T = std::decay_t<decltype(node)>;
+
+    if constexpr (std::is_same_v<T, hir::BlockExpression>) {
+      collect_block(node);
+    } else if constexpr (std::is_same_v<T, hir::BinaryExpression>) {
+      collect_expression(node.lhs);
+      collect_expression(node.rhs);
+    } else if constexpr (std::is_same_v<T, hir::UnaryExpression>) {
+      collect_expression(node.operand);
+    } else if constexpr (std::is_same_v<T, hir::CallExpression>) {
+      collect_expression(node.callee);
+      for (const auto argument : node.arguments)
+        collect_expression(argument);
+    } else if constexpr (std::is_same_v<T, hir::AssignmentExpression>) {
+      collect_expression(node.target);
+      collect_expression(node.value);
+    } else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>) {
+      collect_expression(node.base);
+    } else if constexpr (std::is_same_v<T, hir::IndexAccessExpression>) {
+      collect_expression(node.base);
+      collect_expression(node.index);
+    } else if constexpr (std::is_same_v<T, hir::IfExpression>) {
+      collect_expression(node.condition);
+      collect_expression(node.then_branch);
+      collect_expression(node.else_branch);
+    } else if constexpr (std::is_same_v<T, hir::WhileExpression>) {
+      collect_expression(node.condition);
+      collect_expression(node.body);
+    } else if constexpr (std::is_same_v<T, hir::ArrayLiteral>) {
+      for (const auto element : node.elements)
+        collect_expression(element);
+    } else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
+      for (const auto &field : node.fields) {
+        collect_expression(field.key);
+        collect_expression(field.value);
+      }
+    } else if constexpr (std::is_same_v<T, hir::StructLiteral>) {
+      for (const auto &field : node.fields)
+        collect_expression(field.value);
+    } else if constexpr (std::is_same_v<T, hir::MatchExpression>) {
+      collect_expression(node.value);
+      for (auto &arm : node.arms) {
+        const auto scope = enter_scope(core::ScopeKind::Block);
+        if (!scope.is_valid())
+          continue;
+        arm.scope = scope;
+        collect_pattern(arm.pattern, SymbolKind::Variable);
+        collect_expression(arm.body);
+        context.stack.pop();
+      }
+    }
+  }, expression);
 }
 
 } // namespace celestia::semantic
