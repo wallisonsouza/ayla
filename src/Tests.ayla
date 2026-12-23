@@ -6,5 +6,5 @@ Direction: enum {
 }
 
 main: fun() {
-    let north: Direction = Direction.North
+    let north: Direction = Direction.As
 }

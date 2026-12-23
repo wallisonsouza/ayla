@@ -20,8 +20,9 @@ public:
     celestia::semantic::Type *type = nullptr;
 
     switch (kind) {
-
     case celestia::semantic::TypeKind::Struct: type = arena.alloc<celestia::semantic::StructType>(symbol); break;
+
+    case celestia::semantic::TypeKind::Enum: type = arena.alloc<celestia::semantic::EnumType>(symbol); break;
 
     case celestia::semantic::TypeKind::Function: type = arena.alloc<celestia::semantic::FunctionType>(); break;
 

@@ -157,16 +157,46 @@ TypeId TypeChecker::check_struct(hir::StructDeclaration &node) { return make_str
 
 TypeId TypeChecker::check_enum(hir::EnumDeclaration &node) {
   register_generic_parameters(node.generic_parameters);
+
   if (!node.symbol.is_valid()) return TypeId::invalid();
-  // Enums currently share the nominal struct representation until EnumType is introduced.
-  TypeId type_id = context.get_env().types.get_or_create(node.symbol, TypeKind::Struct);
+
+  TypeId type_id = context.get_env().types.get_or_create(node.symbol, TypeKind::Enum);
+
+  if (!type_id.is_valid()) return TypeId::invalid();
+
   node.type = type_id;
   context.get_env().symbols.get(node.symbol).type = type_id;
+
+  auto &enum_type = static_cast<EnumType &>(context.get_env().types.get(type_id));
+
+  enum_type.variants.clear();
+  enum_type.variant_lookup.clear();
+
   for (auto &variant : node.variants) {
-    for (auto payload : variant.payload) resolve_type(payload);
+    if (enum_type.has_variant(variant.name.text)) {
+      // report_duplicate_enum_variant(variant);
+      return TypeId::invalid();
+    }
+
+    std::vector<TypeId> payload_types;
+
+    for (auto payload : variant.payload) {
+      TypeId payload_type = resolve_type(payload);
+
+      if (!payload_type.is_valid()) return TypeId::invalid();
+
+      payload_types.push_back(payload_type);
+    }
+
     if (variant.symbol.is_valid()) context.get_env().symbols.get(variant.symbol).type = type_id;
+
+    enum_type.add_variant({
+        .name = variant.name.text,
+        .symbol = variant.symbol,
+        .payload = std::move(payload_types),
+    });
   }
+
   return type_id;
 }
-
 } // namespace celestia::semantic

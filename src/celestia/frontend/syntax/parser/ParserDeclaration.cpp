@@ -9,9 +9,9 @@
 #include "celestia/frontend/ast/declaration/TypeDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
-#include "debug/Trace.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 #include "celestia/frontend/syntax/parser/ParserContext.hpp"
+#include "debug/Trace.hpp"
 
 namespace celestia::syntax {
 
