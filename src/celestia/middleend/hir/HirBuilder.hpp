@@ -80,8 +80,8 @@ private:
     return Name{.info = node_info(node), .text = node->get_str()};
   }
 
-  std::vector<Modifier> build_modifiers(const ast::Declaration *node) const {
-    std::vector<Modifier> result;
+  Modifiers build_modifiers(const ast::Declaration *node) const {
+    Modifiers result;
     if (!node)
       return result;
 
@@ -90,10 +90,10 @@ private:
         continue;
 
       switch (prefix->kind) {
-      case ast::PrefixKind::Mut: result.push_back(Modifier::Mutable); break;
-      case ast::PrefixKind::Static: result.push_back(Modifier::Static); break;
-      case ast::PrefixKind::Extern: result.push_back(Modifier::Extern); break;
-      case ast::PrefixKind::Export: result.push_back(Modifier::Export); break;
+      case ast::PrefixKind::Mut: result.add(Modifier::Mutable, prefix->slice); break;
+      case ast::PrefixKind::Static: result.add(Modifier::Static, prefix->slice); break;
+      case ast::PrefixKind::Extern: result.add(Modifier::Extern, prefix->slice); break;
+      case ast::PrefixKind::Export: result.add(Modifier::Export, prefix->slice); break;
       }
     }
 
