@@ -80,6 +80,10 @@ std::string TypeChecker::describe_type(TypeId id) const {
     const auto &structure = static_cast<const StructType &>(type);
     return context.get_env().symbols.get(structure.symbol).name;
   }
+  if (type.kind == TypeKind::Enum) {
+    const auto &enum_type = static_cast<const EnumType &>(type);
+    return context.get_env().symbols.get(enum_type.symbol).name;
+  }
   if (type.kind == TypeKind::Function) return "Function";
   if (type.kind == TypeKind::Generic) {
     const auto &generic = static_cast<const GenericDeclarationType &>(type);
