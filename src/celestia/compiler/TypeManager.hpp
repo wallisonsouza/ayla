@@ -99,6 +99,15 @@ public:
     return insert(type);
   }
 
+  celestia::semantic::TypeId create_function(std::vector<celestia::semantic::TypeId> parameters,
+                                               celestia::semantic::TypeId return_type) {
+    auto *function = arena.alloc<celestia::semantic::FunctionType>();
+    function->params = std::move(parameters);
+    function->return_type = return_type;
+    function->return_state = celestia::semantic::ReturnTypeState::Explicit;
+    return insert(function);
+  }
+
   celestia::semantic::Type &get(celestia::semantic::TypeId id) { return *types[id.index()]; }
 
   const celestia::semantic::Type &get(celestia::semantic::TypeId id) const { return *types[id.index()]; }
