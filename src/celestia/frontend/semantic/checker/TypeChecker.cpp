@@ -25,7 +25,7 @@ void TypeChecker::check_root() {
 }
 
 TypeId TypeChecker::check_declaration(hir::DeclId id) {
-  if (!id.is_valid()) return TypeId::invalid();
+  if (!id.is_valid() || hir_.is_invalid(id)) return TypeId::invalid();
 
   return std::visit(
       [this](auto &node) -> TypeId {
@@ -105,6 +105,7 @@ TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
   // allowing calls to functions declared later in the module.
   for (auto declaration : node.declarations) {
     if (!declaration.is_valid()) continue;
+    if (hir_.is_invalid(declaration)) continue;
     if (auto *function = std::get_if<hir::FunctionDeclaration>(&hir_.declarations.get(declaration))) make_function_type(*function);
   }
   for (auto declaration : node.declarations) check_declaration(declaration);
