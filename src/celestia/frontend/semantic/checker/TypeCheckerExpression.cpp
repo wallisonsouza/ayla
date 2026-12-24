@@ -8,6 +8,71 @@
 
 namespace celestia::semantic {
 
+TypeId TypeChecker::substitute_generic_type(TypeId type, const std::vector<TypeId> &parameters, const std::vector<TypeId> &arguments) {
+  if (!type.is_valid()) return TypeId::invalid();
+  for (size_t i = 0; i < parameters.size() && i < arguments.size(); ++i)
+    if (type == parameters[i]) return arguments[i];
+
+  const auto &base = context.get_env().types.get(type);
+  if (base.kind != TypeKind::GenericInstance) return type;
+
+  const auto &instance = static_cast<const GenericInstanceType &>(base);
+  std::vector<TypeId> substituted;
+  substituted.reserve(instance.arguments.size());
+  bool changed = false;
+  for (TypeId argument : instance.arguments) {
+    TypeId replacement = substitute_generic_type(argument, parameters, arguments);
+    if (!replacement.is_valid()) return TypeId::invalid();
+    changed |= replacement != argument;
+    substituted.push_back(replacement);
+  }
+  if (!changed) return type;
+  return context.get_env().types.get_or_create_generic_instance(instance.constructor, substituted);
+}
+
+TypeId TypeChecker::check_generic_application(hir::GenericApplicationExpression &node) {
+  const TypeId base_type = check_expression(node.expression);
+  if (!base_type.is_valid()) return TypeId::invalid();
+
+  const auto &base = context.get_env().types.get(base_type);
+  if (base.kind != TypeKind::Function) {
+    report_invalid_type(node.info.slice, "generic arguments can only be applied to a generic function");
+    return TypeId::invalid();
+  }
+
+  const auto &function = static_cast<const FunctionType &>(base);
+  if (function.generic_parameters.size() != node.arguments.size()) {
+    report_invalid_type(node.info.slice,
+        "wrong number of generic arguments: expected " + std::to_string(function.generic_parameters.size()) +
+        ", found " + std::to_string(node.arguments.size()));
+    return TypeId::invalid();
+  }
+  if (function.generic_parameters.empty()) {
+    report_invalid_type(node.info.slice, "function is not generic");
+    return TypeId::invalid();
+  }
+
+  std::vector<TypeId> arguments;
+  arguments.reserve(node.arguments.size());
+  for (TypeExprId argument : node.arguments) {
+    TypeId argument_type = resolve_type(argument);
+    if (!argument_type.is_valid()) return TypeId::invalid();
+    arguments.push_back(argument_type);
+  }
+
+  std::vector<TypeId> parameters;
+  parameters.reserve(function.params.size());
+  for (TypeId parameter : function.params) {
+    TypeId replacement = substitute_generic_type(parameter, function.generic_parameters, arguments);
+    if (!replacement.is_valid()) return TypeId::invalid();
+    parameters.push_back(replacement);
+  }
+
+  TypeId return_type = substitute_generic_type(function.return_type, function.generic_parameters, arguments);
+  if (!return_type.is_valid()) return TypeId::invalid();
+  return context.get_env().types.create_function(std::move(parameters), return_type);
+}
+
 TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
   TypeId base_type = check_expression(node.base);
 
@@ -161,6 +226,8 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
             return context.get_env().builtins.bool_type;
           }
           return operand;
+        } else if constexpr (std::is_same_v<T, hir::GenericApplicationExpression>)
+          return check_generic_application(node);
         } else if constexpr (std::is_same_v<T, hir::CallExpression>)
           return check_call(node);
         else if constexpr (std::is_same_v<T, hir::AssignmentExpression>) {
