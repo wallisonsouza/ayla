@@ -105,10 +105,6 @@ void Resolver::resolve_declaration(hir::DeclId id) {
         } else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
           resolve_function(node);
         } else if constexpr (std::is_same_v<T, hir::VariableDeclaration>) {
-          if (node.symbol.is_valid()) {
-            set_owner(node.symbol);
-            debug::Trace::log(debug::Category::Resolver, "Variable declaration -> symbol {}", node.symbol.index());
-          }
           resolve_pattern(node.pattern);
           resolve_expression(node.initializer);
         } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
