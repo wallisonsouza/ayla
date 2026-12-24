@@ -35,7 +35,6 @@ struct NamedPattern {
   NodeInfo info;
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
-
   Name name;
   TypeExprId annotation;
 };
@@ -288,9 +287,6 @@ using Statement = std::variant<ExpressionStatement, ReturnStatement>;
 
 struct VariableDeclaration {
   NodeInfo info;
-  semantic::SymbolId symbol = semantic::SymbolId::invalid();
-  semantic::TypeId type = semantic::TypeId::invalid();
-
   PatternId pattern;
   ExprId initializer;
   Modifiers modifiers;

@@ -225,9 +225,7 @@ TypeId TypeChecker::check_binary(hir::BinaryExpression &node) {
   return result;
 }
 
-TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node,
-                                                   hir::MemberAccessExpression &member,
-                                                   TypeId enum_id) {
+TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::MemberAccessExpression &member, TypeId enum_id) {
   const auto &base = context.get_env().types.get(enum_id);
   if (base.kind != TypeKind::Enum) return TypeId::invalid();
 
@@ -235,41 +233,31 @@ TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node,
   const EnumVariant *variant = enum_type.get_variant(member.member.text);
 
   if (!variant) {
-    report_invalid_type(member.member.info.slice,
-                        "enum '" + describe_type(enum_id) + "' has no variant named '" + member.member.text + "'");
+    report_invalid_type(member.member.info.slice, "enum '" + describe_type(enum_id) + "' has no variant named '" + member.member.text + "'");
     return TypeId::invalid();
   }
 
   if (variant->payload.size() != node.arguments.size()) {
-    report_invalid_type(node.info.slice,
-                        "enum variant '" + variant->name + "' expects " +
-                            std::to_string(variant->payload.size()) + " argument(s), found " +
-                            std::to_string(node.arguments.size()));
+    report_invalid_type(node.info.slice, "enum variant '" + variant->name + "' expects " + std::to_string(variant->payload.size()) + " argument(s), found " + std::to_string(node.arguments.size()));
     return TypeId::invalid();
   }
 
   for (size_t i = 0; i < node.arguments.size(); ++i) {
     const TypeId expected = variant->payload[i];
 
-    debug::Trace::log(debug::Category::TypeChecker,
-                      "Enum variant '{}.{}' argument {} expects {}",
-                      describe_type(enum_id), variant->name, i, describe_type(expected));
+    debug::Trace::log(debug::Category::TypeChecker, "Enum variant '{}.{}' argument {} expects {}", describe_type(enum_id), variant->name, i, describe_type(expected));
 
     const TypeId actual = check_expression(node.arguments[i], ExpectedType{expected, node.info.slice});
     if (!actual.is_valid()) return TypeId::invalid();
 
     if (!is_assignable(expected, actual)) {
-      const SourceSlice actual_slice = std::visit(
-          [](const auto &expression) { return expression.info.slice; },
-          hir_.expressions.get(node.arguments[i]));
+      const SourceSlice actual_slice = std::visit([](const auto &expression) { return expression.info.slice; }, hir_.expressions.get(node.arguments[i]));
       report_type_mismatch(actual_slice, expected, actual);
       return TypeId::invalid();
     }
   }
 
-  debug::Trace::log(debug::Category::TypeChecker,
-                    "Enum constructor '{}.{}' -> {}",
-                    describe_type(enum_id), variant->name, describe_type(enum_id));
+  debug::Trace::log(debug::Category::TypeChecker, "Enum constructor '{}.{}' -> {}", describe_type(enum_id), variant->name, describe_type(enum_id));
   return enum_id;
 }
 
@@ -283,8 +271,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
     if (!base_type.is_valid()) return TypeId::invalid();
 
     const auto &base = context.get_env().types.get(base_type);
-    if (base.kind == TypeKind::Enum)
-      return check_enum_constructor(node, *member, base_type);
+    if (base.kind == TypeKind::Enum) return check_enum_constructor(node, *member, base_type);
   }
 
   const TypeId callee = check_expression(node.callee);
