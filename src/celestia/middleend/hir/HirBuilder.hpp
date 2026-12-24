@@ -492,7 +492,7 @@ private:
       const auto *declaration = static_cast<const ast::FunctionDeclaration *>(node);
       FunctionDeclaration result{
           .info = node_info(declaration),
-          .name = build_name(declaration->name),
+          .name = build_declaration_name(declaration->name),
           .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
           .return_type = build_type(declaration->return_type),
           .body = build_expression(declaration->body),
@@ -520,7 +520,7 @@ private:
       const auto *declaration = static_cast<const ast::StructDeclaration *>(node);
       StructDeclaration result{
           .info = node_info(declaration),
-          .name = build_name(declaration->name),
+          .name = build_declaration_name(declaration->name),
           .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
           .modifiers = modifiers,
       };
@@ -546,7 +546,7 @@ private:
       const auto *declaration = static_cast<const ast::EnumDeclaration *>(node);
       EnumDeclaration result{
           .info = node_info(declaration),
-          .name = build_name(declaration->name),
+          .name = build_declaration_name(declaration->name),
           .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
           .modifiers = modifiers,
       };
@@ -573,7 +573,7 @@ private:
       const auto *declaration = static_cast<const ast::CapabilityDeclaration *>(node);
       CapabilityDeclaration result{
           .info = node_info(declaration),
-          .name = build_name(declaration->name),
+          .name = build_declaration_name(declaration->name),
           .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
           .modifiers = modifiers,
       };
@@ -606,7 +606,7 @@ private:
       const auto *declaration = static_cast<const ast::ImportDeclaration *>(node);
       ImportDeclaration result{
           .info = node_info(declaration),
-          .name = build_name(declaration->name),
+          .name = build_declaration_name(declaration->name),
           .modifiers = modifiers,
       };
 
@@ -635,7 +635,7 @@ private:
       const auto *declaration = static_cast<const ast::TypeDeclaration *>(node);
       return hir_->declarations.add(TypeDeclaration{
           .info = node_info(declaration),
-          .name = build_name(declaration->name),
+          .name = build_declaration_name(declaration->name),
           .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
           .modifiers = modifiers,
       });
