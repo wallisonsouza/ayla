@@ -60,7 +60,7 @@ private:
   // --------------------------------------------------
 
   static void format_argument(std::string &result, const Argument &argument, const DiagnosticFormatContext &context) {
-    std::visit([&](const auto &value) { format_argument_impl(result, value, env, source); }, argument);
+    std::visit([&](const auto &value) { format_argument_impl(result, value, context); }, argument);
   }
 
   static void format_argument_impl(std::string &result, BinaryOperation operation, const DiagnosticFormatContext &) {
@@ -83,7 +83,7 @@ private:
   // --------------------------------------------------
 
   static void format_label_argument(std::string &result, LabelCode code, const Argument &argument, const DiagnosticFormatContext &context) {
-    std::visit([&](const auto &value) { format_label_argument_impl(result, code, value, env, source); }, argument);
+    std::visit([&](const auto &value) { format_label_argument_impl(result, code, value, context); }, argument);
   }
 
   static void format_label_argument_impl(std::string &result, LabelCode code, BinaryOperation operation, const DiagnosticFormatContext &) {
@@ -134,7 +134,7 @@ private:
   // --------------------------------------------------
 
   static void format_label_argument_styled(StyledText &result, LabelCode code, const Argument &argument, const DiagnosticFormatContext &context) {
-    std::visit([&](const auto &value) { format_label_argument_styled_impl(result, code, value, env, source); }, argument);
+    std::visit([&](const auto &value) { format_label_argument_styled_impl(result, code, value, context); }, argument);
   }
 
   static void format_label_argument_styled_impl(StyledText &result, LabelCode code, BinaryOperation operation, const DiagnosticFormatContext &) {
