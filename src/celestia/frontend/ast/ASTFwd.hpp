@@ -27,6 +27,7 @@ class WhileExpression;
 class AssignmentExpressionNode;
 class BinaryExpression;
 class CallExpressionNode;
+class GenericApplicationExpressionNode;
 class IdentifierExpressionNode;
 class IndexAccessExpressionNode;
 class LiteralExpressionNode;
