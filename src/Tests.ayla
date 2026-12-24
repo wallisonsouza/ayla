@@ -1,9 +1,6 @@
-module main
-
 identity<T>: fun(value: T) -> T {
-  
 }
 
 main: fun() {
-    let result = identity(10)
+    let result = identity<String>(10)
 }

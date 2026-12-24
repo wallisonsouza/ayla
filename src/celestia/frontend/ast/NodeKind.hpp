@@ -161,6 +161,7 @@ constexpr std::string_view node_kind_name(NodeKind kind) noexcept {
   case NodeKind::WildcardPattern: return "WildcardPattern";
   case NodeKind::Prefix: return "Prefix";
   case NodeKind::GenericApplication: return "GenericApplication";
+  case NodeKind::EnumVariantExpression: return "EnumVariantExpression";
   }
 
   return "Unknown";

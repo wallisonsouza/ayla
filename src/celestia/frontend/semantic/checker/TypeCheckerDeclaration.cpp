@@ -1,15 +1,9 @@
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 
 #include "celestia/compiler/CompilerEnvironment.hpp"
-#include "celestia/frontend/semantic/module/Module.hpp"
-#include "celestia/frontend/semantic/module/ModuleState.hpp"
 #include "celestia/frontend/semantic/symbol/Symbol.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
 #include "debug/Trace.hpp"
-
-#include <algorithm>
-#include <type_traits>
-#include <variant>
 
 namespace celestia::semantic {
 
@@ -17,16 +11,12 @@ TypeId TypeChecker::check_variable(hir::VariableDeclaration &node) {
   TypeId declared = check_pattern(node.pattern, ExpectedType::none());
 
   if (node.initializer.is_valid()) {
-    ExpectedType expected = declared.is_valid()
-        ? ExpectedType{declared, node.info.slice}
-        : ExpectedType::none();
+    ExpectedType expected = declared.is_valid() ? ExpectedType{declared, node.info.slice} : ExpectedType::none();
 
     TypeId actual = check_expression(node.initializer, expected);
-    if (!actual.is_valid())
-      return TypeId::invalid();
+    if (!actual.is_valid()) return TypeId::invalid();
 
-    if (!declared.is_valid())
-      declared = actual;
+    if (!declared.is_valid()) declared = actual;
 
   } else if (!declared.is_valid()) {
     report_cannot_infer(node.info.slice);
@@ -37,10 +27,7 @@ TypeId TypeChecker::check_variable(hir::VariableDeclaration &node) {
   // do not check it again, since that would resolve annotations and diagnostics twice.
   bind_pattern(node.pattern, declared);
 
-  debug::Trace::log(
-      debug::Category::TypeChecker,
-      "Variable declaration : {}",
-      describe_type(declared));
+  debug::Trace::log(debug::Category::TypeChecker, "Variable declaration : {}", describe_type(declared));
 
   return context.get_env().builtins.void_type;
 }

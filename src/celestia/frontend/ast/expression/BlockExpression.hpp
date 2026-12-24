@@ -9,10 +9,10 @@ namespace celestia::ast {
 struct BlockExpression : Expression {
 
   std::vector<BlockItem *> items;
-  
+
   Expression *value;
 
   BlockExpression(std::vector<BlockItem *> items, Expression *value) : Expression(NodeKind::BlockExpression), items(std::move(items)), value(value) {}
 };
 
-} // namespace celestia::ast
+} // namespace celestia::as\]mnf568            
