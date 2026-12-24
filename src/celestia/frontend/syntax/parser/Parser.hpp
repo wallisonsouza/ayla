@@ -111,6 +111,7 @@ public:
 private:
   ast::Expression *parse_assignment(ast::Expression *);
   std::optional<std::vector<ast::Type *>> parse_type_arguments();
+  ast::Expression *parse_generic_application(ast::Expression *expression);
   ast::Expression *parse_binary_expression(int, ast::Expression *);
 
   ast::Expression *parse_unary_expression();
