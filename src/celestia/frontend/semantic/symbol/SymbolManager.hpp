@@ -2,7 +2,6 @@
 
 #include "Symbol.hpp"
 #include "celestia/frontend/semantic/id/ids.hpp"
-#include "celestia/core/token/Location.hpp"
 
 #include <cstdint>
 #include <stdexcept>
@@ -16,13 +15,12 @@ private:
 
 public:
   celestia::semantic::SymbolId create_symbol(const std::string &name, SymbolKind kind, bool exported = false,
-                                             SourceSlice declaration = SourceSlice::EMPTY,
-                                             const core::source::Source *source = nullptr) {
+                                             core::source::SourceLocation declaration = {}) {
     if (next_id == celestia::semantic::SymbolId::INVALID) { throw std::runtime_error("celestia::semantic::SymbolId overflow"); }
 
     celestia::semantic::SymbolId id(next_id++);
 
-    symbols.emplace_back(id, name, kind, exported, declaration, source);
+    symbols.emplace_back(id, name, kind, exported, declaration);
 
     return id;
   }
