@@ -99,7 +99,7 @@ inline PreparedLabels prepare_labels(const std::vector<Label> &labels, const Lin
 
     std::string underline;
     if (label.code == LabelCode::BinaryOperator) {
-      const auto span = label.slice.get_span();
+      const auto span = label.location.slice.get_span();
       const auto center = span.begin + (span.end - span.begin) / 2;
       underline = marker.caret(cut, core::source::Span{center, center + 1});
     } else {
@@ -219,9 +219,9 @@ inline void print_diagnostic(const Diagnostic &diagnostic, const core::source::S
   print_labels_hierarchy(labels.annotations);
 
   for (const auto &previous : previous_declarations) {
-    const auto &previous_source = previous.source ? *previous.source : source;
+    const auto &previous_source = previous.location.source ? *previous.location.source : source;
 
-    print_file_info(previous.slice, previous_source);
+    print_file_info(previous.location.slice, previous_source);
 
     MarkerBuilder previous_marker(previous_source.buffer);
     const auto previous_cut = cutter.cut(previous_source, previous.slice);
