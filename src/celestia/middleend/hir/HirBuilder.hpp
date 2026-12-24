@@ -16,6 +16,7 @@
 #include "celestia/frontend/ast/expression/BlockExpression.hpp"
 #include "celestia/frontend/ast/expression/BoolLiteral.hpp"
 #include "celestia/frontend/ast/expression/CallExpression.hpp"
+#include "celestia/frontend/ast/expression/GenericApplicationExpression.hpp"
 #include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
 #include "celestia/frontend/ast/expression/IfExpression.hpp"
 #include "celestia/frontend/ast/expression/IndexAcessExpression.hpp"
@@ -75,6 +76,15 @@ private:
   Name build_name(const ast::NameNode *node) const {
     if (!node) return {};
     return Name{.info = node_info(node), .text = node->get_str()};
+  }
+
+  Name build_declaration_name(const ast::NameNode *node) const {
+    if (!node) return {};
+    if (node->kind == ast::NodeKind::GenericName) {
+      const auto *generic = static_cast<const ast::GenericName *>(node);
+      return build_name(generic->identifier);
+    }
+    return build_name(node);
   }
 
   Modifiers build_modifiers(const ast::Declaration *node) const {
@@ -467,7 +477,7 @@ private:
       const auto *declaration = static_cast<const ast::ModuleDeclaration *>(node);
       ModuleDeclaration result{
           .info = node_info(declaration),
-          .name = build_name(declaration->name),
+          .name = build_declaration_name(declaration->name),
           .modifiers = modifiers,
       };
 
