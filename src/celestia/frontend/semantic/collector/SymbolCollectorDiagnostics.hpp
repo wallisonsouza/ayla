@@ -9,7 +9,7 @@ inline void report_redeclaration(SemanticContext &context, SymbolId symbol_id, S
   context.unit.diagnostics.report({
       .severity = diagnostic::Severity::Error,
       .code = diagnostic::DiagnosticCode::RedefinedSymbol,
-      .primary_slice = slice,
+      .primary = core::source::SourceLocation{slice, &context.unit.source},
       .arguments = {symbol_id},
       .labels = {
           diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::ConflictingDeclaration),
