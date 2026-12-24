@@ -8,7 +8,11 @@ target_sources(ayla_core PRIVATE
 
     # Resolver
     ${CMAKE_CURRENT_LIST_DIR}/resolver/Resolver.cpp
-   
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverTypes.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverPatterns.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverExpressions.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverDeclarations.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverStatements.cpp
 
     # Scope / Symbol
     ${CMAKE_CURRENT_LIST_DIR}/scope/ScopeLookup.cpp
