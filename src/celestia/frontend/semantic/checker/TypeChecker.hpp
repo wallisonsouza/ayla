@@ -31,6 +31,7 @@ private:
   TypeId check_expression(hir::ExprId id, ExpectedType expected = ExpectedType::none());
   TypeId check_statement(hir::StmtId id);
   TypeId check_pattern(hir::PatternId id, ExpectedType expected);
+  void bind_pattern(hir::PatternId id, TypeId type);
   TypeId resolve_type(hir::TypeExprId id);
 
   TypeId check_variable(hir::VariableDeclaration &node);

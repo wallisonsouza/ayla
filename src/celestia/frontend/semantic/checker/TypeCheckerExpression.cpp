@@ -102,6 +102,28 @@ TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
   return result;
 }
 
+
+void TypeChecker::bind_pattern(hir::PatternId id, TypeId type) {
+  if (!id.is_valid() || !type.is_valid())
+    return;
+
+  // set_type updates the HIR pattern node without re-running semantic checks.
+  set_type(id, type);
+
+  // Only NamedPattern owns a variable binding. EnumVariantPattern::symbol
+  // identifies the variant itself, so it must not receive the scrutinee type.
+  if (auto *named = std::get_if<hir::NamedPattern>(&hir_.patterns.get(id))) {
+    if (named->symbol.is_valid())
+      context.get_env().symbols.get(named->symbol).type = type;
+
+    debug::Trace::log(
+        debug::Category::TypeChecker,
+        "Binding '{}' -> {}",
+        named->name.text,
+        describe_type(type));
+  }
+}
+
 TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
   if (!id.is_valid()) return context.get_env().builtins.void_type;
 
