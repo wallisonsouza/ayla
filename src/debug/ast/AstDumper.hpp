@@ -16,6 +16,7 @@
 #include "celestia/frontend/ast/declaration/TypeDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
 #include "celestia/frontend/ast/expression/BoolLiteral.hpp"
+#include "celestia/frontend/ast/expression/GenericApplicationExpression.hpp"
 
 #include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
 #include "celestia/frontend/ast/statements/ExpressionStatementNode.hpp"
@@ -67,6 +68,8 @@ private:
     dispatcher.bind<ast::UnaryExpressionNode, &AstDumper::dump_unary_expression>();
 
     dispatcher.bind<ast::CallExpressionNode, &AstDumper::dump_call_expression>();
+
+    dispatcher.bind<ast::GenericApplicationExpressionNode, &AstDumper::dump_generic_application_expression>();
 
     dispatcher.bind<ast::MemberAccessExpressionNode, &AstDumper::dump_member_acess_expression>();
 
@@ -156,6 +159,7 @@ private:
   void dump_binary_expression(const ast::BinaryExpression*node);
   void dump_unary_expression(const ast::UnaryExpressionNode *node);
   void dump_call_expression(const ast::CallExpressionNode *node);
+  void dump_generic_application_expression(const ast::GenericApplicationExpressionNode *node);
   void dump_member_acess_expression(const ast::MemberAccessExpressionNode *node);
   void dump_index_acess_expression(const ast::IndexAccessExpressionNode *node);
   void dump_assignment_expression(const ast::AssignmentExpressionNode *node);
