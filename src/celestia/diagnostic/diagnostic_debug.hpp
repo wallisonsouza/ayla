@@ -103,7 +103,7 @@ inline PreparedLabels prepare_labels(const std::vector<Label> &labels, const Lin
       const auto center = span.begin + (span.end - span.begin) / 2;
       underline = marker.caret(cut, core::source::Span{center, center + 1});
     } else {
-      underline = marker.underline(cut, label.slice.get_span(), " ", mark);
+      underline = marker.underline(cut, label.location.slice.get_span(), " ", mark);
     }
 
     const auto column = underline.find_first_not_of(' ');
@@ -224,11 +224,11 @@ inline void print_diagnostic(const Diagnostic &diagnostic, const core::source::S
     print_file_info(previous.location.slice, previous_source);
 
     MarkerBuilder previous_marker(previous_source.buffer);
-    const auto previous_cut = cutter.cut(previous_source, previous.slice);
+    const auto previous_cut = cutter.cut(previous_source, previous.location.slice);
     const std::vector<Label> previous_label{previous};
     const auto previous_labels = prepare_labels(previous_label, previous_cut, previous_marker, env, previous_source);
 
-    print_source_line(previous_cut, previous.slice.begin.line);
+    print_source_line(previous_cut, previous.location.slice.begin.line);
     print_labels(previous_labels);
     print_labels_hierarchy(previous_labels.annotations);
   }
