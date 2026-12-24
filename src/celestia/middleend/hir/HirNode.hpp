@@ -1,14 +1,12 @@
 
 #pragma once
 
-#include "celestia/core/modifiers/Modifier.hpp"
 #include "celestia/core/operators/BinaryOperation.hpp"
 #include "celestia/core/operators/UnaryOperation.hpp"
 #include "celestia/core/token/Location.hpp"
 #include "celestia/frontend/semantic/id/ids.hpp"
 #include "celestia/middleend/hir/HIRIds.hpp"
 #include "celestia/middleend/hir/Modifiers.hpp"
-#include <cstdint>
 #include <string>
 #include <variant>
 #include <vector>
@@ -32,8 +30,6 @@ struct GenericParameter {
   Name name;
   std::vector<TypeExprId> constraints;
 };
-
-
 
 struct NamedPattern {
   NodeInfo info;
