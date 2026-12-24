@@ -569,7 +569,7 @@ ast::Expression *Parser::parse_postfix_expression() {
             next_kind == TokenKind::CLOSE_BRACKET ||
             next_kind == TokenKind::CLOSE_BRACE ||
             next_kind == TokenKind::NEW_LINE ||
-            next_kind == TokenKind::END_OF_FILE ||
+            next_kind == TokenKind::EndOfFile ||
             (operator_info && operator_info->kind == core::OperatorKind::Infix);
 
         if (valid_follow) {
