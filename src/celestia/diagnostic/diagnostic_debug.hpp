@@ -66,7 +66,7 @@ inline void print_header(const Diagnostic &diagnostic, const core::source::Sourc
 
   // Binary-operation diagnostics already show their detailed explanation at the operator.
   if (diagnostic.code != DiagnosticCode::InvalidBinaryOperation) {
-    const auto details = DiagnosticFormatter::format(message.text, diagnostic, env, source);
+    const auto details = DiagnosticFormatter::format(message.text, diagnostic, DiagnosticFormatContext{.env = env, .source = source});
 
     if (!details.empty() && details != message.title) {
       debug::Console::write(debug::Color::SoftRed, ": ", details);
@@ -124,7 +124,7 @@ inline PreparedLabels prepare_labels(const std::vector<Label> &labels, const Lin
 
     prepared.annotations.push_back({
         .column = column,
-        .text = DiagnosticFormatter::format_styled(message_it->second.text, label.code, label.arguments, env, source),
+        .text = DiagnosticFormatter::format_styled(message_it->second.text, label.code, label.arguments, DiagnosticFormatContext{.env = env, .source = source}),
     });
   }
 
