@@ -13,6 +13,8 @@
 #include <variant>
 #include <vector>
 
+namespace core::source { struct Source; }
+
 namespace diagnostic {
 
 //--------------------------------------------------
@@ -117,6 +119,7 @@ struct Label {
   SourceSlice slice;
   LabelCode code;
   std::vector<Argument> arguments;
+  const core::source::Source *source = nullptr;
 };
 
 //--------------------------------------------------
@@ -146,19 +149,22 @@ struct Diagnostic {
 // Label helpers
 //--------------------------------------------------
 
-inline Label label(SourceSlice slice, LabelCode code) {
+inline Label label(SourceSlice slice, LabelCode code, const core::source::Source *source = nullptr) {
   return {
       .slice = slice,
       .code = code,
       .arguments = {},
+      .source = source,
   };
 }
 
-inline Label label(SourceSlice slice, LabelCode code, std::vector<Argument> arguments) {
+inline Label label(SourceSlice slice, LabelCode code, std::vector<Argument> arguments,
+                    const core::source::Source *source = nullptr) {
   return {
       .slice = slice,
       .code = code,
       .arguments = std::move(arguments),
+      .source = source,
   };
 }
 
