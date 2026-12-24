@@ -2,13 +2,11 @@
 
 #include "SymbolKind.hpp"
 #include "celestia/core/modifiers/ModifierSet.hpp"
-#include "celestia/core/token/Location.hpp"
+#include "celestia/core/source/SourceLocation.hpp"
 #include "celestia/frontend/semantic/id/ids.hpp"
 
 #include <string>
 #include <utility>
-
-namespace core::source { struct Source; }
 
 struct Symbol {
   celestia::semantic::SymbolId id;
@@ -20,10 +18,9 @@ struct Symbol {
   bool exported = false;
   ModifierSet modifiers;
 
-  SourceSlice declaration;
-  const core::source::Source *source = nullptr;
+  core::source::SourceLocation declaration;
 
   Symbol(celestia::semantic::SymbolId id, std::string name, SymbolKind kind, bool exported,
-         SourceSlice declaration = SourceSlice::EMPTY, const core::source::Source *source = nullptr)
-      : id(id), kind(kind), name(std::move(name)), exported(exported), declaration(declaration), source(source) {}
+         core::source::SourceLocation declaration = {})
+      : id(id), kind(kind), name(std::move(name)), exported(exported), declaration(declaration) {}
 };
