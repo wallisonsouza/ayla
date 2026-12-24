@@ -12,8 +12,8 @@ inline void report_redeclaration(SemanticContext &context, SymbolId symbol_id, S
       .primary_slice = slice,
       .arguments = {symbol_id},
       .labels = {
-          diagnostic::label(slice, diagnostic::LabelCode::ConflictingDeclaration, &context.unit.source),
-          diagnostic::label(existing.declaration, diagnostic::LabelCode::PreviousDeclaration, existing.source),
+          diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::ConflictingDeclaration),
+          diagnostic::label(existing.declaration, diagnostic::LabelCode::PreviousDeclaration),
       },
   });
 }
