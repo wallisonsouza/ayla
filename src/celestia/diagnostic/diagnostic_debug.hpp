@@ -193,20 +193,45 @@ inline void print_labels_hierarchy(const std::vector<PreparedAnnotation> &annota
 // -----------------------------------------------------------------------------
 
 inline void print_diagnostic(const Diagnostic &diagnostic, const core::source::Source &source, const CompilerEnvironment &env) {
-
   print_header(diagnostic, source, env);
+
+  std::vector<Label> primary_labels;
+  std::vector<Label> previous_declarations;
+
+  for (const auto &label : diagnostic.labels) {
+    if (label.code == LabelCode::PreviousDeclaration) {
+      previous_declarations.push_back(label);
+    } else {
+      primary_labels.push_back(label);
+    }
+  }
+
   print_file_info(diagnostic.primary_slice, source);
 
-  MarkerBuilder marker(source.buffer);
+  MarkerBuilder primary_marker(source.buffer);
   LineCutter cutter;
 
-  const auto cut = cutter.cut(source, diagnostic.primary_slice);
+  const auto primary_cut = cutter.cut(source, diagnostic.primary_slice);
+  const auto labels = prepare_labels(primary_labels, primary_cut, primary_marker, env, source);
 
-  const auto labels = prepare_labels(diagnostic.labels, cut, marker, env, source);
-
-  print_source_line(cut, diagnostic.primary_slice.begin.line);
+  print_source_line(primary_cut, diagnostic.primary_slice.begin.line);
   print_labels(labels);
   print_labels_hierarchy(labels.annotations);
+
+  for (const auto &previous : previous_declarations) {
+    const auto &previous_source = previous.source ? *previous.source : source;
+
+    print_file_info(previous.slice, previous_source);
+
+    MarkerBuilder previous_marker(previous_source.buffer);
+    const auto previous_cut = cutter.cut(previous_source, previous.slice);
+    const std::vector<Label> previous_label{previous};
+    const auto previous_labels = prepare_labels(previous_label, previous_cut, previous_marker, env, previous_source);
+
+    print_source_line(previous_cut, previous.slice.begin.line);
+    print_labels(previous_labels);
+    print_labels_hierarchy(previous_labels.annotations);
+  }
 }
 
 } // namespace diagnostic
