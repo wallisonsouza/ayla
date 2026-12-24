@@ -10,7 +10,7 @@ inline void report(ParseContext &context, diagnostic::DiagnosticCode code, std::
       .severity = diagnostic::Severity::Error,
 
       .code = code,
-      .primary_slice = context.diagnostic_slice(),
+      .primary = core::source::SourceLocation{context.diagnostic_slice(), &context.unit.source},
       .arguments = std::move(arguments),
 
       .labels =
