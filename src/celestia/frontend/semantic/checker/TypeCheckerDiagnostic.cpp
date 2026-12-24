@@ -69,7 +69,7 @@ void TypeChecker::report_cannot_infer(SourceSlice slice) {
       .code = diagnostic::DiagnosticCode::CannotInferType,
       .primary_slice = slice,
       .arguments = {},
-      .labels = {diagnostic::label(slice, diagnostic::LabelCode::Location)},
+      .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
   });
 }
 
