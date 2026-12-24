@@ -137,7 +137,7 @@ struct Diagnostic {
   Severity severity;
   DiagnosticCode code;
 
-  SourceSlice primary_slice;
+  core::source::SourceLocation primary;
 
   std::vector<Argument> arguments;
   std::vector<Label> labels;
