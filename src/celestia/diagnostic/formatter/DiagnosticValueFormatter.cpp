@@ -1,5 +1,7 @@
 #include "celestia/diagnostic/formatter/DiagnosticValueFormatter.hpp"
 
+#include <type_traits>
+
 namespace diagnostic {
 
 // --------------------------------------------------
