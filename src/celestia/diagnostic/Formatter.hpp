@@ -72,9 +72,7 @@ private:
     replace(result, "{rhs}", format_type(env, types.rhs));
   }
 
-  static void format_argument_impl(std::string &result, const std::string &value, const CompilerEnvironment &, const core::source::Source &) {
-    replace(result, "{message}", value);
-  }
+  static void format_argument_impl(std::string &result, const std::string &value, const CompilerEnvironment &, const core::source::Source &) { replace(result, "{message}", value); }
 
   template <typename T> static void format_argument_impl(std::string &result, const T &value, const CompilerEnvironment &env, const core::source::Source &source) {
     replace(result, "{value}", format_value(value, env, source));

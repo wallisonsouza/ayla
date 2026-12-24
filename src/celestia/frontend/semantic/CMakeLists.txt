@@ -7,16 +7,8 @@ target_sources(ayla_core PRIVATE
 
 
     # Resolver
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolveModuleDeclaration.cpp
     ${CMAKE_CURRENT_LIST_DIR}/resolver/Resolver.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverDeclaration.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverExpression.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverGeneric.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverLiteral.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverName.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverPattern.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverType.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolveStatement.cpp
+   
 
     # Scope / Symbol
     ${CMAKE_CURRENT_LIST_DIR}/scope/ScopeLookup.cpp

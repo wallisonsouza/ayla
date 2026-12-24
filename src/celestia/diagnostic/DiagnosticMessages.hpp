@@ -77,18 +77,17 @@ inline const std::unordered_map<DiagnosticCode, DiagnosticMessage> messages = {
     // Resolver
     // ============================================================
 
-    {DiagnosticCode::UndefinedSymbol,
-     {
-         .origin = "RESOLVER",
-         .title = "undefined symbol",
-         .text = "undefined symbol '{name}'",
-     }},
-
     {DiagnosticCode::UnknownModule,
      {
          .origin = "RESOLVER",
          .title = "unknown module",
          .text = "unknown module '{name}'",
+     }},
+    {DiagnosticCode::UndefinedSymbol,
+     {
+         .origin = "RESOLVER",
+         .title = "undefined symbol",
+         .text = "cannot find '{message}' in this scope",
      }},
 
     {DiagnosticCode::RedefinedSymbol,

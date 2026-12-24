@@ -1,7 +1,9 @@
-Message: enum {
-    Write(String)
-}
 
 main: fun() {
-    let message = Message.Write(42)
+  
+}
+
+
+main: fun() {
+   
 }

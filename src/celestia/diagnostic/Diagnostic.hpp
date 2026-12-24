@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include "celestia/core/operators/BinaryOperation.hpp"
@@ -15,7 +16,7 @@
 namespace diagnostic {
 
 //--------------------------------------------------
-// Diagnostic
+// Diagnostic code
 //--------------------------------------------------
 
 enum class DiagnosticCode : std::uint32_t {
@@ -57,17 +58,12 @@ enum class DiagnosticCode : std::uint32_t {
 //--------------------------------------------------
 
 enum class ExpectedKind {
-  Token,
-
   Identifier,
-
   Expression,
   Statement,
   Pattern,
-
   Type,
-
-  Declaration
+  Declaration,
 };
 
 enum class ExpectedPosition {
@@ -75,19 +71,18 @@ enum class ExpectedPosition {
   After,
 };
 
-struct ExpectedToken {
-  TokenKind kind;
+using ExpectedValue = std::variant<TokenKind, ExpectedKind>;
+
+struct Expected {
+  ExpectedValue value;
   ExpectedPosition position;
 };
 
-struct ExpectedCategory {
-  ExpectedKind kind;
-  ExpectedPosition position;
-};
+//--------------------------------------------------
+// Operation
+//--------------------------------------------------
 
-
-
-struct OperationTypes {
+struct BinaryOperandTypes {
   celestia::semantic::TypeId lhs;
   celestia::semantic::TypeId rhs;
 };
@@ -96,7 +91,11 @@ struct OperationTypes {
 // Diagnostic arguments
 //--------------------------------------------------
 
-using Argument = std::variant<OperationTypes, BinaryOperation, ExpectedToken, ExpectedCategory, Token *, TokenKind, celestia::semantic::TypeId, celestia::semantic::SymbolId, std::string>;
+using Argument = std::variant<std::string, Token *, Expected, BinaryOperation, BinaryOperandTypes, celestia::semantic::TypeId, celestia::semantic::SymbolId>;
+
+//--------------------------------------------------
+// Label
+//--------------------------------------------------
 
 enum class LabelCode {
   None,
@@ -144,11 +143,10 @@ struct Diagnostic {
 };
 
 //--------------------------------------------------
-// Labels
+// Label helpers
 //--------------------------------------------------
 
 inline Label label(SourceSlice slice, LabelCode code) {
-
   return {
       .slice = slice,
       .code = code,
@@ -157,7 +155,6 @@ inline Label label(SourceSlice slice, LabelCode code) {
 }
 
 inline Label label(SourceSlice slice, LabelCode code, std::vector<Argument> arguments) {
-
   return {
       .slice = slice,
       .code = code,

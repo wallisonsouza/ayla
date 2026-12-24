@@ -31,7 +31,7 @@ private:
   void collect_struct(hir::StructDeclaration &node);
   void collect_enum(hir::EnumDeclaration &node);
   void collect_capability(hir::CapabilityDeclaration &node);
-  void collect_implementation(hir::ImplementationDeclaration &node);
+  void collect_impl(hir::ImplementationDeclaration &node);
   void collect_type(hir::TypeDeclaration &node);
   void collect_module_init(hir::ModuleInitDeclaration &node);
 

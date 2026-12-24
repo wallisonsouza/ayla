@@ -3,7 +3,7 @@
 
 namespace celestia::semantic::collector::diagnostics {
 
-inline void report_redeclaration(SemanticContext &context, SymbolId id, SourceSlice slice) {
+inline void report_redeclaration(SemanticContext &context, SymbolId symbol_id, SourceSlice slice) {
 
   context.unit.diagnostics.report({
 
@@ -14,7 +14,7 @@ inline void report_redeclaration(SemanticContext &context, SymbolId id, SourceSl
 
       .arguments =
           {
-              id,
+              symbol_id,
           },
 
       .labels =
