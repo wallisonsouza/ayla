@@ -2,7 +2,6 @@
 
 #include "PatternNode.hpp"
 #include "celestia/frontend/ast/ASTFwd.hpp"
-#include "celestia/frontend/ast/expression/Expression.hpp"
 #include "celestia/frontend/ast/names/Identifier.hpp"
 #include "celestia/frontend/ast/types/Type.hpp"
 #include <vector>

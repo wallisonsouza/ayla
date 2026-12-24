@@ -17,38 +17,39 @@ struct NodeInfo {
 };
 
 struct Name {
-  NodeInfo info;
-  std::string text;
+  NodeInfo info{};
+  std::string text{};
 };
 
 struct GenericParameter {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name;
-  std::vector<TypeExprId> constraints;
+  Name name{};
+  std::vector<TypeExprId> constraints{};
 };
 
 struct NamedPattern {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
-  Name name;
-  TypeExprId annotation;
+
+  Name name{};
+  TypeExprId annotation{};
 };
 
 struct EnumVariantPattern {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name;
-  std::vector<PatternId> arguments;
+  Name name{};
+  std::vector<PatternId> arguments{};
 };
 
 struct WildcardPattern {
-  NodeInfo info;
+  NodeInfo info{};
 };
 
 using Pattern = std::variant<NamedPattern, EnumVariantPattern, WildcardPattern>;
@@ -58,28 +59,28 @@ using Pattern = std::variant<NamedPattern, EnumVariantPattern, WildcardPattern>;
 // ============================================================
 
 struct NamedType {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name;
+  Name name{};
 };
 
 struct GenericType {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name;
-  std::vector<TypeExprId> arguments;
+  Name name{};
+  std::vector<TypeExprId> arguments{};
 };
 
 struct FunctionType {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  std::vector<TypeExprId> parameters;
-  TypeExprId return_type;
+  std::vector<TypeExprId> parameters{};
+  TypeExprId return_type{};
 };
 
 using TypeExpression = std::variant<NamedType, GenericType, FunctionType>;
@@ -89,190 +90,190 @@ using TypeExpression = std::variant<NamedType, GenericType, FunctionType>;
 // ============================================================
 
 struct NumberLiteral {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  std::string value;
+  std::string value{};
 };
 
 struct StringLiteral {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  std::string value;
+  std::string value{};
 };
 
 struct BooleanLiteral {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
   bool value = false;
 };
 
 struct NullLiteral {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 };
 
 struct IdentifierExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name;
+  Name name{};
 };
 
 struct BinaryExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
   BinaryOperation operation{};
-  ExprId lhs;
-  ExprId rhs;
+  ExprId lhs{};
+  ExprId rhs{};
 };
 
 struct UnaryExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
   UnaryOperation operation{};
-  ExprId operand;
+  ExprId operand{};
 };
 
 // Applies generic type arguments to an expression.
 // Example: identity<Int>, Player<Int>.create<String>
 struct GenericApplicationExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  ExprId expression;
-  std::vector<TypeExprId> arguments;
+  ExprId expression{};
+  std::vector<TypeExprId> arguments{};
 };
 
 struct CallExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  ExprId callee;
-  std::vector<ExprId> arguments;
+  ExprId callee{};
+  std::vector<ExprId> arguments{};
 };
 
 struct AssignmentExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  ExprId target;
-  ExprId value;
+  ExprId target{};
+  ExprId value{};
 };
 
 struct MemberAccessExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  ExprId base;
-  Name member;
+  ExprId base{};
+  Name member{};
 };
 
 struct IndexAccessExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  ExprId base;
-  ExprId index;
+  ExprId base{};
+  ExprId index{};
 };
 
 struct IfExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  ExprId condition;
-  ExprId then_branch;
-  ExprId else_branch;
+  ExprId condition{};
+  ExprId then_branch{};
+  ExprId else_branch{};
 };
 
 struct WhileExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  ExprId condition;
-  ExprId body;
+  ExprId condition{};
+  ExprId body{};
 };
 
 struct ArrayLiteral {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  std::vector<ExprId> elements;
+  std::vector<ExprId> elements{};
 };
 
 struct ObjectLiteralField {
-  NodeInfo info;
+  NodeInfo info{};
 
-  ExprId key;
-  ExprId value;
+  ExprId key{};
+  ExprId value{};
 };
 
 struct ObjectLiteral {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  std::vector<ObjectLiteralField> fields;
+  std::vector<ObjectLiteralField> fields{};
 };
 
 struct StructLiteralField {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
 
-  Name name;
-  ExprId value;
+  Name name{};
+  ExprId value{};
 };
 
 struct StructLiteral {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  TypeExprId type_expression;
-  std::vector<StructLiteralField> fields;
+  TypeExprId type_expression{};
+  std::vector<StructLiteralField> fields{};
 };
 
 struct EnumVariantExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name;
-  std::vector<ExprId> arguments;
+  Name name{};
+  std::vector<ExprId> arguments{};
 };
 
 struct MatchArm {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::ScopeId scope = semantic::ScopeId::invalid();
 
-  PatternId pattern;
-  ExprId body;
+  PatternId pattern{};
+  ExprId body{};
 };
 
 struct MatchExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  ExprId value;
-  std::vector<MatchArm> arms;
+  ExprId value{};
+  std::vector<MatchArm> arms{};
 };
 
 struct BlockItem {
-  std::variant<DeclId, StmtId, ExprId> value;
+  std::variant<DeclId, StmtId, ExprId> value{};
 };
 
 struct BlockExpression {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::ScopeId scope = semantic::ScopeId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  std::vector<BlockItem> items;
-  ExprId value;
+  std::vector<BlockItem> items{};
+  ExprId value{};
 };
 
 using Expression = std::variant<NumberLiteral,
@@ -301,13 +302,13 @@ using Expression = std::variant<NumberLiteral,
 // ============================================================
 
 struct ExpressionStatement {
-  NodeInfo info;
-  ExprId expression;
+  NodeInfo info{};
+  ExprId expression{};
 };
 
 struct ReturnStatement {
-  NodeInfo info;
-  ExprId value;
+  NodeInfo info{};
+  ExprId value{};
 };
 
 using Statement = std::variant<ExpressionStatement, ReturnStatement>;
@@ -317,128 +318,128 @@ using Statement = std::variant<ExpressionStatement, ReturnStatement>;
 // ============================================================
 
 struct VariableDeclaration {
-  NodeInfo info;
-  PatternId pattern;
-  ExprId initializer;
-  Modifiers modifiers;
+  NodeInfo info{};
+  PatternId pattern{};
+  ExprId initializer{};
+  Modifiers modifiers{};
 };
 
 struct FunctionDeclaration {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
   semantic::ScopeId scope = semantic::ScopeId::invalid();
 
-  Name name;
-  std::vector<GenericParameter> generic_parameters;
-  std::vector<PatternId> parameters;
-  TypeExprId return_type;
-  ExprId body;
-  Modifiers modifiers;
+  Name name{};
+  std::vector<GenericParameter> generic_parameters{};
+  std::vector<PatternId> parameters{};
+  TypeExprId return_type{};
+  ExprId body{};
+  Modifiers modifiers{};
 };
 
 struct StructField {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name;
-  TypeExprId type_expression;
+  Name name{};
+  TypeExprId type_expression{};
 };
 
 struct StructDeclaration {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
   semantic::ScopeId scope = semantic::ScopeId::invalid();
 
-  Name name;
-  std::vector<GenericParameter> generic_parameters;
-  std::vector<TypeExprId> compositions;
-  std::vector<StructField> fields;
-  Modifiers modifiers;
+  Name name{};
+  std::vector<GenericParameter> generic_parameters{};
+  std::vector<TypeExprId> compositions{};
+  std::vector<StructField> fields{};
+  Modifiers modifiers{};
 };
 
 struct EnumVariant {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name;
-  std::vector<TypeExprId> payload;
+  Name name{};
+  std::vector<TypeExprId> payload{};
 };
 
 struct EnumDeclaration {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
   semantic::ScopeId scope = semantic::ScopeId::invalid();
 
-  Name name;
-  std::vector<GenericParameter> generic_parameters;
-  std::vector<EnumVariant> variants;
-  Modifiers modifiers;
+  Name name{};
+  std::vector<GenericParameter> generic_parameters{};
+  std::vector<EnumVariant> variants{};
+  Modifiers modifiers{};
 };
 
 struct CapabilityDeclaration {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
   semantic::ScopeId scope = semantic::ScopeId::invalid();
 
-  Name name;
-  std::vector<GenericParameter> generic_parameters;
-  std::vector<DeclId> members;
-  Modifiers modifiers;
+  Name name{};
+  std::vector<GenericParameter> generic_parameters{};
+  std::vector<DeclId> members{};
+  Modifiers modifiers{};
 };
 
 struct ImplementationDeclaration {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::ScopeId scope = semantic::ScopeId::invalid();
 
-  std::vector<GenericParameter> generic_parameters;
-  TypeExprId target;
-  TypeExprId capability;
-  std::vector<DeclId> members;
-  Modifiers modifiers;
+  std::vector<GenericParameter> generic_parameters{};
+  TypeExprId target{};
+  TypeExprId capability{};
+  std::vector<DeclId> members{};
+  Modifiers modifiers{};
 };
 
 struct ImportDeclaration {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
 
-  Name name;
-  std::string path;
-  std::string alias;
+  Name name{};
+  std::string path{};
+  std::string alias{};
   bool has_path = false;
   bool has_alias = false;
-  Modifiers modifiers;
+  Modifiers modifiers{};
 };
 
 struct ModuleInitDeclaration {
-  NodeInfo info;
-  ExprId body;
+  NodeInfo info{};
+  ExprId body{};
 };
 
 struct ModuleDeclaration {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::ModuleId module = semantic::ModuleId::invalid();
   semantic::ScopeId scope = semantic::ScopeId::invalid();
 
-  Name name;
-  std::vector<DeclId> declarations;
-  Modifiers modifiers;
+  Name name{};
+  std::vector<DeclId> declarations{};
+  Modifiers modifiers{};
 };
 
 struct TypeDeclaration {
-  NodeInfo info;
+  NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
   semantic::ScopeId scope = semantic::ScopeId::invalid();
 
-  Name name;
-  std::vector<GenericParameter> generic_parameters;
-  Modifiers modifiers;
+  Name name{};
+  std::vector<GenericParameter> generic_parameters{};
+  Modifiers modifiers{};
 };
 
 using Declaration = std::variant<VariableDeclaration,

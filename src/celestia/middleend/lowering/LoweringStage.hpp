@@ -13,7 +13,7 @@ public:
     // Legacy lowering remains AST-backed until each lowering handler is migrated.
     if (!unit.hir) return;
 
-    auto &program = compiler.ir_program();
+    // auto &program = compiler.ir_program();
 
     // for (auto *mod : unit.root->modules) {
 

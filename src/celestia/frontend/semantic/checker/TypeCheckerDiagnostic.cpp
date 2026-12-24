@@ -2,15 +2,10 @@
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 
 #include "celestia/compiler/CompilerEnvironment.hpp"
-#include "celestia/frontend/semantic/module/Module.hpp"
-#include "celestia/frontend/semantic/module/ModuleState.hpp"
 #include "celestia/frontend/semantic/symbol/Symbol.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
 #include "debug/Trace.hpp"
 
-#include <algorithm>
-#include <type_traits>
-#include <variant>
 
 namespace celestia::semantic {
 
