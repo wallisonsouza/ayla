@@ -2,6 +2,7 @@
 #include "celestia/frontend/ast/expression/BinaryExpression.hpp"
 #include "celestia/frontend/ast/expression/CallExpression.hpp"
 #include "celestia/frontend/ast/expression/Expression.hpp"
+#include "celestia/frontend/ast/expression/GenericApplicationExpression.hpp"
 #include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
 #include "celestia/frontend/ast/expression/IndexAcessExpression.hpp"
 #include "celestia/frontend/ast/expression/MemberAccessExpression.hpp"
@@ -544,21 +545,18 @@ ast::Expression *Parser::parse_postfix_expression() {
     if (!token) break;
 
     /*
-     * foo<T, U>(...)
+     * expression<T, U>
+     *
+     * A aplicação genérica é uma expressão postfix independente.
+     * A chamada, quando existir, será processada na próxima iteração.
      */
     if (token->desc->kind == TokenKind::LESS) {
+      auto *generic = parse_generic_application(expr);
 
-      auto generic_arguments = parse_type_arguments();
-
-      if (!generic_arguments) return nullptr;
-
-      if (!tokens.current() || tokens.current()->desc->kind != TokenKind::OPEN_PAREN) return nullptr;
-
-      expr = parse_call(expr, std::move(*generic_arguments));
-
-      if (!expr) return nullptr;
-
-      continue;
+      if (generic) {
+        expr = generic;
+        continue;
+      }
     }
 
     auto *info = context.operators().get(token->desc->kind);
@@ -577,7 +575,7 @@ ast::Expression *Parser::parse_postfix_expression() {
 
     switch (op) {
 
-    case PostfixOperation::Call: expr = parse_call(expr, {}); break;
+    case PostfixOperation::Call: expr = parse_call(expr); break;
 
     case PostfixOperation::IndexAccess: expr = parse_index_access(expr); break;
 
@@ -743,6 +741,28 @@ std::optional<std::vector<ast::Type *>> Parser::parse_type_arguments() {
 }
 
 // ------------------------------------------------------------
+// generic application
+// ------------------------------------------------------------
+
+ast::Expression *Parser::parse_generic_application(ast::Expression *expression) {
+  assert(expression);
+
+  auto &tokens = context.tokens();
+  auto arguments = parse_type_arguments();
+
+  if (!arguments) return nullptr;
+
+  auto *node = context.get_ast().alloc<ast::GenericApplicationExpressionNode>(
+      expression, std::move(*arguments));
+
+  node->slice = expression->slice;
+
+  if (auto *close = tokens.previous()) node->slice.extend_to(close->slice);
+
+  return node;
+}
+
+// ------------------------------------------------------------
 // call
 // ------------------------------------------------------------
 
@@ -755,8 +775,6 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee) {
   debug::Trace::header(debug::Category::Parser, "[Call] begin");
 
   debug::Trace::log(debug::Category::Parser, "[Call] callee kind={} token={}", static_cast<uint32_t>(callee->kind), static_cast<uint32_t>(tokens.kind()));
-
-  debug::Trace::log(debug::Category::Parser, "[Call] generic arguments={}", generic_arguments.size());
 
   if (!tokens.match(TokenKind::OPEN_PAREN)) {
     debug::Trace::log(debug::Category::Parser, "[Call] expected OPEN_PAREN, found={}", static_cast<uint32_t>(tokens.kind()));
@@ -811,7 +829,7 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee) {
 
   debug::Trace::log(debug::Category::Parser, "[Call] arguments complete count={} close={}", args.size(), close ? static_cast<uint32_t>(close->kind()) : 0u);
 
-  auto *node = context.get_ast().alloc<ast::CallExpressionNode>(callee, std::move(generic_arguments), std::move(args));
+  auto *node = context.get_ast().alloc<ast::CallExpressionNode>(callee, std::move(args));
 
   node->slice = callee->slice;
 
