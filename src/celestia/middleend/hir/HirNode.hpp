@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "celestia/core/operators/BinaryOperation.hpp"
@@ -85,6 +84,10 @@ struct FunctionType {
 
 using TypeExpression = std::variant<NamedType, GenericType, FunctionType>;
 
+// ============================================================
+// Expressions
+// ============================================================
+
 struct NumberLiteral {
   NodeInfo info;
   semantic::TypeId type = semantic::TypeId::invalid();
@@ -136,13 +139,22 @@ struct UnaryExpression {
   ExprId operand;
 };
 
+// Applies generic type arguments to an expression.
+// Example: identity<Int>, Player<Int>.create<String>
+struct GenericApplicationExpression {
+  NodeInfo info;
+  semantic::TypeId type = semantic::TypeId::invalid();
+
+  ExprId expression;
+  std::vector<TypeExprId> arguments;
+};
+
 struct CallExpression {
   NodeInfo info;
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
   ExprId callee;
-  std::vector<TypeExprId> generic_arguments;
   std::vector<ExprId> arguments;
 };
 
@@ -271,6 +283,7 @@ using Expression = std::variant<NumberLiteral,
                                 IdentifierExpression,
                                 BinaryExpression,
                                 UnaryExpression,
+                                GenericApplicationExpression,
                                 CallExpression,
                                 AssignmentExpression,
                                 MemberAccessExpression,
@@ -283,6 +296,10 @@ using Expression = std::variant<NumberLiteral,
                                 StructLiteral,
                                 MatchExpression>;
 
+// ============================================================
+// Statements
+// ============================================================
+
 struct ExpressionStatement {
   NodeInfo info;
   ExprId expression;
@@ -294,6 +311,10 @@ struct ReturnStatement {
 };
 
 using Statement = std::variant<ExpressionStatement, ReturnStatement>;
+
+// ============================================================
+// Declarations
+// ============================================================
 
 struct VariableDeclaration {
   NodeInfo info;

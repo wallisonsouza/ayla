@@ -1,6 +1,9 @@
-Result: enum {
-    Ok(i32),
-    Error(String),
+module main
+
+identity<T>: fun(value: T) -> T {
+    return value
 }
 
-let result = Result::Ok(10)
+main: fun() {
+    let result = identity<Int>(10)
+}

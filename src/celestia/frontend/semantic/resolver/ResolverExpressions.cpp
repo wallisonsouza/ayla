@@ -42,18 +42,30 @@ void Resolver::resolve_expression(hir::ExprId id) {
           resolve_expression(node.rhs);
         } else if constexpr (std::is_same_v<T, hir::UnaryExpression>) {
           resolve_expression(node.operand);
+        }
+
+        else if constexpr (std::is_same_v<T, hir::GenericApplicationExpression>) {
+          resolve_expression(node.expression);
+
+          for (const auto argument : node.arguments) resolve_type(argument);
+
         } else if constexpr (std::is_same_v<T, hir::CallExpression>) {
           resolve_expression(node.callee);
-          for (const auto argument : node.generic_arguments) resolve_type(argument);
+
           for (const auto argument : node.arguments) resolve_expression(argument);
+
           if (node.callee.is_valid()) {
             auto &callee = hir_.expressions.get(node.callee);
-            if (auto *identifier = std::get_if<hir::IdentifierExpression>(&callee))
+
+            if (auto *identifier = std::get_if<hir::IdentifierExpression>(&callee)) {
               node.symbol = identifier->symbol;
-            else if (auto *member = std::get_if<hir::MemberAccessExpression>(&callee))
+            } else if (auto *member = std::get_if<hir::MemberAccessExpression>(&callee)) {
               node.symbol = member->symbol;
+            }
           }
-        } else if constexpr (std::is_same_v<T, hir::AssignmentExpression>) {
+        }
+
+        else if constexpr (std::is_same_v<T, hir::AssignmentExpression>) {
           resolve_expression(node.target);
           resolve_expression(node.value);
         } else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>) {
@@ -69,16 +81,27 @@ void Resolver::resolve_expression(hir::ExprId id) {
         } else if constexpr (std::is_same_v<T, hir::WhileExpression>) {
           resolve_expression(node.condition);
           resolve_expression(node.body);
-        } else if constexpr (std::is_same_v<T, hir::BlockExpression>) {
+        }
+
+        else if constexpr (std::is_same_v<T, hir::BlockExpression>) {
           resolve_block(node);
-        } else if constexpr (std::is_same_v<T, hir::ArrayLiteral>) {
+        }
+
+        else if constexpr (std::is_same_v<T, hir::ArrayLiteral>) {
           for (const auto element : node.elements) resolve_expression(element);
-        } else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
+        }
+
+        else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
+
           for (const auto &field : node.fields) resolve_expression(field.value);
-        } else if constexpr (std::is_same_v<T, hir::StructLiteral>) {
+        }
+
+        else if constexpr (std::is_same_v<T, hir::StructLiteral>) {
           resolve_type(node.type_expression);
           for (const auto &field : node.fields) resolve_expression(field.value);
-        } else if constexpr (std::is_same_v<T, hir::MatchExpression>) {
+        }
+
+        else if constexpr (std::is_same_v<T, hir::MatchExpression>) {
           resolve_expression(node.value);
           for (auto &arm : node.arms) {
             if (arm.scope.is_valid()) stack.push(arm.scope);

@@ -560,17 +560,9 @@ ast::Expression *Parser::parse_postfix_expression() {
         const auto next_kind = next ? next->desc->kind : TokenKind::EndOfFile;
         auto *operator_info = next ? context.operators().get(next_kind) : nullptr;
 
-        const bool valid_follow =
-            next_kind == TokenKind::OPEN_PAREN ||
-            next_kind == TokenKind::DOT ||
-            next_kind == TokenKind::OPEN_BRACKET ||
-            next_kind == TokenKind::COMMA ||
-            next_kind == TokenKind::CLOSE_PAREN ||
-            next_kind == TokenKind::CLOSE_BRACKET ||
-            next_kind == TokenKind::CLOSE_BRACE ||
-            next_kind == TokenKind::NEW_LINE ||
-            next_kind == TokenKind::EndOfFile ||
-            (operator_info && operator_info->kind == core::OperatorKind::Infix);
+        const bool valid_follow = next_kind == TokenKind::OPEN_PAREN || next_kind == TokenKind::DOT || next_kind == TokenKind::OPEN_BRACKET || next_kind == TokenKind::COMMA ||
+                                  next_kind == TokenKind::CLOSE_PAREN || next_kind == TokenKind::CLOSE_BRACKET || next_kind == TokenKind::CLOSE_BRACE || next_kind == TokenKind::NEW_LINE ||
+                                  next_kind == TokenKind::EndOfFile || (operator_info && operator_info->kind == core::OperatorKind::Infix);
 
         if (valid_follow) {
           tokens.discard_checkpoint();
@@ -770,16 +762,25 @@ ast::Expression *Parser::parse_generic_application(ast::Expression *expression) 
   assert(expression);
 
   auto &tokens = context.tokens();
+
+  debug::Trace::header(debug::Category::Parser, "[GenericApplication] begin token={}", static_cast<uint32_t>(tokens.kind()));
+
   auto arguments = parse_type_arguments();
 
-  if (!arguments) return nullptr;
+  if (!arguments) {
+    debug::Trace::log(debug::Category::Parser, "[GenericApplication] failed token={}", static_cast<uint32_t>(tokens.kind()));
+    return nullptr;
+  }
 
-  auto *node = context.get_ast().alloc<ast::GenericApplicationExpressionNode>(
-      expression, std::move(*arguments));
+  debug::Trace::log(debug::Category::Parser, "[GenericApplication] parsed {} arguments", arguments->size());
+
+  auto *node = context.get_ast().alloc<ast::GenericApplicationExpressionNode>(expression, std::move(*arguments));
 
   node->slice = expression->slice;
 
   if (auto *close = tokens.previous()) node->slice.extend_to(close->slice);
+
+  debug::Trace::header(debug::Category::Parser, "[GenericApplication] success");
 
   return node;
 }

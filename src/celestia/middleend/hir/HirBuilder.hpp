@@ -258,10 +258,6 @@ private:
           .callee = build_expression(expression->callee),
       };
 
-      for (const auto *argument : expression->generic_arguments) {
-        if (argument) result.generic_arguments.push_back(build_type(argument));
-      }
-
       for (const auto *argument : expression->arguments) {
         if (argument) result.arguments.push_back(build_expression(argument));
       }
