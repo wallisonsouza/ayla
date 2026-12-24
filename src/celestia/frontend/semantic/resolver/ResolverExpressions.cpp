@@ -54,14 +54,20 @@ void Resolver::resolve_expression(hir::ExprId id) {
 
           for (const auto argument : node.arguments) resolve_expression(argument);
 
-          if (node.callee.is_valid()) {
-            auto &callee = hir_.expressions.get(node.callee);
-
-            if (auto *identifier = std::get_if<hir::IdentifierExpression>(&callee)) {
-              node.symbol = identifier->symbol;
-            } else if (auto *member = std::get_if<hir::MemberAccessExpression>(&callee)) {
-              node.symbol = member->symbol;
+          // Generic applications wrap the callable expression. Unwrap them
+          // before copying the resolved symbol onto the call.
+          hir::ExprId target = node.callee;
+          while (target.is_valid()) {
+            auto &callee = hir_.expressions.get(target);
+            if (auto *application = std::get_if<hir::GenericApplicationExpression>(&callee)) {
+              target = application->expression;
+              continue;
             }
+            if (auto *identifier = std::get_if<hir::IdentifierExpression>(&callee))
+              node.symbol = identifier->symbol;
+            else if (auto *member = std::get_if<hir::MemberAccessExpression>(&callee))
+              node.symbol = member->symbol;
+            break;
           }
         }
 
