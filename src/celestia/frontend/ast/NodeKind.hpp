@@ -7,9 +7,12 @@ enum class NodeKind {
 
   Prefix,
 
-  EnumVariant,
-
+  EnumVariantDeclaration,
+  EnumVariantPattern,
+  EnumVariantExpression,
   EnumDeclaration,
+  
+GenericApplication,
   Unknown,
   Root,
   NumberLiteral,
@@ -69,7 +72,7 @@ enum class NodeKind {
   // patterns
   Pattern,
   NamedPattern,
-  EnumVariantPattern,
+
   LiteralPattern,
   WildcardPattern,
 
@@ -148,7 +151,7 @@ constexpr std::string_view node_kind_name(NodeKind kind) noexcept {
   case NodeKind::ArrayLiteral: return "ArrayLiteral";
   case NodeKind::FunctionType: return "FunctionType";
   case NodeKind::ModuleInitDeclaration: return "ModuleInitDeclaration";
-  case NodeKind::EnumVariant: return "EnumVariant";
+  case NodeKind::EnumVariantDeclaration: return "EnumVariant";
   case NodeKind::EnumDeclaration: return "EnumDeclaration";
   case NodeKind::BlockExpression: return "BlockExpression";
   case NodeKind::MatchArm: return "MatchArm";

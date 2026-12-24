@@ -47,7 +47,7 @@ class NamedPattern;
 
 class QualifiedName;
 class GenericName;
-class EnumVariant;
+class EnumVariantDeclaration;
 class EnumVariantPattern;
 
 class GenericParameter;

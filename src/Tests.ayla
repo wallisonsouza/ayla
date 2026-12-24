@@ -1,3 +1,6 @@
-main: fun() {
-    let value: i32 = "hello"
+Result: enum {
+    Ok(i32),
+    Error(String),
 }
+
+let result = Result::Ok(10)

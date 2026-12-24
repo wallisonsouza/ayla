@@ -225,6 +225,15 @@ struct StructLiteral {
   std::vector<StructLiteralField> fields;
 };
 
+struct EnumVariantExpression {
+  NodeInfo info;
+  semantic::SymbolId symbol = semantic::SymbolId::invalid();
+  semantic::TypeId type = semantic::TypeId::invalid();
+
+  Name name;
+  std::vector<ExprId> arguments;
+};
+
 struct MatchArm {
   NodeInfo info;
   semantic::ScopeId scope = semantic::ScopeId::invalid();
@@ -255,6 +264,7 @@ struct BlockExpression {
 };
 
 using Expression = std::variant<NumberLiteral,
+                                EnumVariantExpression,
                                 StringLiteral,
                                 BooleanLiteral,
                                 NullLiteral,

@@ -1,7 +1,5 @@
 #include "celestia/frontend/semantic/resolver/Resolver.hpp"
-
-#include <type_traits>
-#include <variant>
+#include "debug/Trace.hpp"
 
 namespace celestia::semantic {
 
