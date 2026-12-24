@@ -8,7 +8,7 @@ inline void report_undefined_symbol(SemanticContext &context, const hir::Name &n
       .code = diagnostic::DiagnosticCode::UndefinedSymbol,
       .primary_slice = name.info.slice,
       .arguments = {name.text},
-      .labels = {diagnostic::label(name.info.slice, diagnostic::LabelCode::Location)},
+      .labels = {diagnostic::label(core::source::SourceLocation{name.info.slice, &context.unit.source}, diagnostic::LabelCode::Location)},
   });
 }
 
