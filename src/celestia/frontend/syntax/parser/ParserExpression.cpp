@@ -551,12 +551,35 @@ ast::Expression *Parser::parse_postfix_expression() {
      * A chamada, quando existir, será processada na próxima iteração.
      */
     if (token->desc->kind == TokenKind::LESS) {
+      tokens.add_checkpoint();
+
       auto *generic = parse_generic_application(expr);
 
       if (generic) {
-        expr = generic;
-        continue;
+        auto *next = tokens.current();
+        const auto next_kind = next ? next->desc->kind : TokenKind::EndOfFile;
+        auto *operator_info = next ? context.operators().get(next_kind) : nullptr;
+
+        const bool valid_follow =
+            next_kind == TokenKind::OPEN_PAREN ||
+            next_kind == TokenKind::DOT ||
+            next_kind == TokenKind::OPEN_BRACKET ||
+            next_kind == TokenKind::COMMA ||
+            next_kind == TokenKind::CLOSE_PAREN ||
+            next_kind == TokenKind::CLOSE_BRACKET ||
+            next_kind == TokenKind::CLOSE_BRACE ||
+            next_kind == TokenKind::NEW_LINE ||
+            next_kind == TokenKind::END_OF_FILE ||
+            (operator_info && operator_info->kind == core::OperatorKind::Infix);
+
+        if (valid_follow) {
+          tokens.discard_checkpoint();
+          expr = generic;
+          continue;
+        }
       }
+
+      tokens.rollback_checkpoint();
     }
 
     auto *info = context.operators().get(token->desc->kind);
@@ -725,19 +748,18 @@ std::optional<std::vector<ast::Type *>> Parser::parse_type_arguments() {
   std::vector<ast::Type *> arguments;
 
   while (!tokens.is_end()) {
+    auto type_result = parse_type();
 
-    auto *type = parse_type().value();
+    if (!type_result.is_ok()) return std::nullopt;
 
-    if (!type) return std::nullopt;
+    arguments.push_back(type_result.value());
 
-    arguments.push_back(type);
-
-    if (tokens.match(TokenKind::GREATER)) break;
+    if (tokens.match(TokenKind::GREATER)) return arguments;
 
     if (!tokens.match(TokenKind::COMMA)) return std::nullopt;
   }
 
-  return arguments;
+  return std::nullopt;
 }
 
 // ------------------------------------------------------------
