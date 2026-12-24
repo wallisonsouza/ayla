@@ -193,8 +193,6 @@ inline void print_labels_hierarchy(const std::vector<PreparedAnnotation> &annota
 // -----------------------------------------------------------------------------
 
 inline void print_diagnostic(const Diagnostic &diagnostic, const core::source::Source &source, const CompilerEnvironment &env) {
-  print_header(diagnostic, source, env);
-
   std::vector<Label> primary_labels;
   std::vector<Label> previous_declarations;
 
@@ -206,20 +204,34 @@ inline void print_diagnostic(const Diagnostic &diagnostic, const core::source::S
     }
   }
 
-  print_file_info(diagnostic.primary_slice, source);
+  // Parser diagnostics may not have a primary slice. In that case, the first
+  // primary label identifies the actual source location.
+  core::source::SourceLocation primary_location{diagnostic.primary_slice, &source};
 
-  MarkerBuilder primary_marker(source.buffer);
+  if (primary_location.slice.begin.line == 0) {
+    for (const auto &label : primary_labels) {
+      primary_location = label.location;
+      if (primary_location.source) break;
+    }
+  }
+
+  const auto &primary_source = primary_location.source ? *primary_location.source : source;
+
+  print_header(diagnostic, primary_source, env);
+  print_file_info(primary_location.slice, primary_source);
+
+  MarkerBuilder primary_marker(primary_source.buffer);
   LineCutter cutter;
 
-  const auto primary_cut = cutter.cut(source, diagnostic.primary_slice);
-  const auto labels = prepare_labels(primary_labels, primary_cut, primary_marker, env, source);
+  const auto primary_cut = cutter.cut(primary_source, primary_location.slice);
+  const auto labels = prepare_labels(primary_labels, primary_cut, primary_marker, env, primary_source);
 
-  print_source_line(primary_cut, diagnostic.primary_slice.begin.line);
+  print_source_line(primary_cut, primary_location.slice.begin.line);
   print_labels(labels);
   print_labels_hierarchy(labels.annotations);
 
   for (const auto &previous : previous_declarations) {
-    const auto &previous_source = previous.location.source ? *previous.location.source : source;
+    const auto &previous_source = previous.location.source ? *previous.location.source : primary_source;
 
     print_file_info(previous.location.slice, previous_source);
 
