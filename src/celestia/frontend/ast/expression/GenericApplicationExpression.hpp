@@ -12,8 +12,7 @@ struct GenericApplicationExpressionNode : Expression {
   Expression *expression;
   std::vector<Type *> arguments;
 
-  GenericApplicationExpressionNode(Expression *expression, std::vector<Type *> arguments)
-      : Expression(NodeKind::GenericApplication), expression(expression), arguments(std::move(arguments)) {}
+  GenericApplicationExpressionNode(Expression *expression, std::vector<Type *> arguments) : Expression(NodeKind::GenericApplication), expression(expression), arguments(std::move(arguments)) {}
 };
 
 } // namespace celestia::ast

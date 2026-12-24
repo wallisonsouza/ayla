@@ -72,6 +72,11 @@ template <> struct NodeTraits<EnumVariantPattern> {
   static constexpr NodeKind kind = NodeKind::EnumVariantPattern;
 };
 
+template <> struct NodeTraits<GenericApplicationExpressionNode> {
+  static constexpr NodeKind kind = NodeKind::GenericApplication;
+};
+
+
 template <> struct NodeTraits<EnumVariantDeclaration> {
   static constexpr NodeKind kind = NodeKind::EnumVariantDeclaration;
 };
