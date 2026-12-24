@@ -18,7 +18,7 @@ inline void report(ParseContext &context, diagnostic::DiagnosticCode code, std::
 
               {
 
-                  .slice = context.diagnostic_slice(),
+                  .location = core::source::SourceLocation{context.diagnostic_slice(), &context.unit.source},
 
                   .code = diagnostic::LabelCode::ExpectedHere,
 
