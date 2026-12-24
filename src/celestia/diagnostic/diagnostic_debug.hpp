@@ -29,9 +29,11 @@ inline char marker_symbol(LabelCode code) {
   switch (code) {
   case LabelCode::ExpectedType: return '~';
 
-  case LabelCode::FoundType:
+  case LabelCode::BinaryOperator: return '^';
   case LabelCode::LeftOperand:
-  case LabelCode::RightOperand: return '^';
+  case LabelCode::RightOperand: return '-';
+
+  case LabelCode::FoundType: return '^';
 
   default: return '^';
   }
@@ -58,10 +60,20 @@ struct PreparedLabels {
 inline void print_header(const Diagnostic &diagnostic, const core::source::Source &source, const CompilerEnvironment &env) {
 
   const auto message = get_message(diagnostic.code);
+  const auto severity = diagnostic.severity == Severity::Warning ? "warning" : "error";
 
-  const auto text = DiagnosticFormatter::format(message.text, diagnostic, env, source);
+  debug::Console::write(debug::Color::MediumSlateBlue, severity, ": ", debug::Color::SoftRed, message.title);
 
-  debug::Console::log(debug::Color::MediumSlateBlue, "error", "[", message.origin, "]: ", debug::Color::SoftRed, text);
+  // Binary-operation diagnostics already show their detailed explanation at the operator.
+  if (diagnostic.code != DiagnosticCode::InvalidBinaryOperation) {
+    const auto details = DiagnosticFormatter::format(message.text, diagnostic, DiagnosticFormatContext{.env = env, .source = source});
+
+    if (!details.empty() && details != message.title) {
+      debug::Console::write(debug::Color::SoftRed, ": ", details);
+    }
+  }
+
+  debug::Console::log(debug::Color::White, "");
 }
 
 inline void print_file_info(SourceSlice slice, const core::source::Source &source) {
@@ -85,7 +97,14 @@ inline PreparedLabels prepare_labels(const std::vector<Label> &labels, const Lin
     const auto symbol = marker_symbol(label.code);
     const std::string mark(1, symbol);
 
-    const auto underline = marker.underline(cut, label.slice.get_span(), " ", mark);
+    std::string underline;
+    if (label.code == LabelCode::BinaryOperator) {
+      const auto span = label.location.slice.get_span();
+      const auto center = span.begin + (span.end - span.begin) / 2;
+      underline = marker.caret(cut, core::source::Span{center, center + 1});
+    } else {
+      underline = marker.underline(cut, label.location.slice.get_span(), " ", mark);
+    }
 
     const auto column = underline.find_first_not_of(' ');
 
@@ -105,7 +124,7 @@ inline PreparedLabels prepare_labels(const std::vector<Label> &labels, const Lin
 
     prepared.annotations.push_back({
         .column = column,
-        .text = DiagnosticFormatter::format_styled(message_it->second.text, label.code, label.arguments, env, source),
+        .text = DiagnosticFormatter::format_styled(message_it->second.text, label.code, label.arguments, DiagnosticFormatContext{.env = env, .source = source}),
     });
   }
 
@@ -173,21 +192,49 @@ inline void print_labels_hierarchy(const std::vector<PreparedAnnotation> &annota
 // Diagnostic entry point
 // -----------------------------------------------------------------------------
 
-inline void print_diagnostic(const Diagnostic &diagnostic, const core::source::Source &source, const CompilerEnvironment &env) {
+inline void print_diagnostic(const Diagnostic &diagnostic, const core::source::Source &fallback_source, const CompilerEnvironment &env) {
+  const auto &primary_source = diagnostic.primary.source ? *diagnostic.primary.source : fallback_source;
+  const auto &primary_slice = diagnostic.primary.slice;
 
-  print_header(diagnostic, source, env);
-  print_file_info(diagnostic.primary_slice, source);
+  print_header(diagnostic, primary_source, env);
 
-  MarkerBuilder marker(source.buffer);
+  std::vector<Label> primary_labels;
+  std::vector<Label> previous_declarations;
+
+  for (const auto &label : diagnostic.labels) {
+    if (label.code == LabelCode::PreviousDeclaration) {
+      previous_declarations.push_back(label);
+    } else {
+      primary_labels.push_back(label);
+    }
+  }
+
+  print_file_info(primary_slice, primary_source);
+
+  MarkerBuilder primary_marker(primary_source.buffer);
   LineCutter cutter;
 
-  const auto cut = cutter.cut(source, diagnostic.primary_slice);
+  const auto primary_cut = cutter.cut(primary_source, primary_slice);
+  const auto labels = prepare_labels(primary_labels, primary_cut, primary_marker, env, primary_source);
 
-  const auto labels = prepare_labels(diagnostic.labels, cut, marker, env, source);
-
-  print_source_line(cut, diagnostic.primary_slice.begin.line);
+  print_source_line(primary_cut, primary_slice.begin.line);
   print_labels(labels);
   print_labels_hierarchy(labels.annotations);
+
+  for (const auto &previous : previous_declarations) {
+    const auto &previous_source = previous.location.source ? *previous.location.source : primary_source;
+
+    print_file_info(previous.location.slice, previous_source);
+
+    MarkerBuilder previous_marker(previous_source.buffer);
+    const auto previous_cut = cutter.cut(previous_source, previous.location.slice);
+    const std::vector<Label> previous_label{previous};
+    const auto previous_labels = prepare_labels(previous_label, previous_cut, previous_marker, env, previous_source);
+
+    print_source_line(previous_cut, previous.location.slice.begin.line);
+    print_labels(previous_labels);
+    print_labels_hierarchy(previous_labels.annotations);
+  }
 }
 
 } // namespace diagnostic

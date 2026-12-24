@@ -6,6 +6,9 @@
 #include "celestia/diagnostic/DiagnosticContext.hpp"
 #include "celestia/frontend/ast/RootNode.hpp"
 #include "celestia/frontend/semantic/SemanticInfo.hpp"
+#include "celestia/middleend/hir/HirProgram.hpp"
+
+#include <memory>
 
 struct CompilationUnit {
 
@@ -25,9 +28,7 @@ struct CompilationUnit {
 
   std::vector<celestia::semantic::ModuleId> modules;
 
-  celestia::semantic::SemanticInfo semantic;
-
-  void set_root(celestia::ast::RootNode *r) { root = r; }
+  std::unique_ptr<celestia::hir::HIR> hir;
 
   CompilationUnit(core::source::Source &source) : source(source) {}
 };

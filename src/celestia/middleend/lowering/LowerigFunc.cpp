@@ -72,54 +72,54 @@
 
 // void Lowering::lower_function_declaration(const ast::FunctionDeclaration *node) {
 
-//   if (!node) throw std::runtime_error("null FunctionDeclaration");
+//   // if (!node) throw std::runtime_error("null FunctionDeclaration");
 
-//   if (!node->name) throw std::runtime_error("FunctionDeclaration has no name");
+//   // if (!node->name) throw std::runtime_error("FunctionDeclaration has no name");
 
-//   const auto symbol_id = context.unit.semantic.symbol(node);
+//   // const auto symbol_id = context.unit.semantic.symbol(node);
 
-//   if (!symbol_id.is_valid()) throw std::runtime_error("FunctionDeclaration has no SymbolId");
+//   // if (!symbol_id.is_valid()) throw std::runtime_error("FunctionDeclaration has no SymbolId");
 
-//   const auto &function_type = get_function_type(node);
+//   // const auto &function_type = get_function_type(node);
 
-//   const auto name = context.global().intern_string(node->name->get_str());
+//   // const auto name = context.global().intern_string(node->name->get_str());
 
-//   if (!name.is_valid()) throw std::runtime_error("failed to intern function name");
+//   // if (!name.is_valid()) throw std::runtime_error("failed to intern function name");
 
-//   const auto return_type = lower_type(function_type.return_type);
+//   // const auto return_type = lower_type(function_type.return_type);
 
-//   if (!return_type.is_valid()) throw std::runtime_error("failed to lower function return type");
+//   // if (!return_type.is_valid()) throw std::runtime_error("failed to lower function return type");
 
-//   const auto function_id = context.ir.create_function(name, return_type);
+//   // const auto function_id = context.ir.create_function(name, return_type);
 
-//   if (!function_id.is_valid()) throw std::runtime_error("failed to create IR function");
+//   // if (!function_id.is_valid()) throw std::runtime_error("failed to create IR function");
 
-//   const auto [it, inserted] = context.function_map.emplace(symbol_id, function_id);
+//   // const auto [it, inserted] = context.function_map.emplace(symbol_id, function_id);
 
-//   if (!inserted) throw std::runtime_error("function already has an IR declaration");
+//   // if (!inserted) throw std::runtime_error("function already has an IR declaration");
 
-//   lower_function_parameters(node, function_id);
+//   // lower_function_parameters(node, function_id);
 // }
 
-// void Lowering::lower_function_body(const ast::FunctionDeclaration *node) {
+// // void Lowering::lower_function_body(const ast::FunctionDeclaration *node) {
 
-//   if (!node) throw std::runtime_error("null FunctionDeclaration");
+// //   if (!node) throw std::runtime_error("null FunctionDeclaration");
 
-//   if (!node->body) throw std::runtime_error("function has no body");
+// //   if (!node->body) throw std::runtime_error("function has no body");
 
-//   const auto symbol_id = context.unit.semantic.symbol(node);
+// //   const auto symbol_id = context.unit.semantic.symbol(node);
 
-//   if (!symbol_id.is_valid()) throw std::runtime_error("FunctionDeclaration has no SymbolId");
+// //   if (!symbol_id.is_valid()) throw std::runtime_error("FunctionDeclaration has no SymbolId");
 
-//   const auto it = context.function_map.find(symbol_id);
+// //   const auto it = context.function_map.find(symbol_id);
 
-//   if (it == context.function_map.end()) throw std::runtime_error("function has no IR declaration");
+// //   if (it == context.function_map.end()) throw std::runtime_error("function has no IR declaration");
 
-//   context.ir.set_current_function(it->second);
+// //   context.ir.set_current_function(it->second);
 
-//   lower_block_expression(node->body);
+// //   lower_block_expression(node->body);
 
-//   context.ir.set_current_function(ir::FunctionId::invalid());
-// }
+// //   context.ir.set_current_function(ir::FunctionId::invalid());
+// // }
 
 // } // namespace celestia::lowering

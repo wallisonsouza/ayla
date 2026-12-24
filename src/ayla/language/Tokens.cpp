@@ -57,7 +57,7 @@ void register_tokens(celestia::LanguageDefinition &def) {
   def.tokens.add(TokenKind::NUMBER_LITERAL, TokenGroup::Literal);
   def.tokens.add(TokenKind::STRING_LITERAL, TokenGroup::Literal);
   def.tokens.add(TokenKind::CHAR_LITERAL, TokenGroup::Literal);
-  def.tokens.add(TokenKind::NULL_LITERAL, TokenGroup::Literal);
+  def.tokens.add(TokenKind::NULL_LITERAL, "null", TokenGroup::Literal);
 
   // operators
 

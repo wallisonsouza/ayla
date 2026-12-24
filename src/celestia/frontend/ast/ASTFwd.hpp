@@ -27,6 +27,7 @@ class WhileExpression;
 class AssignmentExpressionNode;
 class BinaryExpression;
 class CallExpressionNode;
+class GenericApplicationExpressionNode;
 class IdentifierExpressionNode;
 class IndexAccessExpressionNode;
 class LiteralExpressionNode;
@@ -47,7 +48,7 @@ class NamedPattern;
 
 class QualifiedName;
 class GenericName;
-class EnumVariant;
+class EnumVariantDeclaration;
 class EnumVariantPattern;
 
 class GenericParameter;

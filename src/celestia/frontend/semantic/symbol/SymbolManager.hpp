@@ -2,7 +2,6 @@
 
 #include "Symbol.hpp"
 #include "celestia/frontend/semantic/id/ids.hpp"
-#include "celestia/frontend/semantic/resolver/Trace.hpp"
 
 #include <cstdint>
 #include <stdexcept>
@@ -15,14 +14,13 @@ private:
   std::vector<Symbol> symbols;
 
 public:
-  celestia::semantic::SymbolId create_symbol(const std::string &name, SymbolKind kind, Visibility visibility = Visibility::Private, bool is_builtin = false, celestia::ast::Node *decl = nullptr) {
-
+  celestia::semantic::SymbolId create_symbol(const std::string &name, SymbolKind kind, bool exported = false,
+                                             core::source::SourceLocation declaration = {}) {
     if (next_id == celestia::semantic::SymbolId::INVALID) { throw std::runtime_error("celestia::semantic::SymbolId overflow"); }
 
     celestia::semantic::SymbolId id(next_id++);
 
-    symbols.emplace_back(id, name, kind, visibility, is_builtin, decl);
-   
+    symbols.emplace_back(id, name, kind, exported, declaration);
 
     return id;
   }

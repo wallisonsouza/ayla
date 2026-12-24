@@ -77,25 +77,24 @@ inline const std::unordered_map<DiagnosticCode, DiagnosticMessage> messages = {
     // Resolver
     // ============================================================
 
-    {DiagnosticCode::UndefinedSymbol,
-     {
-         .origin = "RESOLVER",
-         .title = "undefined symbol",
-         .text = "undefined symbol '{name}'",
-     }},
-
     {DiagnosticCode::UnknownModule,
      {
          .origin = "RESOLVER",
          .title = "unknown module",
          .text = "unknown module '{name}'",
      }},
+    {DiagnosticCode::UndefinedSymbol,
+     {
+         .origin = "RESOLVER",
+         .title = "undefined symbol",
+         .text = "cannot find '{message}' in this scope",
+     }},
 
     {DiagnosticCode::RedefinedSymbol,
      {
          .origin = "RESOLVER",
          .title = "redefined symbol",
-         .text = "redefinition of {symbol}",
+         .text = "redefinition of {value}",
      }},
 
     {DiagnosticCode::RedefinedField,
@@ -154,8 +153,8 @@ inline const std::unordered_map<DiagnosticCode, DiagnosticMessage> messages = {
     {DiagnosticCode::InvalidBinaryOperation,
      {
          .origin = "TYPE_CHECKER",
-         .title = "invalid operation",
-         .text = "invalid operation: '{lhs} {operator} {rhs}'",
+         .title = "invalid binary operation",
+         .text = "cannot apply '{operator}' to '{lhs}' and '{rhs}'",
      }},
 
     {DiagnosticCode::CannotInferType,
@@ -169,7 +168,7 @@ inline const std::unordered_map<DiagnosticCode, DiagnosticMessage> messages = {
      {
          .origin = "TYPE_CHECKER",
          .title = "invalid type",
-         .text = "invalid type",
+         .text = "{message}",
      }},
 
     {DiagnosticCode::InvalidAssignment,
@@ -221,6 +220,13 @@ inline const std::unordered_map<LabelCode, DiagnosticMessage> label_messages = {
          .text = "has type '{type}'",
      }},
 
+    {LabelCode::BinaryOperator,
+     {
+         .origin = "TYPE_CHECKER",
+         .title = "binary operator",
+         .text = "cannot apply '{operator}' to '{lhs}' and '{rhs}'",
+     }},
+
     {LabelCode::FoundType,
      {
          .origin = "TYPE_CHECKER",
@@ -232,14 +238,14 @@ inline const std::unordered_map<LabelCode, DiagnosticMessage> label_messages = {
      {
          .origin = "RESOLVER",
          .title = "previous declaration",
-         .text = "previous declaration is here",
+         .text = "first declared here",
      }},
 
     {LabelCode::ConflictingDeclaration,
      {
          .origin = "RESOLVER",
          .title = "conflicting declaration",
-         .text = "conflicting declaration is here",
+         .text = "redeclared here",
      }},
 };
 

@@ -67,7 +67,7 @@ private:
 
     if (!scope_id.is_valid()) { throw std::runtime_error("LanguageBootstrap: builtin module has no scope"); }
 
-    auto symbol_id = env.symbols.create_symbol(std::string(name), SymbolKind::Type, Visibility::Public, false, nullptr);
+    auto symbol_id = env.symbols.create_symbol(std::string(name), SymbolKind::Type, true);
 
     if (!symbol_id.is_valid()) { throw std::runtime_error("LanguageBootstrap: failed to create builtin type '" + std::string(name) + "'"); }
 
@@ -88,7 +88,7 @@ private:
 
     if (!scope_id.is_valid()) { throw std::runtime_error("LanguageBootstrap: builtin module has no scope"); }
 
-    auto symbol_id = env.symbols.create_symbol(std::string(name), SymbolKind::Type, Visibility::Public, false, nullptr);
+    auto symbol_id = env.symbols.create_symbol(std::string(name), SymbolKind::Type, true);
 
     if (!symbol_id.is_valid()) { throw std::runtime_error("LanguageBootstrap: failed to create builtin type '" + std::string(name) + "'"); }
 

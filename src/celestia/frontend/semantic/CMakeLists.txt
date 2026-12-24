@@ -1,4 +1,4 @@
-target_sources(ayla PRIVATE
+target_sources(ayla_core PRIVATE
 
     # Collector
     ${CMAKE_CURRENT_LIST_DIR}/collector/SymbolCollector.cpp
@@ -7,16 +7,12 @@ target_sources(ayla PRIVATE
 
 
     # Resolver
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/declaration/ResolveModuleDeclaration.cpp
     ${CMAKE_CURRENT_LIST_DIR}/resolver/Resolver.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverDeclaration.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverExpression.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverGeneric.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverLiteral.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverName.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverPattern.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverType.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolveStatement.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverTypes.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverPatterns.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverExpressions.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverDeclarations.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverStatements.cpp
 
     # Scope / Symbol
     ${CMAKE_CURRENT_LIST_DIR}/scope/ScopeLookup.cpp
@@ -25,17 +21,10 @@ target_sources(ayla PRIVATE
     # Module
     ${CMAKE_CURRENT_LIST_DIR}/module/ModuleLookup.cpp
 
-    # Checker
-    ${CMAKE_CURRENT_LIST_DIR}/checker/StructBuilder.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/checker/FunctionBuilder.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerDeclarations.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerExpressions.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerStatements.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerPatterns.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerLiterals.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeInference.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeBuilder.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeResolution.cpp
+    # Type checker (HIR)
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeChecker.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeSystem.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerDeclaration.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerExpression.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerType.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerDiagnostic.cpp
 )

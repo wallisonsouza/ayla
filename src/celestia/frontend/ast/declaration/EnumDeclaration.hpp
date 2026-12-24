@@ -7,20 +7,20 @@
 
 namespace celestia::ast {
 
-struct EnumVariant : Node {
+struct EnumVariantDeclaration : Node {
 
   Identifier *name;
   std::vector<Type *> payload;
 
-  EnumVariant(Identifier *name, std::vector<Type *> args) : Node(NodeKind::EnumVariant), name(name), payload(std::move(args)) {}
+  EnumVariantDeclaration(Identifier *name, std::vector<Type *> args) : Node(NodeKind::EnumVariantDeclaration), name(name), payload(std::move(args)) {}
 };
 
 struct EnumDeclaration : Declaration {
 
   GenericName *name;
-  std::vector<EnumVariant *> variants;
+  std::vector<EnumVariantDeclaration *> variants;
 
-  EnumDeclaration(GenericName *name, std::vector<EnumVariant *> variants) : Declaration(NodeKind::EnumDeclaration), name(name), variants(std::move(variants)) {}
+  EnumDeclaration(GenericName *name, std::vector<EnumVariantDeclaration *> variants) : Declaration(NodeKind::EnumDeclaration), name(name), variants(std::move(variants)) {}
 };
 
 } // namespace celestia::ast

@@ -1,0 +1,201 @@
+module main
+
+// TypeChecker regression suite.
+// Run this file with the Ayla compiler and inspect the diagnostics.
+// Functions prefixed with valid_ should type-check.
+// Functions prefixed with invalid_ should produce a type diagnostic.
+
+// ------------------------------------------------------------
+// Inference and bindings
+
+valid_infer_int: fun() {
+    let a = 10
+    let b = 20
+    let c = a + b
+}
+
+valid_infer_string: fun() {
+    let name = "Ayla"
+    let copy = name
+}
+
+valid_infer_bool: fun() {
+    let enabled = true
+    let disabled = false
+    let result = enabled && disabled
+}
+
+invalid_string_plus_int: fun() {
+    let text = "20"
+    let number = 20
+    let result = text + number
+}
+
+invalid_annotation: fun() {
+    let value: Int = "hello"
+}
+
+// ------------------------------------------------------------
+// Operators
+
+valid_arithmetic: fun() {
+    let a = 10 + 20
+    let b = 10 - 5
+    let c = 10 * 2
+    let d = 20 / 4
+    let e = 10 % 3
+}
+
+valid_boolean_operators: fun() {
+    let a = true && false
+    let b = true || false
+    let c = !true
+}
+
+valid_comparisons: fun() {
+    let a = 10 == 20
+    let b = 10 != 20
+    let c = 10 < 20
+    let d = 20 >= 10
+}
+
+invalid_logical_operands: fun() {
+    let result = 10 && 20
+}
+
+invalid_comparison_operands: fun() {
+    let result = 10 == "10"
+}
+
+// ------------------------------------------------------------
+// Functions, calls and returns
+
+sum: fun(a: Int, b: Int) -> Int {
+    return a + b
+}
+
+valid_function_call: fun() {
+    let result = sum(10, 20)
+}
+
+valid_inferred_return: fun(a: Int, b: Int) {
+    return a + b
+}
+
+valid_void_function: fun() {
+    let value = 42
+}
+
+invalid_return_type: fun() -> Int {
+    return "hello"
+}
+
+invalid_argument_type: fun() {
+    let result = sum("10", 20)
+}
+
+invalid_argument_count: fun() {
+    let result = sum(10)
+}
+
+// ------------------------------------------------------------
+// Conditions and loops
+
+valid_if: fun(condition: Bool) {
+    if condition {
+        let value = 10
+    } else {
+        let other = 20
+    }
+}
+
+valid_while: fun(condition: Bool) {
+    while condition {
+        let value = 10
+    }
+}
+
+invalid_if_condition: fun() {
+    if 10 {
+        let value = 20
+    }
+}
+
+// ------------------------------------------------------------
+// Arrays
+
+valid_array: fun() {
+    let numbers = [10, 20, 30]
+    let first = numbers[0]
+}
+
+valid_typed_array: fun() {
+    let numbers: array<Int> = [10, 20, 30]
+}
+
+invalid_array_elements: fun() {
+    let values = [10, "hello", true]
+}
+
+invalid_array_index: fun() {
+    let numbers = [10, 20, 30]
+    let first = numbers["zero"]
+}
+
+// ------------------------------------------------------------
+// Structs and member access
+
+Player: struct {
+    health: Int
+    name: String
+}
+
+valid_struct_literal: fun() {
+    let player = Player {
+        health: 100,
+        name: "Knight"
+    }
+    let health = player.health
+}
+
+invalid_struct_field_type: fun() {
+    let player = Player {
+        health: "100",
+        name: "Knight"
+    }
+}
+
+invalid_struct_unknown_field: fun() {
+    let player = Player {
+        mana: 100
+    }
+}
+
+// ------------------------------------------------------------
+// Invalid names and types
+
+invalid_unknown_type: fun() {
+    let value: UnknownType = 10
+}
+
+invalid_unknown_identifier: fun() {
+    let result = unknown_variable + 10
+}
+
+invalid_untyped_variable: fun() {
+    let value
+}
+
+invalid_null_inference: fun() {
+    let value = null
+}
+
+// ------------------------------------------------------------
+// Recursion
+
+factorial: fun(n: Int) -> Int {
+    if n <= 1 {
+        return 1
+    }
+    return n * factorial(n - 1)
+}

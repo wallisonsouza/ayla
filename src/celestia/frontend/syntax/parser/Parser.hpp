@@ -58,7 +58,7 @@ public:
 
   Match<ast::VariableDeclaration *> parse_variable_declaration(std::vector<ast::DeclarationPrefix *> prefixes);
 
-  Match<ast::EnumVariant *> parse_enum_variant();
+  Match<ast::EnumVariantDeclaration *> parse_enum_variant();
 
   Match<ast::GenericName *> parse_generic_name();
 
@@ -111,6 +111,7 @@ public:
 private:
   ast::Expression *parse_assignment(ast::Expression *);
   std::optional<std::vector<ast::Type *>> parse_type_arguments();
+  ast::Expression *parse_generic_application(ast::Expression *expression);
   ast::Expression *parse_binary_expression(int, ast::Expression *);
 
   ast::Expression *parse_unary_expression();
@@ -140,7 +141,7 @@ private:
 
   ast::Expression *parse_index_access(ast::Expression *);
 
-  ast::CallExpressionNode *parse_call(celestia::ast::Expression *callee, std::vector<ast::Type *> generic_arguments);
+  ast::CallExpressionNode *parse_call(celestia::ast::Expression *callee);
 
   ast::Expression *parse_identifier_expression();
   ast::Expression *parse_array_literal();

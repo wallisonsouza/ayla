@@ -26,6 +26,8 @@ struct Type {
     switch (kind) {
     case TypeKind::Unknown: return "Unknown";
 
+    case TypeKind::Never: return "Never";
+
     case TypeKind::Primitive: return "Primitive";
 
     case TypeKind::Function: return "Function";
@@ -33,6 +35,7 @@ struct Type {
     case TypeKind::Object: return "Object";
 
     case TypeKind::Struct: return "Struct";
+    case TypeKind::Enum: return "Enum";
 
     case TypeKind::GenericInstance: return "GenericInstance";
     case TypeKind::GenericDefinition:
@@ -44,7 +47,7 @@ struct Type {
 };
 
 struct NeverType : Type {
-    NeverType() : Type(TypeKind::Never) {}
+  NeverType() : Type(TypeKind::Never) {}
 };
 
 struct PrimitiveType : Type {
@@ -76,6 +79,7 @@ struct ObjectType : Type {
 struct ModuleType : ObjectType {};
 
 struct FunctionType : Type {
+  std::vector<TypeId> generic_parameters;
   std::vector<TypeId> params;
   TypeId return_type = TypeId::invalid();
 
@@ -129,6 +133,38 @@ struct StructType : Type {
     members.push_back({std::move(name), type});
 
     member_lookup.emplace(members[index].name, index);
+  }
+};
+
+struct EnumVariant {
+  std::string name;
+  SymbolId symbol;
+  std::vector<TypeId> payload;
+};
+
+struct EnumType : Type {
+  SymbolId symbol;
+
+  std::vector<EnumVariant> variants;
+  std::unordered_map<std::string, size_t> variant_lookup;
+
+  explicit EnumType(SymbolId symbol) : Type(TypeKind::Enum), symbol(symbol) {}
+
+  bool has_variant(const std::string &name) const { return variant_lookup.find(name) != variant_lookup.end(); }
+
+  const EnumVariant *get_variant(const std::string &name) const {
+    auto it = variant_lookup.find(name);
+
+    if (it == variant_lookup.end()) return nullptr;
+
+    return &variants[it->second];
+  }
+
+  void add_variant(EnumVariant variant) {
+    const size_t index = variants.size();
+
+    variant_lookup.emplace(variant.name, index);
+    variants.push_back(std::move(variant));
   }
 };
 

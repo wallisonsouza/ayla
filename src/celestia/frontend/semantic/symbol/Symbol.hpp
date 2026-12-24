@@ -2,25 +2,25 @@
 
 #include "SymbolKind.hpp"
 #include "celestia/core/modifiers/ModifierSet.hpp"
-#include "celestia/core/modifiers/Visibility.hpp"
+#include "celestia/core/source/SourceLocation.hpp"
 #include "celestia/frontend/semantic/id/ids.hpp"
-#include "celestia/frontend/ast/ASTFwd.hpp"
-#include <string>
-struct Symbol {
 
+#include <string>
+#include <utility>
+
+struct Symbol {
   celestia::semantic::SymbolId id;
-  celestia::semantic::ModuleId module;
-  celestia::semantic::TypeId type;
+  celestia::semantic::ModuleId module = celestia::semantic::ModuleId::invalid();
+  celestia::semantic::TypeId type = celestia::semantic::TypeId::invalid();
   SymbolKind kind;
 
   std::string name;
-
-  Visibility visibility = Visibility::Private;
-
+  bool exported = false;
   ModifierSet modifiers;
 
-  celestia::ast::Node *declaration = nullptr;
+  core::source::SourceLocation declaration;
 
-  Symbol(celestia::semantic::SymbolId id, std::string name, SymbolKind kind, Visibility visibility, bool builtin, celestia::ast::Node *decl)
-      : id(id), kind(kind), name(std::move(name)), visibility(visibility), declaration(decl) {}
+  Symbol(celestia::semantic::SymbolId id, std::string name, SymbolKind kind, bool exported,
+         core::source::SourceLocation declaration = {})
+      : id(id), kind(kind), name(std::move(name)), exported(exported), declaration(declaration) {}
 };

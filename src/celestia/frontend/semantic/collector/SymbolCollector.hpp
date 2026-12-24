@@ -1,62 +1,45 @@
 #pragma once
 
-#include "celestia/frontend/ast/ASTFwd.hpp"
-#include "celestia/frontend/ast/declaration/EnumDeclaration.hpp"
-#include "celestia/frontend/ast/names/Generic.hpp"
+#include "celestia/compiler/ContextStack.hpp"
 #include "celestia/frontend/semantic/SemanticContext.hpp"
-#include "celestia/frontend/semantic/resolver/ContextStack.hpp"
 #include "celestia/frontend/semantic/scope/Scope.hpp"
+#include "celestia/middleend/hir/HirProgram.hpp"
+
+#include <string_view>
+#include <vector>
 
 namespace celestia::semantic {
 
-enum class DeclareResultKind {
-  Success,
-  Redeclaration,
-  InvalidScope,
-  CreationFailed,
-};
-struct DeclareResult {
-  DeclareResultKind kind;
-  SymbolId symbol = SymbolId::invalid();
-};
-
 class SymbolCollector {
-
 public:
-  SymbolCollector(SemanticContext &context);
+  explicit SymbolCollector(SemanticContext &context);
 
   void collect();
 
 private:
   SemanticContext &context;
+  hir::HIR &hir_;
 
-  
+  SymbolId declare_symbol(std::string_view name, SymbolKind kind, bool exported, SourceSlice slice);
 
-  bool has_symbol(const std::string &name) const;
-  void collect_node(ast::Node *node);
-  void collect_root(ast::RootNode *node);
-  void collect_module(ast::ModuleDeclaration *node);
-  void collect_declaration(ast::Declaration *node);
-  void collect_module_init(ast::ModuleInitDeclaration *node);
-  void collect_struct_declaration(ast::StructDeclaration *node);
-  void collect_function_declaration(ast::FunctionDeclaration *node);
-  void collect_variable_declaration(ast::VariableDeclaration *node);
-  void collect_type_declaration(ast::TypeDeclaration *node);
-  void collect_block_expression(ast::BlockExpression *node);
-  void collect_capability_declaration(ast::CapabilityDeclaration *node);
-  void collect_impl_declaration(ast::ImplDeclaration *node);
-  void collect_enum_variant(ast::EnumVariant *node);
-  void collect_enum_declaration(ast::EnumDeclaration *node);
+  ScopeId enter_scope(core::ScopeKind kind);
 
-  void collect_pattern(ast::PatternNode *pattern, SymbolKind kind);
-  void collect_named_pattern(ast::NamedPattern *pattern, SymbolKind kind);
+  void collect_module(hir::ModuleDeclaration &node);
+  void collect_declaration(hir::DeclId id);
+  void collect_function(hir::FunctionDeclaration &node);
+  void collect_variable(hir::VariableDeclaration &node);
+  void collect_struct(hir::StructDeclaration &node);
+  void collect_enum(hir::EnumDeclaration &node);
+  void collect_capability(hir::CapabilityDeclaration &node);
+  void collect_impl(hir::ImplementationDeclaration &node);
+  void collect_type(hir::TypeDeclaration &node);
 
-  void collect_field_declaration(ast::FieldDeclaration *node);
-  void collect_generic_parameter(ast::GenericParameter *node);
 
-  SymbolId declare_symbol(ast::Identifier *name, SymbolKind kind, Visibility visibility, ast::Node *node);
-
-  ScopeId enter_scope(core::ScopeKind kind, ast::Node *node);
+  void collect_generic_parameters(std::vector<hir::GenericParameter> &parameters);
+  void collect_pattern(hir::PatternId id, SymbolKind kind);
+  void collect_block(hir::BlockExpression &block);
+  void collect_statement(hir::StmtId id);
+  void collect_expression(hir::ExprId id);
 };
 
 } // namespace celestia::semantic

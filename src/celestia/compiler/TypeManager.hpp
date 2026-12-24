@@ -5,6 +5,7 @@
 #include "celestia/frontend/semantic/types/type.hpp"
 
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 class TypeManager {
@@ -20,8 +21,9 @@ public:
     celestia::semantic::Type *type = nullptr;
 
     switch (kind) {
-
     case celestia::semantic::TypeKind::Struct: type = arena.alloc<celestia::semantic::StructType>(symbol); break;
+
+    case celestia::semantic::TypeKind::Enum: type = arena.alloc<celestia::semantic::EnumType>(symbol); break;
 
     case celestia::semantic::TypeKind::Function: type = arena.alloc<celestia::semantic::FunctionType>(); break;
 
@@ -96,6 +98,15 @@ public:
     auto *type = arena.alloc<celestia::semantic::GenericInstanceType>(constructor, arguments);
 
     return insert(type);
+  }
+
+  celestia::semantic::TypeId create_function(std::vector<celestia::semantic::TypeId> parameters,
+                                               celestia::semantic::TypeId return_type) {
+    auto *function = arena.alloc<celestia::semantic::FunctionType>();
+    function->params = std::move(parameters);
+    function->return_type = return_type;
+    function->return_state = celestia::semantic::ReturnTypeState::Explicit;
+    return insert(function);
   }
 
   celestia::semantic::Type &get(celestia::semantic::TypeId id) { return *types[id.index()]; }

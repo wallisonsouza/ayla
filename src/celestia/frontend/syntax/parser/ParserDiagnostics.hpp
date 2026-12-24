@@ -10,7 +10,7 @@ inline void report(ParseContext &context, diagnostic::DiagnosticCode code, std::
       .severity = diagnostic::Severity::Error,
 
       .code = code,
-      .primary_slice = {},
+      .primary = core::source::SourceLocation{context.diagnostic_slice(), &context.unit.source},
       .arguments = std::move(arguments),
 
       .labels =
@@ -18,7 +18,7 @@ inline void report(ParseContext &context, diagnostic::DiagnosticCode code, std::
 
               {
 
-                  .slice = context.diagnostic_slice(),
+                  .location = core::source::SourceLocation{context.diagnostic_slice(), &context.unit.source},
 
                   .code = diagnostic::LabelCode::ExpectedHere,
 
@@ -42,8 +42,8 @@ inline void report_expected(ParseContext &context, TokenKind expected) {
   report(context, diagnostic::DiagnosticCode::Expected,
          {
 
-             diagnostic::ExpectedToken{
-                 .kind = expected,
+             diagnostic::Expected{
+                 .value = expected,
                  .position = diagnostic::ExpectedPosition::Before,
              },
 
@@ -59,8 +59,8 @@ inline void report_expected(ParseContext &context, diagnostic::ExpectedKind expe
   report(context, diagnostic::DiagnosticCode::Expected,
          {
 
-             diagnostic::ExpectedCategory{
-                 .kind = expected,
+             diagnostic::Expected{
+                 .value = expected,
                  .position = diagnostic::ExpectedPosition::Before,
              },
 
@@ -74,8 +74,8 @@ inline void report_missing(ParseContext &context, TokenKind expected) {
   report(context, diagnostic::DiagnosticCode::Expected,
          {
 
-             diagnostic::ExpectedToken{
-                 .kind = expected,
+             diagnostic::Expected{
+                 .value = expected,
                  .position = diagnostic::ExpectedPosition::Before,
              },
 

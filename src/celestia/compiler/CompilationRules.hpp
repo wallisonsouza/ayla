@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-enum class StageId { Lex, ModuleParser, BuiltinModule, Parser, ModuleSetup, Resolver, Check, Lowering, Transpile, SymbolCollector };
+enum class StageId { Lex, ModuleParser, BuiltinModule, Parser, HIRBuild, ModuleSetup, Resolver, Check, Lowering, Transpile, SymbolCollector };
 
 inline std::string_view stage_name(StageId id) {
   switch (id) {
@@ -17,6 +17,7 @@ inline std::string_view stage_name(StageId id) {
   case StageId::ModuleParser: return "module_parser";
   case StageId::BuiltinModule: return "builtin_module";
   case StageId::Parser: return "parser";
+  case StageId::HIRBuild: return "hir_build";
   case StageId::ModuleSetup: return "module_setup";
   case StageId::Resolver: return "resolver";
   case StageId::Check: return "check";

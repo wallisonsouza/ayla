@@ -9,6 +9,9 @@ class SymbolCollectorStage : public Stage {
 public:
   void run(Compiler &compiler, CompilationUnit &unit) override {
 
+    if (!unit.hir)
+      return;
+
     SemanticContext ctx(compiler, unit);
 
     SymbolCollector collector(ctx);

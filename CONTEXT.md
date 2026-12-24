@@ -1,0 +1,71 @@
+# Ayla — Contexto de desenvolvimento
+
+> Documento curto de continuidade. Leia antes de alterar o compilador e atualize somente quando uma mudança relevante for concluída. Não substitui o código: confirme sempre a implementação atual na branch.
+
+## Projeto e estado
+
+- Repositório: https://github.com/wallisonsouza/ayla
+- Branch de trabalho: `feature/hir-semantic-pipeline`
+- Último commit analisado: `73bd6a65c40be6eab88738948ec0a8a68a9bcb6c` (`update`, 2026-12-24).
+- Ayla é uma linguagem experimental inspirada em C, compilador em C++23.
+- Build: CMake (>= 3.28), ICU e GoogleTest para testes; executar testes com `ctest --test-dir build --output-on-failure`.
+
+## Arquitetura atual
+
+Pipeline normal em `src/celestia/compiler/CompilationRules.cpp`:
+
+`Lex -> Parser -> HIRBuild -> SymbolCollector -> Resolver -> Check -> Lowering -> Transpile`.
+
+- AST: `src/celestia/frontend/ast`.
+- HIR: `src/celestia/middleend/hir`; `HIR` possui arenas separadas para expressions, statements, declarations, patterns e type expressions.
+- Construção da HIR: `HirBuilder.hpp`; não deve reter ponteiros para AST.
+- Símbolos/escopos: `frontend/semantic/collector`.
+- Resolução de nomes e tipos: `frontend/semantic/resolver`.
+- Verificação: `frontend/semantic/checker/TypeChecker.hpp`, dividido em arquivos `TypeChecker*.cpp`.
+- Diagnósticos são acumulados em `CompilationUnit::diagnostics` via `DiagnosticContext::report()`; `all()` retorna o vetor completo.
+- `CheckStage::run()` cria `SemanticContext` e executa `TypeChecker::check_root()`.
+
+## Semântica de genéricos observada
+
+- Declarações usam sintaxe como `identity<T>: fun(value: T) -> T { ... }`.
+- Aplicação explícita: `identity<String>(value)`; a HIR usa `GenericApplicationExpression` envolvendo a expressão chamada.
+- `ResolverExpressions.cpp` resolve a expressão-base e os argumentos de tipo da aplicação genérica.
+- `TypeCheckerExpression.cpp`: `check_generic_application()` resolve argumentos explícitos e substitui os tipos dos parâmetros/retorno, criando um tipo de função especializado.
+- `check_call()` também contém inferência de argumentos genéricos para chamadas sem aplicação explícita.
+- Não especializar/mutar o tipo genérico original da declaração; especialização deve pertencer à chamada.
+
+## Investigação em andamento: somente o primeiro erro é exibido
+
+Reprodução reportada: várias funções independentes chamam funções genéricas com argumentos incompatíveis, mas a CLI mostra apenas o primeiro diagnóstico.
+
+Fatos confirmados no commit analisado:
+
+- `TypeChecker::check_root()` percorre todos os módulos-raiz.
+- `TypeChecker::check_module()` faz uma passagem para registrar tipos nominais, outra para preparar assinaturas de funções e depois percorre todas as declarações com `check_declaration()`. O retorno inválido de uma declaração não interrompe explicitamente esse laço.
+- `TypeChecker::check_block()` também percorre todos os itens do bloco e ignora o retorno de cada declaração/statement/expressão.
+- `check_function()` verifica o corpo e depois desempilha a função; não interrompe o módulo por um erro no corpo.
+- `DiagnosticContext::report()` simplesmente faz `push_back`; não limita a um diagnóstico.
+- `AylaMain.cpp` imprime todos os itens de `unit->diagnostics.all()`.
+
+Conclusão: a hipótese simples de que o laço de declarações do TypeChecker para no primeiro erro não é sustentada pelo código. A causa ainda não foi isolada. Não fazer alteração especulativa.
+
+Próximos passos recomendados:
+1. Executar a reprodução no commit atual e conferir o dump da HIR: quantidade e nomes das declarações/funções de teste.
+2. Adicionar temporariamente traces no início/fim de `check_module`, `check_declaration` e `check_function`, incluindo nome da função e quantidade de diagnósticos.
+3. Confirmar se os casos seguintes chegam ao TypeChecker; separar falha de parsing/HIR/resolução de falha de verificação.
+4. Se todos chegam ao checker, acompanhar o vetor de diagnósticos antes e depois de cada declaração e conferir a apresentação da CLI.
+5. Criar um teste unitário em `tests/unit/semantic/TypeCheckerTests.cpp` que exija múltiplos diagnósticos numa única compilação.
+
+Arquivos úteis:
+- `src/Tests.ayla`: reprodução manual atual de chamadas genéricas inválidas.
+- `tests/typechecker.ayla`: suíte manual de regressão do TypeChecker.
+- `tests/unit/semantic/TypeCheckerTests.cpp`: testes automatizados existentes.
+- `src/celestia/frontend/syntax/parser/Parser.cpp`: parsing do módulo; observar que o parser também pode criar módulo implícito quando não há declaração `module`.
+
+## Preferências de trabalho
+
+- Priorizar correções pequenas e diretas, sem abstrações desnecessárias.
+- Ao implementar, adaptar ao desenho e convenções já existentes no repositório.
+- Validar com build e testes relevantes; não afirmar que compilou/testou se isso não foi executado.
+- Após cada mudança estrutural concluída, atualizar este arquivo com o novo estado e remover notas já resolvidas.
+- Em novas sessões, ler este arquivo e conferir o estado real da branch antes de continuar.

@@ -36,6 +36,7 @@ set(AYLA_LOWERING_SOURCES
     # Patterns
     src/celestia/middleend/lowering/pattern/LowerPattern.cpp
 
+    src/celestia/middleend/lowering/LowerigFunc.cpp
     # Types
     src/celestia/middleend/lowering/type/LowerType.cpp
 
@@ -50,7 +51,7 @@ set(AYLA_IR_SOURCES
 
 
 set(AYLA_TRANSPILER_SOURCES
-src/celestia/diagnostic/formatter/TypeFormatter.cpp
+src/celestia/diagnostic/formatter/DiagnosticValueFormatter.cpp
     src/celestia/backend/transpiler/CGenerator.cpp
     src/celestia/backend/transpiler/declaration/CStructDeclarationGen.cpp
 )
@@ -68,9 +69,7 @@ set(AYLA_INFRASTRUCTURE_SOURCES
 
 
 
-add_executable(ayla
-    main.cpp
-
+add_library(ayla_core STATIC
     ${AYLA_APPLICATION_SOURCES}
     ${AYLA_COMPILER_SOURCES}
     ${AYLA_LOWERING_SOURCES}
@@ -86,17 +85,38 @@ add_subdirectory(src/debug)
 # Includes
 # -------------------------------------------------------------
 
-target_include_directories(ayla PRIVATE
+target_include_directories(ayla_core PUBLIC
     ${PROJECT_SOURCE_DIR}/src
 )
 
+add_executable(ayla main.cpp)
+target_link_libraries(ayla PRIVATE ayla_core)
+
 find_package(ICU REQUIRED COMPONENTS uc i18n)
 
-target_link_libraries(ayla PRIVATE
+target_link_libraries(ayla_core PUBLIC
     ICU::uc
     ICU::i18n
 )
 
+
+include(CTest)
+
+if(BUILD_TESTING)
+    find_package(GTest REQUIRED)
+
+    add_executable(ayla_unit_tests
+        tests/unit/semantic/TypeCheckerTests.cpp
+    )
+
+    target_link_libraries(ayla_unit_tests PRIVATE
+        ayla_core
+        GTest::gtest_main
+    )
+
+    include(GoogleTest)
+    gtest_discover_tests(ayla_unit_tests)
+endif()
 
 # -------------------------------------------------------------
 # Run

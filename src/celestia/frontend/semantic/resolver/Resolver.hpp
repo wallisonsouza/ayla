@@ -1,64 +1,34 @@
 #pragma once
 
-#include "celestia/frontend/ast/ASTFwd.hpp"
+#include "celestia/compiler/ContextStack.hpp"
 #include "celestia/frontend/semantic/SemanticContext.hpp"
-#include "celestia/frontend/semantic/id/ids.hpp"
-#include "celestia/frontend/semantic/resolver/ContextStack.hpp"
+#include "celestia/middleend/hir/HirProgram.hpp"
 
 namespace celestia::semantic {
 
-struct Resolver {
+class Resolver {
 public:
-  Resolver(SemanticContext &context);
-  void resolve_root(ast::RootNode *node);
+  explicit Resolver(SemanticContext &context);
+
+  void resolve_root();
 
 private:
   SemanticContext &context;
-
+  hir::HIR &hir_;
   ContextStack<ScopeId> stack;
+  ModuleId current_module = ModuleId::invalid();
 
-  SymbolId require_symbol(ast::NameNode *name, ScopeId scope_id);
+  void resolve_declaration(hir::DeclId id);
+  void resolve_expression(hir::ExprId id);
+  void resolve_statement(hir::StmtId id);
+  void resolve_pattern(hir::PatternId id);
+  void resolve_type(hir::TypeExprId id);
 
-  void resolve_node(ast::Node *node);
-  void resolve_named_type(ast::NamedType *node);
-  void resolve_enum_variant(ast::EnumVariant *node);
-  void resolve_enum_declaration(ast::EnumDeclaration *node);
-  void resolve_generic_type(ast::GenericType *node);
-  void resolve_function_type(ast::FunctionType *node);
-
-  void function_call(ast::CallExpressionNode *node);
-  void assignment(ast::AssignmentExpressionNode *node);
-
-  void array_literal(ast::ArrayLiteral *node);
-  void object_literal(ast::ObjectLiteral *node);
-  void struct_literal(ast::StructLiteral *node);
-  void index_access(ast::IndexAccessExpressionNode *node);
-  void member_access(ast::MemberAccessExpressionNode *node);
-
-  void resolve_identifier_expression(ast::IdentifierExpressionNode *node);
-  void binary_expression(ast::BinaryExpression *node);
-  void unary_expression(ast::UnaryExpressionNode *node);
-  void resolve_if_expression(ast::IfExpression *node);
-
-  void while_expression(ast::WhileExpression *node);
-
-  void resolve_variable_declaration(ast::VariableDeclaration *node);
-  void resolve_module_init_declaration(ast::ModuleInitDeclaration *node);
-
-  void resolve_generic_parameter(ast::GenericParameter *node);
-  void resolve_struct_declaration(ast::StructDeclaration *node);
-  void resolve_field_declaration(ast::FieldDeclaration *node);
-  void resolve_function_declaration(ast::FunctionDeclaration *node);
-  void resolve_module_declaration(ast::ModuleDeclaration *node);
-  void resolve_capability_declaration(ast::CapabilityDeclaration *node);
-  void resolve_impl_declaration(ast::ImplDeclaration *node);
-  void resolve_type_declaration(ast::TypeDeclaration *node);
-  void resolve_block_expression(ast::BlockExpression *node);
-  void declare_generics(const std::vector<ast::Identifier *> &parameters);
-  void return_statement(ast::ReturnStatement *node);
-
-  void resolve_import_declaration(ast::ImportDeclaration *node);
-  void expression_statement(ast::ExpressionStatement *node);
-  void named_pattern(ast::NamedPattern *pattern);
+  SymbolId require_symbol(const hir::Name &name, ScopeId scope_id);
+  void set_owner(SymbolId symbol);
+  void resolve_module(hir::ModuleDeclaration &node);
+  void resolve_function(hir::FunctionDeclaration &node);
+  void resolve_block(hir::BlockExpression &node);
 };
+
 } // namespace celestia::semantic

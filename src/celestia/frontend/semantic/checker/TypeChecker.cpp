@@ -1,121 +1,117 @@
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
-#include "celestia/frontend/semantic/checker/TypeCheckerDiagnostics.hpp"
-#include "celestia/frontend/semantic/resolver/Trace.hpp"
-#include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
-#include "celestia/frontend/ast/declaration/ImportDeclaration.hpp"
-#include "celestia/frontend/ast/declaration/StructDeclaration.hpp"
-#include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
-#include "celestia/frontend/ast/expression/ArrayLiteral.hpp"
-#include "celestia/frontend/ast/expression/BinaryExpression.hpp"
-#include "celestia/frontend/ast/expression/BoolLiteral.hpp"
-#include "celestia/frontend/ast/expression/IfExpression.hpp"
-#include "celestia/frontend/ast/expression/NumberLiteral.hpp"
-#include "celestia/frontend/ast/expression/StringLiteral.hpp"
-#include "celestia/frontend/ast/expression/StructLiteral.hpp"
-#include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
-#include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
+
+#include "celestia/compiler/CompilerEnvironment.hpp"
+#include "celestia/frontend/semantic/module/Module.hpp"
+#include "celestia/frontend/semantic/module/ModuleState.hpp"
+#include "celestia/frontend/semantic/symbol/Symbol.hpp"
+#include "celestia/frontend/semantic/types/type.hpp"
+#include "debug/Trace.hpp"
+
+#include <algorithm>
+#include <type_traits>
+#include <variant>
 
 namespace celestia::semantic {
 
-TypeChecker::TypeChecker(SemanticContext &context) : context(context), type_system(context.get_env()) {}
+TypeChecker::TypeChecker(SemanticContext &context) : context(context), hir_(*context.unit.hir) {}
 
-TypeId TypeChecker::check(ast::Node *node, ExpectedType expected) {
-  if (!node) {
-    debug::Trace::log(debug::Category::TypeChecker, "check: null node");
-    return TypeId::invalid();
+TypeId TypeChecker::current_function() const { return function_stack.empty() ? TypeId::invalid() : function_stack.back(); }
+
+void TypeChecker::check_root() {
+  debug::Trace::header(debug::Category::TypeChecker, "Starting type checking ({} root modules)", hir_.root_modules.size());
+  for (const auto module : hir_.root_modules) {
+    if (module.is_valid()) check_declaration(module);
   }
-
-  debug::Trace::log(
-      debug::Category::TypeChecker,
-      "Checking {}{}",
-      ast::node_kind_name(node->kind),
-      expected.is_valid() ? std::format(" (expected {})", describe_type(expected.type)) : "");
-
-  TypeId result = [&]() -> TypeId {
-    switch (node->kind) {
-    case ast::NodeKind::Root: return check_root(static_cast<ast::RootNode *>(node));
-    case ast::NodeKind::ModuleDeclaration: return check_module_declaration(static_cast<ast::ModuleDeclaration *>(node));
-    case ast::NodeKind::ImportDeclaration: return check_import_declaration(static_cast<ast::ImportDeclaration *>(node));
-    case ast::NodeKind::VariableDeclaration: return check_variable_declaration(static_cast<ast::VariableDeclaration *>(node));
-    case ast::NodeKind::FunctionDeclaration: return check_function_declaration(static_cast<ast::FunctionDeclaration *>(node));
-    case ast::NodeKind::StructDeclaration: return check_struct_declaration(static_cast<ast::StructDeclaration *>(node));
-    case ast::NodeKind::ModuleInitDeclaration: return check_module_init_declaration(static_cast<ast::ModuleInitDeclaration *>(node));
-    case ast::NodeKind::ReturnStatement: return check_return_statement(static_cast<ast::ReturnStatement *>(node));
-    case ast::NodeKind::NumberLiteral: return check_number_literal(static_cast<ast::NumberLiteral *>(node), expected);
-    case ast::NodeKind::StringLiteral: return check_string_literal(static_cast<ast::StringLiteral *>(node), expected);
-    case ast::NodeKind::BooleanLiteral: return check_boolean_literal(static_cast<ast::BoolLiteral *>(node), expected);
-    case ast::NodeKind::ArrayLiteral: return check_array_literal(static_cast<ast::ArrayLiteral *>(node), expected);
-    case ast::NodeKind::StructLiteral: return check_struct_literal(static_cast<ast::StructLiteral *>(node), expected);
-    case ast::NodeKind::NamedPattern: return check_name_pattern(static_cast<ast::NamedPattern *>(node), expected);
-    case ast::NodeKind::BlockExpression: return check_block_expression(static_cast<ast::BlockExpression *>(node), expected);
-    case ast::NodeKind::IfExpression: return check_if_expression(static_cast<ast::IfExpression *>(node), expected);
-    case ast::NodeKind::BinaryExpression: return check_binary_expression(static_cast<ast::BinaryExpression *>(node), expected);
-    default:
-      internal_error("unsupported node in type checker: " + std::string(ast::node_kind_name(node->kind)));
-    }
-  }();
-
-  if (result.is_valid()) {
-    debug::Trace::log(debug::Category::TypeChecker, "Checked {} -> {}", ast::node_kind_name(node->kind), describe_type(result));
-  } else {
-    debug::Trace::log(debug::Category::TypeChecker, "Checked {} -> Invalid", ast::node_kind_name(node->kind));
-  }
-
-  return result;
 }
 
-std::string TypeChecker::describe_type(TypeId type_id) const {
-  if (!type_id.is_valid()) return "Invalid";
+TypeId TypeChecker::check_declaration(hir::DeclId id) {
+  if (!id.is_valid() || hir_.is_invalid(id)) return TypeId::invalid();
 
-  const auto &env = context.get_env();
-  const auto &type = env.types.get(type_id);
+  return std::visit(
+      [this](auto &node) -> TypeId {
+        using T = std::decay_t<decltype(node)>;
 
-  switch (type.kind) {
-  case TypeKind::Primitive:
-    return type.to_string();
-
-  case TypeKind::Never:
-    return "Never";
-
-  case TypeKind::Struct: {
-    const auto &struct_type = static_cast<const StructType &>(type);
-    return env.symbols.get(struct_type.symbol).name;
-  }
-
-  case TypeKind::Generic: {
-    const auto &generic_type = static_cast<const GenericDeclarationType &>(type);
-    return env.symbols.get(generic_type.symbol).name;
-  }
-
-  case TypeKind::GenericInstance: {
-    const auto &instance = static_cast<const GenericInstanceType &>(type);
-    std::string result = describe_type(instance.constructor) + "<";
-
-    for (size_t i = 0; i < instance.arguments.size(); ++i) {
-      if (i != 0) result += ", ";
-      result += describe_type(instance.arguments[i]);
-    }
-
-    result += ">";
-    return result;
-  }
-
-  case TypeKind::Function:
-    return "Function";
-
-  case TypeKind::Object:
-    return "Object";
-
-  case TypeKind::Unknown:
-  case TypeKind::GenericDefinition:
-    return type.to_string();
-  }
-
-  return "Invalid";
+        if constexpr (std::is_same_v<T, hir::ModuleDeclaration>) {
+          debug::Trace::log(debug::Category::TypeChecker, "Checking module '{}'", node.name.text);
+          return check_module(node);
+        } else if constexpr (std::is_same_v<T, hir::VariableDeclaration>) {
+          debug::Trace::log(debug::Category::TypeChecker, "Checking variable declaration");
+          return check_variable(node);
+        } else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
+          return check_function(node);
+        } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
+          debug::Trace::header(debug::Category::TypeChecker, "Struct '{}'", node.name.text);
+          return check_struct(node);
+        } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
+          debug::Trace::header(debug::Category::TypeChecker, "Enum '{}'", node.name.text);
+          return check_enum(node);
+        } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
+          if (node.body.is_valid()) check_expression(node.body);
+          return context.get_env().builtins.void_type;
+        } else if constexpr (std::is_same_v<T, hir::ImportDeclaration>) {
+          return context.get_env().builtins.void_type;
+        } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
+          for (auto member : node.members) check_declaration(member);
+          return context.get_env().builtins.void_type;
+        } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
+          resolve_type(node.target);
+          resolve_type(node.capability);
+          for (auto member : node.members) check_declaration(member);
+          return context.get_env().builtins.void_type;
+        } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
+          if (node.symbol.is_valid() && !node.generic_parameters.empty()) {
+            auto type = context.get_env().types.get_or_create_generic(node.symbol, node.generic_parameters.size());
+            node.type = type;
+            context.get_env().symbols.get(node.symbol).type = type;
+          }
+          return context.get_env().builtins.void_type;
+        } else {
+          return TypeId::invalid();
+        }
+      },
+      hir_.declarations.get(id));
 }
 
-void TypeChecker::report_error(ast::Node *node, std::string message) {
-  checker::diagnostics::report_invalid_type(context, node ? node->slice : SourceSlice::EMPTY, std::move(message));
+TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
+  debug::Trace::header(debug::Category::TypeChecker, "Module '{}': checking declarations", node.name.text);
+  // Register nominal types before checking signatures so declarations can refer
+  // to structs and enums declared later in the same module.
+  for (auto declaration : node.declarations) {
+    if (!declaration.is_valid()) continue;
+    std::visit(
+        [this](auto &decl) {
+          using T = std::decay_t<decltype(decl)>;
+          if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
+            if (decl.symbol.is_valid()) {
+              decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Struct);
+              context.get_env().symbols.get(decl.symbol).type = decl.type;
+            }
+          } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
+            if (decl.symbol.is_valid()) {
+              decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Enum);
+              context.get_env().symbols.get(decl.symbol).type = decl.type;
+            }
+          } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
+            register_generic_parameters(decl.generic_parameters);
+            if (decl.symbol.is_valid() && !decl.generic_parameters.empty()) {
+              decl.type = context.get_env().types.get_or_create_generic(decl.symbol, decl.generic_parameters.size());
+              context.get_env().symbols.get(decl.symbol).type = decl.type;
+            }
+          }
+        },
+        hir_.declarations.get(declaration));
+  }
+  // Function signatures are also available before checking any function body,
+  // allowing calls to functions declared later in the module.
+  for (auto declaration : node.declarations) {
+    if (!declaration.is_valid()) continue;
+    if (hir_.is_invalid(declaration)) continue;
+    if (auto *function = std::get_if<hir::FunctionDeclaration>(&hir_.declarations.get(declaration))) make_function_type(*function);
+  }
+  for (auto declaration : node.declarations) check_declaration(declaration);
+  if (node.module.is_valid()) context.get_env().modules.get(node.module).add_state(ModuleState::Checked);
+  debug::Trace::log(debug::Category::TypeChecker, "Module '{}' type checking completed", node.name.text);
+  return context.get_env().builtins.void_type;
 }
 
 } // namespace celestia::semantic

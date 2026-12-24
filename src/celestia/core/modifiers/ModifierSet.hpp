@@ -11,10 +11,10 @@ struct ModifierSet
         value = value | modifier;
     }
 
-    constexpr void remove(Modifier modifier)
-    {
-        value = value & ~modifier;
-    }
+    // constexpr void remove(Modifier modifier)
+    // {
+    //     value = value & ~modifier;
+    // }
 
     constexpr bool has(Modifier modifier) const
     {

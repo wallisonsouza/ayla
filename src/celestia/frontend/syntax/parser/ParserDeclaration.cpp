@@ -9,9 +9,9 @@
 #include "celestia/frontend/ast/declaration/TypeDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
-#include "celestia/frontend/semantic/resolver/Trace.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 #include "celestia/frontend/syntax/parser/ParserContext.hpp"
+#include "debug/Trace.hpp"
 
 namespace celestia::syntax {
 
@@ -19,6 +19,7 @@ Match<ast::Declaration *> Parser::parse_declaration() {
 
   auto prefixes = parse_prefixes();
   auto &tokens = context.tokens();
+  debug::Trace::log(debug::Category::Parser, "[Declaration] enter token={}", static_cast<uint32_t>(tokens.kind()));
 
   switch (tokens.kind()) {
   case TokenKind::MODULE_KEYWORD: return upcast<ast::Declaration>(parse_module_declaration());
@@ -93,7 +94,7 @@ prefix Parser::parse_prefixes() {
   return prefixes;
 }
 // Enum variant
-Match<ast::EnumVariant *> Parser::parse_enum_variant() {
+Match<ast::EnumVariantDeclaration *> Parser::parse_enum_variant() {
 
   auto &tokens = context.tokens();
 
@@ -101,9 +102,9 @@ Match<ast::EnumVariant *> Parser::parse_enum_variant() {
 
   auto name_result = parse_identifier_name();
 
-  if (name_result.is_error()) { return Match<ast::EnumVariant *>::fail(); }
+  if (name_result.is_error()) { return Match<ast::EnumVariantDeclaration *>::fail(); }
 
-  if (name_result.is_no_match()) { return Match<ast::EnumVariant *>::no_match(); }
+  if (name_result.is_no_match()) { return Match<ast::EnumVariantDeclaration *>::no_match(); }
 
   auto *name = name_result.value();
 
@@ -115,14 +116,14 @@ Match<ast::EnumVariant *> Parser::parse_enum_variant() {
 
     auto arguments_result = parse_delimited_list<ast::Type *>(context, TokenKind::OPEN_PAREN, TokenKind::CLOSE_PAREN, TokenKind::COMMA, [&]() { return parse_type(); });
 
-    if (arguments_result.is_error()) { return Match<ast::EnumVariant *>::fail(); }
+    if (arguments_result.is_error()) { return Match<ast::EnumVariantDeclaration *>::fail(); }
 
-    if (arguments_result.is_no_match()) { return Match<ast::EnumVariant *>::fail(); }
+    if (arguments_result.is_no_match()) { return Match<ast::EnumVariantDeclaration *>::fail(); }
 
     arguments = std::move(arguments_result.value());
   }
 
-  return Match<ast::EnumVariant *>::ok(context.get_ast().alloc<ast::EnumVariant>(name, std::move(arguments)));
+  return Match<ast::EnumVariantDeclaration *>::ok(context.get_ast().alloc<ast::EnumVariantDeclaration>(name, std::move(arguments)));
 }
 // Enum declaration
 Match<ast::EnumDeclaration *> Parser::parse_enum_declaration(ast::GenericName *name, prefix prefixes) {
@@ -134,7 +135,7 @@ Match<ast::EnumDeclaration *> Parser::parse_enum_declaration(ast::GenericName *n
 
   tokens.skip_trivia();
 
-  auto variants_result = parse_delimited_items<ast::EnumVariant *>(context, TokenKind::OPEN_BRACE, TokenKind::CLOSE_BRACE, [&]() { return parse_enum_variant(); });
+  auto variants_result = parse_delimited_items<ast::EnumVariantDeclaration *>(context, TokenKind::OPEN_BRACE, TokenKind::CLOSE_BRACE, [&]() { return parse_enum_variant(); });
 
   if (variants_result.is_error()) { return Match<ast::EnumDeclaration *>::fail(); }
 
@@ -188,6 +189,7 @@ Match<ast::FieldDeclaration *> Parser::parse_field_declaration() {
 Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix prefixes) {
 
   auto &tokens = context.tokens();
+  debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] enter token={}", static_cast<uint32_t>(tokens.kind()));
 
   if (!tokens.match(TokenKind::LET_KEYWORD) && !tokens.match(TokenKind::CONST_KEYWORD)) { return Match<ast::VariableDeclaration *>::no_match(); }
 
@@ -195,7 +197,11 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix pref
 
   auto pattern_result = parse_pattern();
 
-  if (pattern_result.is_error() || pattern_result.is_no_match()) return Match<ast::VariableDeclaration *>::fail();
+  if (pattern_result.is_error() || pattern_result.is_no_match()) {
+    debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] pattern failed token={}", static_cast<uint32_t>(tokens.kind()));
+    return Match<ast::VariableDeclaration *>::fail();
+  }
+  debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] pattern parsed next={}", static_cast<uint32_t>(tokens.kind()));
 
   tokens.skip_trivia();
 
@@ -204,15 +210,18 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix pref
   if (tokens.match(TokenKind::ASSIGN)) {
 
     tokens.skip_trivia();
+    debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] parsing initializer token={}", static_cast<uint32_t>(tokens.kind()));
 
     auto initializer_result = parse_expression();
 
     if (!initializer_result) {
+      debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] initializer FAILED token={}", static_cast<uint32_t>(tokens.kind()));
       parser::diagnostics::report_expected_expression(context);
       return Match<ast::VariableDeclaration *>::fail();
     }
 
     initializer = initializer_result;
+    debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] initializer OK next={}", static_cast<uint32_t>(tokens.kind()));
   }
 
   auto *node = context.get_ast().alloc<ast::VariableDeclaration>(pattern_result.value(), initializer);

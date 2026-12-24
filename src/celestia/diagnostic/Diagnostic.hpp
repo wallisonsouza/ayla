@@ -1,7 +1,9 @@
+
 #pragma once
 
 #include "celestia/core/operators/BinaryOperation.hpp"
 #include "celestia/core/token/Location.hpp"
+#include "celestia/core/source/SourceLocation.hpp"
 #include "celestia/core/token/Token.hpp"
 #include "celestia/core/token/TokenKind.hpp"
 #include "celestia/frontend/semantic/id/ids.hpp"
@@ -15,7 +17,7 @@
 namespace diagnostic {
 
 //--------------------------------------------------
-// Diagnostic
+// Diagnostic code
 //--------------------------------------------------
 
 enum class DiagnosticCode : std::uint32_t {
@@ -57,17 +59,12 @@ enum class DiagnosticCode : std::uint32_t {
 //--------------------------------------------------
 
 enum class ExpectedKind {
-  Token,
-
   Identifier,
-
   Expression,
   Statement,
   Pattern,
-
   Type,
-
-  Declaration
+  Declaration,
 };
 
 enum class ExpectedPosition {
@@ -75,19 +72,18 @@ enum class ExpectedPosition {
   After,
 };
 
-struct ExpectedToken {
-  TokenKind kind;
+using ExpectedValue = std::variant<TokenKind, ExpectedKind>;
+
+struct Expected {
+  ExpectedValue value;
   ExpectedPosition position;
 };
 
-struct ExpectedCategory {
-  ExpectedKind kind;
-  ExpectedPosition position;
-};
+//--------------------------------------------------
+// Operation
+//--------------------------------------------------
 
-
-
-struct OperationTypes {
+struct BinaryOperandTypes {
   celestia::semantic::TypeId lhs;
   celestia::semantic::TypeId rhs;
 };
@@ -96,7 +92,11 @@ struct OperationTypes {
 // Diagnostic arguments
 //--------------------------------------------------
 
-using Argument = std::variant<OperationTypes, BinaryOperation, ExpectedToken, ExpectedCategory, Token *, TokenKind, celestia::semantic::TypeId, celestia::semantic::SymbolId, std::string>;
+using Argument = std::variant<std::string, Token *, Expected, BinaryOperation, BinaryOperandTypes, celestia::semantic::TypeId, celestia::semantic::SymbolId>;
+
+//--------------------------------------------------
+// Label
+//--------------------------------------------------
 
 enum class LabelCode {
   None,
@@ -108,13 +108,14 @@ enum class LabelCode {
 
   LeftOperand,
   RightOperand,
+  BinaryOperator,
 
   PreviousDeclaration,
   ConflictingDeclaration,
 };
 
 struct Label {
-  SourceSlice slice;
+  core::source::SourceLocation location;
   LabelCode code;
   std::vector<Argument> arguments;
 };
@@ -136,32 +137,39 @@ struct Diagnostic {
   Severity severity;
   DiagnosticCode code;
 
-  SourceSlice primary_slice;
+  core::source::SourceLocation primary;
 
   std::vector<Argument> arguments;
   std::vector<Label> labels;
 };
 
 //--------------------------------------------------
-// Labels
+// Label helpers
 //--------------------------------------------------
 
-inline Label label(SourceSlice slice, LabelCode code) {
-
+inline Label label(core::source::SourceLocation location, LabelCode code) {
   return {
-      .slice = slice,
+      .location = location,
       .code = code,
       .arguments = {},
   };
 }
 
-inline Label label(SourceSlice slice, LabelCode code, std::vector<Argument> arguments) {
-
+inline Label label(core::source::SourceLocation location, LabelCode code, std::vector<Argument> arguments) {
   return {
-      .slice = slice,
+      .location = location,
       .code = code,
       .arguments = std::move(arguments),
   };
+}
+
+inline Label label(SourceSlice slice, LabelCode code, const core::source::Source *source = nullptr) {
+  return label(core::source::SourceLocation{slice, source}, code);
+}
+
+inline Label label(SourceSlice slice, LabelCode code, std::vector<Argument> arguments,
+                   const core::source::Source *source = nullptr) {
+  return label(core::source::SourceLocation{slice, source}, code, std::move(arguments));
 }
 
 } // namespace diagnostic

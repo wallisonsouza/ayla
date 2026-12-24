@@ -8,12 +8,11 @@ namespace celestia::semantic {
 class ResolverStage : public Stage {
 public:
   void run(Compiler &compiler, CompilationUnit &unit) override {
+    if (!unit.hir) return;
 
-    SemanticContext ctx(compiler, unit);
-
-    Resolver resolver = Resolver(ctx);
-
-    resolver.resolve_root(unit.root);
+    SemanticContext context(compiler, unit);
+    Resolver resolver(context);
+    resolver.resolve_root();
   }
 };
 

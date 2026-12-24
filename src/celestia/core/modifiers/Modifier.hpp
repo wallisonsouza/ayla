@@ -2,36 +2,8 @@
 
 #include <cstdint>
 
-enum class Modifier : uint32_t
-{
-    None    = 0,
+enum class Modifier : uint8_t { None = 0, Mutable = 1u << 0, Static = 1u << 1, Extern = 1u << 2, Export = 1u << 3 };
 
-    Static  = 1 << 0,
-    Extern  = 1 << 1,
-    Async   = 1 << 2,
-    Inline  = 1 << 3,
-    Const   = 1 << 4
-};
+constexpr Modifier operator|(Modifier lhs, Modifier rhs) { return static_cast<Modifier>(static_cast<uint8_t>(lhs) | static_cast<uint8_t>(rhs)); }
 
-constexpr Modifier operator|(Modifier a, Modifier b)
-{
-    return static_cast<Modifier>(
-        static_cast<uint32_t>(a) |
-        static_cast<uint32_t>(b)
-    );
-}
-
-constexpr Modifier operator&(Modifier a, Modifier b)
-{
-    return static_cast<Modifier>(
-        static_cast<uint32_t>(a) &
-        static_cast<uint32_t>(b)
-    );
-}
-
-constexpr Modifier operator~(Modifier value)
-{
-    return static_cast<Modifier>(
-        ~static_cast<uint32_t>(value)
-    );
-}
+constexpr Modifier operator&(Modifier lhs, Modifier rhs) { return static_cast<Modifier>(static_cast<uint8_t>(lhs) & static_cast<uint8_t>(rhs)); }

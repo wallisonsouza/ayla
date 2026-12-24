@@ -3,7 +3,7 @@
 #include "celestia/compiler/CompilationUnit.hpp"
 #include "celestia/compiler/Compiler.hpp"
 #include "celestia/compiler/CompilerEnvironment.hpp"
-#include "celestia/frontend/semantic/resolver/ContextStack.hpp"
+#include "celestia/compiler/ContextStack.hpp"
 
 namespace celestia::semantic {
 
