@@ -238,14 +238,14 @@ inline const std::unordered_map<LabelCode, DiagnosticMessage> label_messages = {
      {
          .origin = "RESOLVER",
          .title = "previous declaration",
-         .text = "previous declaration is here",
+         .text = "first declared here",
      }},
 
     {LabelCode::ConflictingDeclaration,
      {
          .origin = "RESOLVER",
          .title = "conflicting declaration",
-         .text = "conflicting declaration is here",
+         .text = "redeclared here",
      }},
 };
 
