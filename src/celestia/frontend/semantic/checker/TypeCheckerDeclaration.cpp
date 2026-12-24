@@ -69,6 +69,11 @@ TypeId TypeChecker::make_function_type(hir::FunctionDeclaration &node) {
   }
 
   auto &function = static_cast<FunctionType &>(base);
+  function.generic_parameters.clear();
+  for (const auto &parameter : node.generic_parameters) {
+    if (!parameter.type.is_valid()) return TypeId::invalid();
+    function.generic_parameters.push_back(parameter.type);
+  }
   function.params.clear();
 
   for (auto parameter : node.parameters) {
