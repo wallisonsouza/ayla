@@ -23,8 +23,8 @@ void TypeChecker::report_type_mismatch(SourceSlice actual_slice, TypeId expected
       .arguments = {},
       .labels =
           {
-              diagnostic::label(expected_slice, diagnostic::LabelCode::ExpectedType, {expected}),
-              diagnostic::label(actual_slice, diagnostic::LabelCode::FoundType, {actual}),
+              diagnostic::label(core::source::SourceLocation{expected_slice, &context.unit.source}, diagnostic::LabelCode::ExpectedType, {expected}),
+              diagnostic::label(core::source::SourceLocation{actual_slice, &context.unit.source}, diagnostic::LabelCode::FoundType, {actual}),
           },
   });
 }
@@ -44,9 +44,9 @@ void TypeChecker::report_invalid_binary(SourceSlice slice, SourceSlice lhs_slice
           },
       .labels =
           {
-              diagnostic::label(lhs_slice, diagnostic::LabelCode::LeftOperand, {lhs}),
-              diagnostic::label({lhs_slice.end, rhs_slice.begin}, diagnostic::LabelCode::BinaryOperator, {operation, diagnostic::BinaryOperandTypes{lhs, rhs}}),
-              diagnostic::label(rhs_slice, diagnostic::LabelCode::RightOperand, {rhs}),
+              diagnostic::label(core::source::SourceLocation{lhs_slice, &context.unit.source}, diagnostic::LabelCode::LeftOperand, {lhs}),
+              diagnostic::label(core::source::SourceLocation{{lhs_slice.end, rhs_slice.begin}, &context.unit.source}, diagnostic::LabelCode::BinaryOperator, {operation, diagnostic::BinaryOperandTypes{lhs, rhs}}),
+              diagnostic::label(core::source::SourceLocation{rhs_slice, &context.unit.source}, diagnostic::LabelCode::RightOperand, {rhs}),
           },
   });
 }
@@ -58,7 +58,7 @@ void TypeChecker::report_invalid_type(SourceSlice slice, std::string message) {
       .code = diagnostic::DiagnosticCode::InvalidType,
       .primary_slice = slice,
       .arguments = {std::move(message)},
-      .labels = {diagnostic::label(slice, diagnostic::LabelCode::Location)},
+      .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
   });
 }
 
