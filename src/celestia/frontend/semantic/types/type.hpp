@@ -79,6 +79,7 @@ struct ObjectType : Type {
 struct ModuleType : ObjectType {};
 
 struct FunctionType : Type {
+  std::vector<TypeId> generic_parameters;
   std::vector<TypeId> params;
   TypeId return_type = TypeId::invalid();
 
