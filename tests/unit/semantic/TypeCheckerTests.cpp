@@ -15,7 +15,7 @@ void expect_error(const TestCompilation &compilation, size_t index, diagnostic::
   const auto &diagnostic = diagnostics[index];
   EXPECT_EQ(diagnostic.code, code);
   EXPECT_EQ(diagnostic.severity, diagnostic::Severity::Error);
-  EXPECT_EQ(diagnostic.primary_slice.begin.line, line);
+  EXPECT_EQ(diagnostic.primary.slice.begin.line, line);
 }
 
 void expect_type_label(TestCompilation &compilation, const diagnostic::Label &label, diagnostic::LabelCode code, std::string_view expected_type) {
@@ -113,8 +113,8 @@ main: fun() {
   EXPECT_EQ(diagnostic.labels[0].code, diagnostic::LabelCode::LeftOperand);
   EXPECT_EQ(diagnostic.labels[1].code, diagnostic::LabelCode::BinaryOperator);
   EXPECT_EQ(diagnostic.labels[2].code, diagnostic::LabelCode::RightOperand);
-  EXPECT_LT(diagnostic.labels[0].slice.begin.offset, diagnostic.labels[1].slice.begin.offset);
-  EXPECT_LT(diagnostic.labels[1].slice.begin.offset, diagnostic.labels[2].slice.begin.offset);
+  EXPECT_LT(diagnostic.labels[0].location.slice.begin.offset, diagnostic.labels[1].location.slice.begin.offset);
+  EXPECT_LT(diagnostic.labels[1].location.slice.begin.offset, diagnostic.labels[2].location.slice.begin.offset);
 }
 
 TEST(TypeChecker, ReportsCannotInferEmptyArrayType) {
