@@ -10,7 +10,7 @@ inline void report_redeclaration(SemanticContext &context, SymbolId symbol_id, S
       .severity = diagnostic::Severity::Error,
 
       .code = diagnostic::DiagnosticCode::RedefinedSymbol,
-      .primary_slice = {},
+      .primary_slice = slice,
 
       .arguments =
           {

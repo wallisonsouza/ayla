@@ -31,7 +31,7 @@ void SymbolCollector::collect_declaration(hir::DeclId id) {
         else if constexpr (std::is_same_v<T, hir::TypeDeclaration>)
           collect_type(node);
         else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>)
-          collect_module_init(node);
+          collect_expression(node.body);
       },
       declaration);
 }
@@ -204,7 +204,5 @@ void SymbolCollector::collect_type(hir::TypeDeclaration &node) {
 
   collect_generic_parameters(node.generic_parameters);
 }
-
-void SymbolCollector::collect_module_init(hir::ModuleInitDeclaration &node) { collect_expression(node.body); }
 
 } // namespace celestia::semantic

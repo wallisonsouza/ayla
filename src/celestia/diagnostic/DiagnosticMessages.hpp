@@ -94,7 +94,7 @@ inline const std::unordered_map<DiagnosticCode, DiagnosticMessage> messages = {
      {
          .origin = "RESOLVER",
          .title = "redefined symbol",
-         .text = "redefinition of {symbol}",
+         .text = "redefinition of {value}",
      }},
 
     {DiagnosticCode::RedefinedField,

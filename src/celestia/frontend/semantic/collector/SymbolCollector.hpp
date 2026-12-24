@@ -33,7 +33,7 @@ private:
   void collect_capability(hir::CapabilityDeclaration &node);
   void collect_impl(hir::ImplementationDeclaration &node);
   void collect_type(hir::TypeDeclaration &node);
-  void collect_module_init(hir::ModuleInitDeclaration &node);
+
 
   void collect_generic_parameters(std::vector<hir::GenericParameter> &parameters);
   void collect_pattern(hir::PatternId id, SymbolKind kind);

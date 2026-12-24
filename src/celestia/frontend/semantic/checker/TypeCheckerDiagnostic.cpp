@@ -1,3 +1,4 @@
+#include "celestia/diagnostic/Diagnostic.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 
 #include "celestia/compiler/CompilerEnvironment.hpp"
@@ -39,12 +40,12 @@ void TypeChecker::report_invalid_binary(SourceSlice slice, SourceSlice lhs_slice
       .arguments =
           {
               operation,
-              diagnostic::OperationTypes{lhs, rhs},
+              diagnostic::BinaryOperandTypes{lhs, rhs},
           },
       .labels =
           {
               diagnostic::label(lhs_slice, diagnostic::LabelCode::LeftOperand, {lhs}),
-              diagnostic::label({lhs_slice.end, rhs_slice.begin}, diagnostic::LabelCode::BinaryOperator, {operation, diagnostic::OperationTypes{lhs, rhs}}),
+              diagnostic::label({lhs_slice.end, rhs_slice.begin}, diagnostic::LabelCode::BinaryOperator, {operation, diagnostic::BinaryOperandTypes{lhs, rhs}}),
               diagnostic::label(rhs_slice, diagnostic::LabelCode::RightOperand, {rhs}),
           },
   });
