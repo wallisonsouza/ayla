@@ -5,6 +5,8 @@
 #include "celestia/core/source/Source.hpp"
 #include "celestia/diagnostic/Diagnostic.hpp"
 #include "celestia/diagnostic/StyledText.hpp"
+#include "celestia/diagnostic/DiagnosticFormatContext.hpp"
+#include "celestia/diagnostic/formatter/DiagnosticValueFormatter.hpp"
 
 #include <string>
 #include <string_view>
@@ -18,22 +20,22 @@ public:
   // Public API: plain text
   // --------------------------------------------------
 
-  static std::string format(std::string_view message, const Diagnostic &diagnostic, const CompilerEnvironment &env, const core::source::Source &source) {
-    return format(message, diagnostic.arguments, env, source);
+  static std::string format(std::string_view message, const Diagnostic &diagnostic, const DiagnosticFormatContext &context) {
+    return format(message, diagnostic.arguments, context);
   }
 
-  static std::string format(std::string_view message, LabelCode code, const std::vector<Argument> &arguments, const CompilerEnvironment &env, const core::source::Source &source) {
+  static std::string format(std::string_view message, LabelCode code, const std::vector<Argument> &arguments, const DiagnosticFormatContext &context) {
     std::string result(message);
 
-    for (const auto &argument : arguments) { format_label_argument(result, code, argument, env, source); }
+    for (const auto &argument : arguments) { format_label_argument(result, code, argument, context); }
 
     return result;
   }
 
-  static std::string format(std::string_view message, const std::vector<Argument> &arguments, const CompilerEnvironment &env, const core::source::Source &source) {
+  static std::string format(std::string_view message, const std::vector<Argument> &arguments, const DiagnosticFormatContext &context) {
     std::string result(message);
 
-    for (const auto &argument : arguments) { format_argument(result, argument, env, source); }
+    for (const auto &argument : arguments) { format_argument(result, argument, context); }
 
     return result;
   }
@@ -42,63 +44,61 @@ public:
   // Public API: styled label text
   // --------------------------------------------------
 
-  static StyledText format_styled(std::string_view message, LabelCode code, const std::vector<Argument> &arguments, const CompilerEnvironment &env, const core::source::Source &source) {
+  static StyledText format_styled(std::string_view message, LabelCode code, const std::vector<Argument> &arguments, const DiagnosticFormatContext &context) {
     StyledText result;
 
     append(result, std::string(message), TextRole::Normal);
 
-    for (const auto &argument : arguments) { format_label_argument_styled(result, code, argument, env, source); }
+    for (const auto &argument : arguments) { format_label_argument_styled(result, code, argument, context); }
 
     return result;
   }
 
 private:
-  static std::string format_type(const CompilerEnvironment &env, celestia::semantic::TypeId id);
-
   // --------------------------------------------------
   // Plain arguments
   // --------------------------------------------------
 
-  static void format_argument(std::string &result, const Argument &argument, const CompilerEnvironment &env, const core::source::Source &source) {
+  static void format_argument(std::string &result, const Argument &argument, const DiagnosticFormatContext &context) {
     std::visit([&](const auto &value) { format_argument_impl(result, value, env, source); }, argument);
   }
 
-  static void format_argument_impl(std::string &result, BinaryOperation operation, const CompilerEnvironment &, const core::source::Source &) {
+  static void format_argument_impl(std::string &result, BinaryOperation operation, const DiagnosticFormatContext &) {
     replace(result, "{operator}", format_binary_operation(operation));
   }
 
-  static void format_argument_impl(std::string &result, const OperationTypes &types, const CompilerEnvironment &env, const core::source::Source &) {
-    replace(result, "{lhs}", format_type(env, types.lhs));
-    replace(result, "{rhs}", format_type(env, types.rhs));
+  static void format_argument_impl(std::string &result, const OperationTypes &types, const DiagnosticFormatContext &context) {
+    replace(result, "{lhs}", DiagnosticValueFormatter::format(types.lhs, context));
+    replace(result, "{rhs}", DiagnosticValueFormatter::format(types.rhs, context));
   }
 
-  static void format_argument_impl(std::string &result, const std::string &value, const CompilerEnvironment &, const core::source::Source &) { replace(result, "{message}", value); }
+  static void format_argument_impl(std::string &result, const std::string &value, const DiagnosticFormatContext &) { replace(result, "{message}", value); }
 
-  template <typename T> static void format_argument_impl(std::string &result, const T &value, const CompilerEnvironment &env, const core::source::Source &source) {
-    replace(result, "{value}", format_value(value, env, source));
+  template <typename T> static void format_argument_impl(std::string &result, const T &value, const DiagnosticFormatContext &context) {
+    replace(result, "{value}", DiagnosticValueFormatter::format(value, context));
   }
 
   // --------------------------------------------------
   // Plain label arguments
   // --------------------------------------------------
 
-  static void format_label_argument(std::string &result, LabelCode code, const Argument &argument, const CompilerEnvironment &env, const core::source::Source &source) {
+  static void format_label_argument(std::string &result, LabelCode code, const Argument &argument, const DiagnosticFormatContext &context) {
     std::visit([&](const auto &value) { format_label_argument_impl(result, code, value, env, source); }, argument);
   }
 
-  static void format_label_argument_impl(std::string &result, LabelCode code, BinaryOperation operation, const CompilerEnvironment &, const core::source::Source &) {
+  static void format_label_argument_impl(std::string &result, LabelCode code, BinaryOperation operation, const DiagnosticFormatContext &) {
     if (code == LabelCode::BinaryOperator) replace(result, "{operator}", format_binary_operation(operation));
   }
 
-  static void format_label_argument_impl(std::string &result, LabelCode code, const OperationTypes &types, const CompilerEnvironment &env, const core::source::Source &) {
+  static void format_label_argument_impl(std::string &result, LabelCode code, const OperationTypes &types, const DiagnosticFormatContext &context) {
     if (code == LabelCode::BinaryOperator) {
-      replace(result, "{lhs}", format_type(env, types.lhs));
-      replace(result, "{rhs}", format_type(env, types.rhs));
+      replace(result, "{lhs}", DiagnosticValueFormatter::format(types.lhs, context));
+      replace(result, "{rhs}", DiagnosticValueFormatter::format(types.rhs, context));
     }
   }
 
-  static void format_label_argument_impl(std::string &result, LabelCode code, celestia::semantic::TypeId id, const CompilerEnvironment &env, const core::source::Source &) {
-    const std::string type = format_type(env, id);
+  static void format_label_argument_impl(std::string &result, LabelCode code, celestia::semantic::TypeId id, const DiagnosticFormatContext &context) {
+    const std::string type = DiagnosticValueFormatter::format(id, context);
 
     switch (code) {
     case LabelCode::ExpectedType:
@@ -125,31 +125,31 @@ private:
     }
   }
 
-  template <typename T> static void format_label_argument_impl(std::string &result, LabelCode, const T &value, const CompilerEnvironment &env, const core::source::Source &source) {
-    replace(result, "{value}", format_value(value, env, source));
+  template <typename T> static void format_label_argument_impl(std::string &result, LabelCode, const T &value, const DiagnosticFormatContext &context) {
+    replace(result, "{value}", DiagnosticValueFormatter::format(value, context));
   }
 
   // --------------------------------------------------
   // Styled label arguments
   // --------------------------------------------------
 
-  static void format_label_argument_styled(StyledText &result, LabelCode code, const Argument &argument, const CompilerEnvironment &env, const core::source::Source &source) {
+  static void format_label_argument_styled(StyledText &result, LabelCode code, const Argument &argument, const DiagnosticFormatContext &context) {
     std::visit([&](const auto &value) { format_label_argument_styled_impl(result, code, value, env, source); }, argument);
   }
 
-  static void format_label_argument_styled_impl(StyledText &result, LabelCode code, BinaryOperation operation, const CompilerEnvironment &, const core::source::Source &) {
+  static void format_label_argument_styled_impl(StyledText &result, LabelCode code, BinaryOperation operation, const DiagnosticFormatContext &) {
     if (code == LabelCode::BinaryOperator) replace_styled(result, "{operator}", format_binary_operation(operation), TextRole::Normal);
   }
 
-  static void format_label_argument_styled_impl(StyledText &result, LabelCode code, const OperationTypes &types, const CompilerEnvironment &env, const core::source::Source &) {
+  static void format_label_argument_styled_impl(StyledText &result, LabelCode code, const OperationTypes &types, const DiagnosticFormatContext &context) {
     if (code == LabelCode::BinaryOperator) {
-      replace_styled(result, "{lhs}", format_type(env, types.lhs), TextRole::Type);
-      replace_styled(result, "{rhs}", format_type(env, types.rhs), TextRole::Type);
+      replace_styled(result, "{lhs}", DiagnosticValueFormatter::format(types.lhs, context), TextRole::Type);
+      replace_styled(result, "{rhs}", DiagnosticValueFormatter::format(types.rhs, context), TextRole::Type);
     }
   }
 
-  static void format_label_argument_styled_impl(StyledText &result, LabelCode code, celestia::semantic::TypeId id, const CompilerEnvironment &env, const core::source::Source &) {
-    const std::string type = format_type(env, id);
+  static void format_label_argument_styled_impl(StyledText &result, LabelCode code, celestia::semantic::TypeId id, const DiagnosticFormatContext &context) {
+    const std::string type = DiagnosticValueFormatter::format(id, context);
 
     switch (code) {
     case LabelCode::ExpectedType:
@@ -176,8 +176,8 @@ private:
     }
   }
 
-  template <typename T> static void format_label_argument_styled_impl(StyledText &result, LabelCode, const T &value, const CompilerEnvironment &env, const core::source::Source &source) {
-    replace_styled(result, "{value}", format_value(value, env, source), TextRole::Normal);
+  template <typename T> static void format_label_argument_styled_impl(StyledText &result, LabelCode, const T &value, const DiagnosticFormatContext &context) {
+    replace_styled(result, "{value}", DiagnosticValueFormatter::format(value, context), TextRole::Normal);
   }
 
   // --------------------------------------------------
@@ -210,85 +210,13 @@ private:
   }
 
   // --------------------------------------------------
-  // Token
+  // Fallback value formatting
   // --------------------------------------------------
 
-  static std::string format_value(Token *token, const CompilerEnvironment &, const core::source::Source &source) {
-    if (!token) { return "unknown token"; }
-
-    switch (token->kind()) {
-    case TokenKind::NEW_LINE: return "end of statement";
-
-    case TokenKind::EndOfFile: return "end of file";
-
-    default: break;
-    }
-
-    const auto span = token->slice.get_span();
-    const auto lexeme = source.buffer.get_view(span);
-
-    return "'" + std::string(lexeme) + "'";
+  template <typename T>
+  static std::string format_value(const T &value, const DiagnosticFormatContext &context) {
+    return DiagnosticValueFormatter::format(value, context);
   }
-
-  // --------------------------------------------------
-  // TokenKind
-  // --------------------------------------------------
-
-  static std::string format_value(TokenKind kind, const CompilerEnvironment &env, const core::source::Source &) {
-    auto *desc = env.language.tokens.lookup_by_kind(kind);
-
-    if (!desc) { return "unknown token"; }
-
-    return "'" + std::string(desc->name) + "'";
-  }
-
-  // --------------------------------------------------
-  // Expected token
-  // --------------------------------------------------
-
-  static std::string format_value(const ExpectedToken &expected, const CompilerEnvironment &env, const core::source::Source &source) { return format_value(expected.kind, env, source); }
-
-  // --------------------------------------------------
-  // Expected category
-  // --------------------------------------------------
-
-  static std::string format_value(const ExpectedCategory &expected, const CompilerEnvironment &, const core::source::Source &) {
-    switch (expected.kind) {
-    case ExpectedKind::Identifier: return "an identifier";
-    case ExpectedKind::Expression: return "an expression";
-    case ExpectedKind::Statement: return "a statement";
-    case ExpectedKind::Pattern: return "a pattern";
-    case ExpectedKind::Type: return "a type";
-    case ExpectedKind::Token: return "a token";
-    case ExpectedKind::Declaration: return "a declaration";
-    }
-
-    std::unreachable();
-  }
-
-  // --------------------------------------------------
-  // Type
-  // --------------------------------------------------
-
-  static std::string format_value(celestia::semantic::TypeId id, const CompilerEnvironment &env, const core::source::Source &) { return format_type(env, id); }
-
-  // --------------------------------------------------
-  // Symbol
-  // --------------------------------------------------
-
-  static std::string format_value(celestia::semantic::SymbolId id, const CompilerEnvironment &env, const core::source::Source &) {
-    if (!id.is_valid()) { return "<invalid symbol>"; }
-
-    const auto &symbol = env.symbols.get(id);
-
-    return std::string(symbol_kind_name(symbol.kind)) + " '" + symbol.name + "'";
-  }
-
-  // --------------------------------------------------
-  // Fallback
-  // --------------------------------------------------
-
-  template <typename T> static std::string format_value(const T &, const CompilerEnvironment &, const core::source::Source &) { return "<unknown value>"; }
 
   // --------------------------------------------------
   // Replace all occurrences: plain text
