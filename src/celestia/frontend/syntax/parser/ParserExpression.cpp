@@ -746,7 +746,7 @@ std::optional<std::vector<ast::Type *>> Parser::parse_type_arguments() {
 // call
 // ------------------------------------------------------------
 
-ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee, std::vector<ast::Type *> generic_arguments) {
+ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee) {
 
   assert(callee);
 

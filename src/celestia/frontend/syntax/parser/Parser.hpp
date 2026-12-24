@@ -140,7 +140,7 @@ private:
 
   ast::Expression *parse_index_access(ast::Expression *);
 
-  ast::CallExpressionNode *parse_call(celestia::ast::Expression *callee, std::vector<ast::Type *> generic_arguments);
+  ast::CallExpressionNode *parse_call(celestia::ast::Expression *callee);
 
   ast::Expression *parse_identifier_expression();
   ast::Expression *parse_array_literal();
