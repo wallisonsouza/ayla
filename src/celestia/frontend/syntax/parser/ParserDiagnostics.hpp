@@ -42,8 +42,8 @@ inline void report_expected(ParseContext &context, TokenKind expected) {
   report(context, diagnostic::DiagnosticCode::Expected,
          {
 
-             diagnostic::ExpectedToken{
-                 .kind = expected,
+             diagnostic::Expected{
+                 .value = expected,
                  .position = diagnostic::ExpectedPosition::Before,
              },
 
@@ -59,8 +59,8 @@ inline void report_expected(ParseContext &context, diagnostic::ExpectedKind expe
   report(context, diagnostic::DiagnosticCode::Expected,
          {
 
-             diagnostic::ExpectedCategory{
-                 .kind = expected,
+             diagnostic::Expected{
+                 .value = expected,
                  .position = diagnostic::ExpectedPosition::Before,
              },
 
@@ -74,8 +74,8 @@ inline void report_missing(ParseContext &context, TokenKind expected) {
   report(context, diagnostic::DiagnosticCode::Expected,
          {
 
-             diagnostic::ExpectedToken{
-                 .kind = expected,
+             diagnostic::Expected{
+                 .value = expected,
                  .position = diagnostic::ExpectedPosition::Before,
              },
 
