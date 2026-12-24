@@ -11,7 +11,7 @@ void SymbolCollector::collect_declaration(hir::DeclId id) {
   auto &declaration = hir_.declarations.get(id);
 
   std::visit(
-      [this](auto &node) {
+      [this, id](auto &node) {
         using T = std::decay_t<decltype(node)>;
 
         if constexpr (std::is_same_v<T, hir::ModuleDeclaration>)
