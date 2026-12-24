@@ -90,7 +90,7 @@ void AstDumper::dump_type_declaration(const ast::TypeDeclaration *node) {
   object.list("GenericParameters", node->name->parameters);
 }
 
-void AstDumper::dump_enum_variant(const ast::EnumVariant *node) {
+void AstDumper::dump_enum_variant(const ast::EnumVariantDeclaration *node) {
 
   auto g = context.object("EnumVariant");
 

@@ -94,7 +94,7 @@ prefix Parser::parse_prefixes() {
   return prefixes;
 }
 // Enum variant
-Match<ast::EnumVariant *> Parser::parse_enum_variant() {
+Match<ast::EnumVariantDeclaration *> Parser::parse_enum_variant() {
 
   auto &tokens = context.tokens();
 
@@ -102,9 +102,9 @@ Match<ast::EnumVariant *> Parser::parse_enum_variant() {
 
   auto name_result = parse_identifier_name();
 
-  if (name_result.is_error()) { return Match<ast::EnumVariant *>::fail(); }
+  if (name_result.is_error()) { return Match<ast::EnumVariantDeclaration *>::fail(); }
 
-  if (name_result.is_no_match()) { return Match<ast::EnumVariant *>::no_match(); }
+  if (name_result.is_no_match()) { return Match<ast::EnumVariantDeclaration *>::no_match(); }
 
   auto *name = name_result.value();
 
@@ -116,14 +116,14 @@ Match<ast::EnumVariant *> Parser::parse_enum_variant() {
 
     auto arguments_result = parse_delimited_list<ast::Type *>(context, TokenKind::OPEN_PAREN, TokenKind::CLOSE_PAREN, TokenKind::COMMA, [&]() { return parse_type(); });
 
-    if (arguments_result.is_error()) { return Match<ast::EnumVariant *>::fail(); }
+    if (arguments_result.is_error()) { return Match<ast::EnumVariantDeclaration *>::fail(); }
 
-    if (arguments_result.is_no_match()) { return Match<ast::EnumVariant *>::fail(); }
+    if (arguments_result.is_no_match()) { return Match<ast::EnumVariantDeclaration *>::fail(); }
 
     arguments = std::move(arguments_result.value());
   }
 
-  return Match<ast::EnumVariant *>::ok(context.get_ast().alloc<ast::EnumVariant>(name, std::move(arguments)));
+  return Match<ast::EnumVariantDeclaration *>::ok(context.get_ast().alloc<ast::EnumVariantDeclaration>(name, std::move(arguments)));
 }
 // Enum declaration
 Match<ast::EnumDeclaration *> Parser::parse_enum_declaration(ast::GenericName *name, prefix prefixes) {
@@ -135,7 +135,7 @@ Match<ast::EnumDeclaration *> Parser::parse_enum_declaration(ast::GenericName *n
 
   tokens.skip_trivia();
 
-  auto variants_result = parse_delimited_items<ast::EnumVariant *>(context, TokenKind::OPEN_BRACE, TokenKind::CLOSE_BRACE, [&]() { return parse_enum_variant(); });
+  auto variants_result = parse_delimited_items<ast::EnumVariantDeclaration *>(context, TokenKind::OPEN_BRACE, TokenKind::CLOSE_BRACE, [&]() { return parse_enum_variant(); });
 
   if (variants_result.is_error()) { return Match<ast::EnumDeclaration *>::fail(); }
 

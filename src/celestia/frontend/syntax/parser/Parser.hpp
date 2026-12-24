@@ -58,7 +58,7 @@ public:
 
   Match<ast::VariableDeclaration *> parse_variable_declaration(std::vector<ast::DeclarationPrefix *> prefixes);
 
-  Match<ast::EnumVariant *> parse_enum_variant();
+  Match<ast::EnumVariantDeclaration *> parse_enum_variant();
 
   Match<ast::GenericName *> parse_generic_name();
 

@@ -72,8 +72,8 @@ template <> struct NodeTraits<EnumVariantPattern> {
   static constexpr NodeKind kind = NodeKind::EnumVariantPattern;
 };
 
-template <> struct NodeTraits<EnumVariant> {
-  static constexpr NodeKind kind = NodeKind::EnumVariant;
+template <> struct NodeTraits<EnumVariantDeclaration> {
+  static constexpr NodeKind kind = NodeKind::EnumVariantDeclaration;
 };
 
 template <> struct NodeTraits<EnumDeclaration> {

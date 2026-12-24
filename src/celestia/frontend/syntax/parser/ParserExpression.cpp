@@ -817,7 +817,6 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee, std::vector
 
   if (close) node->slice.extend_to(close->slice);
 
-
   debug::Trace::header(debug::Category::Parser, "[Call] success");
 
   return node;

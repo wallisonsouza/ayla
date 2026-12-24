@@ -90,7 +90,7 @@ private:
     // Declarations
     dispatcher.bind<ast::VariableDeclaration, &AstDumper::dump_variable_declaration>();
 
-    dispatcher.bind<ast::EnumVariant, &AstDumper::dump_enum_variant>();
+    dispatcher.bind<ast::EnumVariantDeclaration, &AstDumper::dump_enum_variant>();
 
     dispatcher.bind<ast::EnumDeclaration, &AstDumper::dump_enum_declaration>();
 
@@ -169,7 +169,7 @@ private:
   void dump_import_statement(const ast::ImportDeclaration *node);
 
   // Declarations
-  void dump_enum_variant(const ast::EnumVariant *node);
+  void dump_enum_variant(const ast::EnumVariantDeclaration *node);
   void dump_enum_variant_pattern(const ast::EnumVariantPattern *node);
 
   void dump_enum_declaration(const ast::EnumDeclaration *node);
