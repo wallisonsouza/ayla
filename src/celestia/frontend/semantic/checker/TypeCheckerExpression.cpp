@@ -369,14 +369,80 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
     return TypeId::invalid();
   }
 
-  for (size_t i = 0; i < node.arguments.size(); ++i) {
-    debug::Trace::log(debug::Category::TypeChecker, "Argument {} expects {}", i, describe_type(function.params[i]));
-    const TypeId actual = check_expression(node.arguments[i], ExpectedType{function.params[i], node.info.slice});
-    if (!actual.is_valid() || !is_assignable(function.params[i], actual)) return TypeId::invalid();
+  // Infer generic arguments from value arguments before checking them against
+  // the specialized parameter types. Otherwise T is treated as a concrete type
+  // and calls such as identity(10) incorrectly report T != int.
+  std::vector<TypeId> generic_arguments(function.generic_parameters.size(), TypeId::invalid());
+  if (!function.generic_parameters.empty()) {
+    auto infer = [&](auto &&self, TypeId pattern, TypeId actual) -> bool {
+      for (size_t i = 0; i < function.generic_parameters.size(); ++i) {
+        if (pattern != function.generic_parameters[i]) continue;
+        if (!generic_arguments[i].is_valid()) {
+          generic_arguments[i] = actual;
+          return true;
+        }
+        return is_same_type(generic_arguments[i], actual);
+      }
+
+      const auto &pattern_type = context.get_env().types.get(pattern);
+      if (pattern_type.kind == TypeKind::GenericInstance) {
+        const auto &pattern_instance = static_cast<const GenericInstanceType &>(pattern_type);
+        const auto &actual_type = context.get_env().types.get(actual);
+        if (actual_type.kind != TypeKind::GenericInstance) return false;
+
+        const auto &actual_instance = static_cast<const GenericInstanceType &>(actual_type);
+        if (pattern_instance.constructor != actual_instance.constructor ||
+            pattern_instance.arguments.size() != actual_instance.arguments.size()) return false;
+
+        for (size_t i = 0; i < pattern_instance.arguments.size(); ++i)
+          if (!self(self, pattern_instance.arguments[i], actual_instance.arguments[i])) return false;
+        return true;
+      }
+
+      return is_assignable(pattern, actual);
+    };
+
+    for (size_t i = 0; i < node.arguments.size(); ++i) {
+      const TypeId actual = check_expression(node.arguments[i]);
+      if (!actual.is_valid()) return TypeId::invalid();
+
+      if (!infer(infer, function.params[i], actual)) {
+        report_type_mismatch(node.info.slice, function.params[i], actual);
+        return TypeId::invalid();
+      }
+    }
+
+    for (size_t i = 0; i < generic_arguments.size(); ++i) {
+      if (!generic_arguments[i].is_valid()) {
+        report_invalid_type(node.info.slice, "could not infer generic argument " + std::to_string(i + 1));
+        return TypeId::invalid();
+      }
+    }
   }
 
-  debug::Trace::log(debug::Category::TypeChecker, "Call result -> {}", describe_type(function.return_type));
-  return function.return_type;
+  std::vector<TypeId> parameter_types;
+  parameter_types.reserve(function.params.size());
+  for (TypeId parameter : function.params) {
+    TypeId specialized = function.generic_parameters.empty()
+        ? parameter
+        : substitute_generic_type(parameter, function.generic_parameters, generic_arguments);
+    if (!specialized.is_valid()) return TypeId::invalid();
+    parameter_types.push_back(specialized);
+  }
+
+  const TypeId return_type = function.generic_parameters.empty()
+      ? function.return_type
+      : substitute_generic_type(function.return_type, function.generic_parameters, generic_arguments);
+  if (!return_type.is_valid()) return TypeId::invalid();
+
+  for (size_t i = 0; i < node.arguments.size(); ++i) {
+    debug::Trace::log(debug::Category::TypeChecker, "Argument {} expects {}", i, describe_type(parameter_types[i]));
+    const TypeId actual = check_expression(node.arguments[i], ExpectedType{parameter_types[i], node.info.slice});
+    if (!actual.is_valid() || !is_assignable(parameter_types[i], actual)) return TypeId::invalid();
+  }
+
+  debug::Trace::log(debug::Category::TypeChecker, "Call result -> {}", describe_type(return_type));
+  return return_type;
 }
 
 TypeId TypeChecker::check_if(hir::IfExpression &node, ExpectedType expected) {
