@@ -95,6 +95,9 @@ private:
         line(d + 1, "Callee:"); dump_expression(p, n.callee, d + 2);
         line(d + 1, "Arguments:");
         for (auto a : n.arguments) dump_expression(p, a, d + 2);
+      } else if constexpr (std::is_same_v<T, hir::EnumVariantExpression>) {
+        line(d, "EnumVariantExpression '" + n.name.text + "' [symbol=" + symbol(n.symbol) + ", type=" + type(n.type) + "]");
+        for (auto a : n.arguments) dump_expression(p, a, d + 1);
       } else if constexpr (std::is_same_v<T, hir::NumberLiteral>) {
         line(d, "Number '" + n.value + "' [type=" + type(n.type) + "]");
       } else if constexpr (std::is_same_v<T, hir::StringLiteral>) {
@@ -118,7 +121,7 @@ private:
         line(d, "IndexAccess [type=" + type(n.type) + "]");
         dump_expression(p, n.base, d + 1); dump_expression(p, n.index, d + 1);
       } else if constexpr (std::is_same_v<T, hir::BlockExpression>) {
-        line(d, "Block [scope=" + symbol(n.scope) + ", type=" + type(n.type) + "]");
+        line(d, "Block [scope=" + std::to_string(n.scope.index()) + ", type=" + type(n.type) + "]");
         for (const auto &item : n.items) std::visit([&](auto child) {
           using I = decltype(child);
           if constexpr (std::is_same_v<I, hir::DeclId>) dump_declaration(p, child, d + 1);
@@ -142,7 +145,7 @@ private:
         line(d, "StructLiteral [type=" + type(n.type) + "]");
         dump_type(p, n.type_expression, d + 1);
         for (const auto &f : n.fields) { line(d + 1, "Field '" + f.name.text + "'"); dump_expression(p, f.value, d + 2); }
-      } else {
+      } else if constexpr (std::is_same_v<T, hir::MatchExpression>) {
         line(d, "MatchExpression [type=" + type(n.type) + "]");
         dump_expression(p, n.value, d + 1);
         for (const auto &arm : n.arms) { dump_pattern(p, arm.pattern, d + 1); dump_expression(p, arm.body, d + 1); }
