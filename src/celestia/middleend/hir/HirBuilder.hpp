@@ -16,7 +16,7 @@
 #include "celestia/frontend/ast/expression/BlockExpression.hpp"
 #include "celestia/frontend/ast/expression/BoolLiteral.hpp"
 #include "celestia/frontend/ast/expression/CallExpression.hpp"
-#include "celestia/frontend/ast/expression/GenericApplicationExpression.hpp"
+// #include "celestia/frontend/ast/expression/GenericApplicationExpression.hpp"
 #include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
 #include "celestia/frontend/ast/expression/IfExpression.hpp"
 #include "celestia/frontend/ast/expression/IndexAcessExpression.hpp"

@@ -16,7 +16,7 @@
 #include "celestia/frontend/ast/declaration/TypeDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
 #include "celestia/frontend/ast/expression/BoolLiteral.hpp"
-#include "celestia/frontend/ast/expression/GenericApplicationExpression.hpp"
+// #include "celestia/frontend/ast/expression/GenericApplicationExpression.hpp"
 
 #include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
 #include "celestia/frontend/ast/statements/ExpressionStatementNode.hpp"
