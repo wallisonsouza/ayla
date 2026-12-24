@@ -2,6 +2,7 @@
 #include "celestia/frontend/ast/expression/AssignmentExpression.hpp"
 #include "celestia/frontend/ast/expression/BinaryExpression.hpp"
 #include "celestia/frontend/ast/expression/CallExpression.hpp"
+#include "celestia/frontend/ast/expression/GenericApplicationExpression.hpp"
 #include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
 #include "celestia/frontend/ast/expression/IndexAcessExpression.hpp"
 #include "celestia/frontend/ast/expression/MemberAccessExpression.hpp"
@@ -34,6 +35,12 @@ void AstDumper::dump_call_expression(const ast::CallExpressionNode *node) {
 
   g.field("Callee", node->callee);
   g.list("Arguments", node->arguments);
+}
+
+void AstDumper::dump_generic_application_expression(const ast::GenericApplicationExpressionNode *node) {
+  auto g = context.object(ast::node_kind_name(node->kind));
+  g.field("Expression", node->expression);
+  g.list("TypeArguments", node->arguments);
 }
 
 void AstDumper::dump_while_expression(const ast::WhileExpression *node) {
