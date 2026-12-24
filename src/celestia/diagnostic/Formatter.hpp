@@ -81,6 +81,14 @@ private:
     replace_styled(result, "{message}", value, TextRole::Normal);
   }
 
+  static void format_argument_impl(StyledText &result, celestia::semantic::TypeId id, const DiagnosticFormatContext &context) {
+    replace_styled(result, "{value}", DiagnosticValueFormatter::format(id, context), TextRole::Type);
+  }
+
+  static void format_argument_impl(StyledText &result, celestia::semantic::SymbolId id, const DiagnosticFormatContext &context) {
+    replace_styled(result, "{value}", DiagnosticValueFormatter::format(id, context), TextRole::Symbol);
+  }
+
   template <typename T>
   static void format_argument_impl(StyledText &result, const T &value, const DiagnosticFormatContext &context) {
     replace_styled(result, "{value}", DiagnosticValueFormatter::format(value, context), TextRole::Normal);
