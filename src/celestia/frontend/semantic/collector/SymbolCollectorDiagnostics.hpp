@@ -14,7 +14,7 @@ inline void report_redeclaration(SemanticContext &context, SymbolId symbol_id, S
 
       .arguments =
           {
-              symbol_id,
+
           },
 
       .labels =

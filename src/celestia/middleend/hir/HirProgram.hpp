@@ -15,17 +15,13 @@ struct HIR {
   Arena<TypeExpression, TypeExprId> types;
   std::vector<DeclId> root_modules;
 
-  // Declarations rejected during symbol collection must not be checked again.
   std::unordered_set<DeclId> invalid_declarations;
 
   void mark_invalid(DeclId id) {
     if (id.is_valid()) invalid_declarations.insert(id);
   }
 
-  [[nodiscard]] bool is_invalid(DeclId id) const {
-    return invalid_declarations.contains(id);
-  }
+  [[nodiscard]] bool is_invalid(DeclId id) const { return invalid_declarations.contains(id); }
 };
-
 
 } // namespace celestia::hir

@@ -33,11 +33,8 @@ void SymbolCollector::collect_declaration(hir::DeclId id) {
         else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>)
           collect_expression(node.body);
 
-        if constexpr (std::is_same_v<T, hir::FunctionDeclaration> ||
-                      std::is_same_v<T, hir::StructDeclaration> ||
-                      std::is_same_v<T, hir::EnumDeclaration> ||
-                      std::is_same_v<T, hir::CapabilityDeclaration> ||
-                      std::is_same_v<T, hir::TypeDeclaration>) {
+        if constexpr (std::is_same_v<T, hir::FunctionDeclaration> || std::is_same_v<T, hir::StructDeclaration> || std::is_same_v<T, hir::EnumDeclaration> ||
+                      std::is_same_v<T, hir::CapabilityDeclaration> || std::is_same_v<T, hir::TypeDeclaration>) {
           if (!node.symbol.is_valid()) hir_.mark_invalid(id);
         }
       },
