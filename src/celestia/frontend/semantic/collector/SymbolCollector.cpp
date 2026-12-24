@@ -47,7 +47,8 @@ SymbolId SymbolCollector::declare_symbol(std::string_view name, SymbolKind kind,
     return SymbolId::invalid();
   }
 
-  const auto symbol_id = context.get_env().symbols.create_symbol(std::string(name), kind, exported);
+  const auto symbol_id = context.get_env().symbols.create_symbol(
+      std::string(name), kind, exported, slice, &context.unit.source);
 
   if (!symbol_id.is_valid()) throw std::logic_error("failed to create symbol");
 
