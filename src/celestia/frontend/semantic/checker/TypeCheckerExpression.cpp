@@ -373,7 +373,9 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   // the specialized parameter types. Otherwise T is treated as a concrete type
   // and calls such as identity(10) incorrectly report T != int.
   std::vector<TypeId> generic_arguments(function.generic_parameters.size(), TypeId::invalid());
+  std::vector<TypeId> actual_argument_types;
   if (!function.generic_parameters.empty()) {
+    actual_argument_types.reserve(node.arguments.size());
     auto infer = [&](auto &&self, TypeId pattern, TypeId actual) -> bool {
       for (size_t i = 0; i < function.generic_parameters.size(); ++i) {
         if (pattern != function.generic_parameters[i]) continue;
@@ -405,6 +407,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
     for (size_t i = 0; i < node.arguments.size(); ++i) {
       const TypeId actual = check_expression(node.arguments[i]);
       if (!actual.is_valid()) return TypeId::invalid();
+      actual_argument_types.push_back(actual);
 
       if (!infer(infer, function.params[i], actual)) {
         report_type_mismatch(node.info.slice, function.params[i], actual);
@@ -437,6 +440,15 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
 
   for (size_t i = 0; i < node.arguments.size(); ++i) {
     debug::Trace::log(debug::Category::TypeChecker, "Argument {} expects {}", i, describe_type(parameter_types[i]));
+
+    if (!function.generic_parameters.empty()) {
+      if (!is_assignable(parameter_types[i], actual_argument_types[i])) {
+        report_type_mismatch(node.info.slice, parameter_types[i], actual_argument_types[i]);
+        return TypeId::invalid();
+      }
+      continue;
+    }
+
     const TypeId actual = check_expression(node.arguments[i], ExpectedType{parameter_types[i], node.info.slice});
     if (!actual.is_valid() || !is_assignable(parameter_types[i], actual)) return TypeId::invalid();
   }
