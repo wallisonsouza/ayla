@@ -56,7 +56,7 @@ void TypeChecker::report_invalid_type(SourceSlice slice, std::string message) {
   context.unit.diagnostics.report({
       .severity = diagnostic::Severity::Error,
       .code = diagnostic::DiagnosticCode::InvalidType,
-      .primary_slice = slice,
+      .primary = core::source::SourceLocation{slice, &context.unit.source},
       .arguments = {std::move(message)},
       .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
   });
@@ -67,7 +67,7 @@ void TypeChecker::report_cannot_infer(SourceSlice slice) {
   context.unit.diagnostics.report({
       .severity = diagnostic::Severity::Error,
       .code = diagnostic::DiagnosticCode::CannotInferType,
-      .primary_slice = slice,
+      .primary = core::source::SourceLocation{slice, &context.unit.source},
       .arguments = {},
       .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
   });
