@@ -3,6 +3,7 @@
 
 #include "celestia/core/operators/BinaryOperation.hpp"
 #include "celestia/core/token/Location.hpp"
+#include "celestia/core/source/SourceLocation.hpp"
 #include "celestia/core/token/Token.hpp"
 #include "celestia/core/token/TokenKind.hpp"
 #include "celestia/frontend/semantic/id/ids.hpp"
@@ -12,8 +13,6 @@
 #include <utility>
 #include <variant>
 #include <vector>
-
-namespace core::source { struct Source; }
 
 namespace diagnostic {
 
@@ -116,10 +115,9 @@ enum class LabelCode {
 };
 
 struct Label {
-  SourceSlice slice;
+  core::source::SourceLocation location;
   LabelCode code;
   std::vector<Argument> arguments;
-  const core::source::Source *source = nullptr;
 };
 
 //--------------------------------------------------
@@ -149,23 +147,29 @@ struct Diagnostic {
 // Label helpers
 //--------------------------------------------------
 
-inline Label label(SourceSlice slice, LabelCode code, const core::source::Source *source = nullptr) {
+inline Label label(core::source::SourceLocation location, LabelCode code) {
   return {
-      .slice = slice,
+      .location = location,
       .code = code,
       .arguments = {},
-      .source = source,
   };
 }
 
-inline Label label(SourceSlice slice, LabelCode code, std::vector<Argument> arguments,
-                    const core::source::Source *source = nullptr) {
+inline Label label(core::source::SourceLocation location, LabelCode code, std::vector<Argument> arguments) {
   return {
-      .slice = slice,
+      .location = location,
       .code = code,
       .arguments = std::move(arguments),
-      .source = source,
   };
+}
+
+inline Label label(SourceSlice slice, LabelCode code, const core::source::Source *source = nullptr) {
+  return label(core::source::SourceLocation{slice, source}, code);
+}
+
+inline Label label(SourceSlice slice, LabelCode code, std::vector<Argument> arguments,
+                   const core::source::Source *source = nullptr) {
+  return label(core::source::SourceLocation{slice, source}, code, std::move(arguments));
 }
 
 } // namespace diagnostic
