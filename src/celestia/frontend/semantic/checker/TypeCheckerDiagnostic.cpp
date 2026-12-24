@@ -19,7 +19,7 @@ void TypeChecker::report_type_mismatch(SourceSlice actual_slice, TypeId expected
   context.unit.diagnostics.report({
       .severity = diagnostic::Severity::Error,
       .code = diagnostic::DiagnosticCode::TypeMismatch,
-      .primary_slice = actual_slice,
+      .primary = core::source::SourceLocation{actual_slice, &context.unit.source},
       .arguments = {},
       .labels =
           {
@@ -36,7 +36,7 @@ void TypeChecker::report_invalid_binary(SourceSlice slice, SourceSlice lhs_slice
   context.unit.diagnostics.report({
       .severity = diagnostic::Severity::Error,
       .code = diagnostic::DiagnosticCode::InvalidBinaryOperation,
-      .primary_slice = slice,
+      .primary = core::source::SourceLocation{slice, &context.unit.source},
       .arguments =
           {
               operation,
