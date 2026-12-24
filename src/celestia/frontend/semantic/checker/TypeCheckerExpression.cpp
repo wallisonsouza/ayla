@@ -219,7 +219,7 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
       return operand;
     } else if constexpr (std::is_same_v<T, hir::GenericApplicationExpression>)
       return check_generic_application(node);
-        } else if constexpr (std::is_same_v<T, hir::CallExpression>)
+    else if constexpr (std::is_same_v<T, hir::CallExpression>)
           return check_call(node);
         else if constexpr (std::is_same_v<T, hir::AssignmentExpression>) {
     TypeId target = check_expression(node.target);
