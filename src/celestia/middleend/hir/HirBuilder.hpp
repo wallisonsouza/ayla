@@ -251,15 +251,31 @@ private:
       });
     }
 
+    case ast::NodeKind::GenericApplication: {
+      const auto *expression = static_cast<const ast::GenericApplicationExpressionNode *>(node);
+
+      GenericApplicationExpression result{
+          .info = node_info(expression),
+          .expression = build_expression(expression->expression),
+      };
+
+      for (const auto *argument : expression->arguments) {
+        if (argument) { result.arguments.push_back(build_type(argument)); }
+      }
+
+      return hir_->expressions.add(std::move(result));
+    }
+    
     case ast::NodeKind::Call: {
       const auto *expression = static_cast<const ast::CallExpressionNode *>(node);
+
       CallExpression result{
           .info = node_info(expression),
           .callee = build_expression(expression->callee),
       };
 
       for (const auto *argument : expression->arguments) {
-        if (argument) result.arguments.push_back(build_expression(argument));
+        if (argument) { result.arguments.push_back(build_expression(argument)); }
       }
 
       return hir_->expressions.add(std::move(result));

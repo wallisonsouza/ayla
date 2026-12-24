@@ -1,9 +1,9 @@
 module main
 
 identity<T>: fun(value: T) -> T {
-    return value
+  
 }
 
 main: fun() {
-    let result = identity<Int>(10)
+    let result = identity(10)
 }
