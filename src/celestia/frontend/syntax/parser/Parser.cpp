@@ -73,7 +73,7 @@ void Parser::run() {
     root->modules.push_back(module);
   }
 
-  context.unit.set_root(root);
+  context.unit.root = root;
 }
 
 // Implicit module

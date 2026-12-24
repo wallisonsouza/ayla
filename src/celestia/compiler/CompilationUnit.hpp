@@ -28,11 +28,7 @@ struct CompilationUnit {
 
   std::vector<celestia::semantic::ModuleId> modules;
 
-  celestia::semantic::SemanticInfo semantic;
-
   std::unique_ptr<celestia::hir::HIR> hir;
-
-  void set_root(celestia::ast::RootNode *r) { root = r; }
 
   CompilationUnit(core::source::Source &source) : source(source) {}
 };

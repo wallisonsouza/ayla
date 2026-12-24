@@ -15,29 +15,29 @@ public:
 
     auto &program = compiler.ir_program();
 
-    for (auto *mod : unit.root->modules) {
+    // for (auto *mod : unit.root->modules) {
 
-      if (!mod) continue;
+    //   if (!mod) continue;
 
-      // Recuperar o ModuleId semântico da declaração.
-      const auto module_id = unit.semantic.module(mod);
+    //   // Recuperar o ModuleId semântico da declaração.
+    //   const auto module_id = unit.semantic.module(mod);
 
-      if (!module_id.is_valid()) continue;
+    //   if (!module_id.is_valid()) continue;
 
-      // Obter ou criar o módulo IR correspondente.
-      auto ir_module_id = compiler.get_ir_module(module_id);
+    //   // Obter ou criar o módulo IR correspondente.
+    //   auto ir_module_id = compiler.get_ir_module(module_id);
 
-      if (!ir_module_id.is_valid()) ir_module_id = compiler.create_ir_module(module_id);
+    //   if (!ir_module_id.is_valid()) ir_module_id = compiler.create_ir_module(module_id);
 
-      if (!ir_module_id.is_valid()) continue;
+    //   if (!ir_module_id.is_valid()) continue;
 
-      celestia::ir::IRContext ir(program, ir_module_id);
+    //   celestia::ir::IRContext ir(program, ir_module_id);
 
-      celestia::lowering::LoweringContext ctx(ir, compiler, unit);
+    //   celestia::lowering::LoweringContext ctx(ir, compiler, unit);
 
-      celestia::lowering::Lowering lowering(ctx);
+    //   celestia::lowering::Lowering lowering(ctx);
 
-      lowering.lower_module_declaration(mod);
-    }
+    //   lowering.lower_module_declaration(mod);
+    // }
   }
 };
