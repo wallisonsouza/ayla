@@ -5,6 +5,7 @@
 #include "celestia/frontend/semantic/types/type.hpp"
 
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 class TypeManager {
