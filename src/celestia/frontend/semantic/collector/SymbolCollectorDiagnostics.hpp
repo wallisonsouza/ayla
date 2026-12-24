@@ -4,24 +4,17 @@
 namespace celestia::semantic::collector::diagnostics {
 
 inline void report_redeclaration(SemanticContext &context, SymbolId symbol_id, SourceSlice slice) {
+  const auto &existing = context.get_env().symbols.get(symbol_id);
 
   context.unit.diagnostics.report({
-
       .severity = diagnostic::Severity::Error,
-
       .code = diagnostic::DiagnosticCode::RedefinedSymbol,
       .primary_slice = slice,
-
-      .arguments =
-          {
-
-          },
-
-      .labels =
-          {
-              diagnostic::label(slice, diagnostic::LabelCode::ConflictingDeclaration),
-          },
-
+      .arguments = {symbol_id},
+      .labels = {
+          diagnostic::label(slice, diagnostic::LabelCode::ConflictingDeclaration, &context.unit.source),
+          diagnostic::label(existing.declaration, diagnostic::LabelCode::PreviousDeclaration, existing.source),
+      },
   });
 }
 
