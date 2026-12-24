@@ -67,7 +67,7 @@ private:
     replace(result, "{operator}", format_binary_operation(operation));
   }
 
-  static void format_argument_impl(std::string &result, const OperationTypes &types, const DiagnosticFormatContext &context) {
+  static void format_argument_impl(std::string &result, const BinaryOperandTypes &types, const DiagnosticFormatContext &context) {
     replace(result, "{lhs}", DiagnosticValueFormatter::format(types.lhs, context));
     replace(result, "{rhs}", DiagnosticValueFormatter::format(types.rhs, context));
   }
@@ -90,7 +90,7 @@ private:
     if (code == LabelCode::BinaryOperator) replace(result, "{operator}", format_binary_operation(operation));
   }
 
-  static void format_label_argument_impl(std::string &result, LabelCode code, const OperationTypes &types, const DiagnosticFormatContext &context) {
+  static void format_label_argument_impl(std::string &result, LabelCode code, const BinaryOperandTypes &types, const DiagnosticFormatContext &context) {
     if (code == LabelCode::BinaryOperator) {
       replace(result, "{lhs}", DiagnosticValueFormatter::format(types.lhs, context));
       replace(result, "{rhs}", DiagnosticValueFormatter::format(types.rhs, context));
@@ -141,7 +141,7 @@ private:
     if (code == LabelCode::BinaryOperator) replace_styled(result, "{operator}", format_binary_operation(operation), TextRole::Normal);
   }
 
-  static void format_label_argument_styled_impl(StyledText &result, LabelCode code, const OperationTypes &types, const DiagnosticFormatContext &context) {
+  static void format_label_argument_styled_impl(StyledText &result, LabelCode code, const BinaryOperandTypes &types, const DiagnosticFormatContext &context) {
     if (code == LabelCode::BinaryOperator) {
       replace_styled(result, "{lhs}", DiagnosticValueFormatter::format(types.lhs, context), TextRole::Type);
       replace_styled(result, "{rhs}", DiagnosticValueFormatter::format(types.rhs, context), TextRole::Type);
