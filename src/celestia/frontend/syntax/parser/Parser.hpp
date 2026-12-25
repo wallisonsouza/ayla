@@ -124,6 +124,7 @@ private:
   ast::BlockExpression *parse_block_expression();
 
   Match<std::vector<ast::BlockItem *>> parse_block_items();
+  void synchronize_block_item();
 
   ast::Expression *parse_struct_literal(celestia::ast::Identifier *name);
 
@@ -154,7 +155,9 @@ private:
     case TokenKind::IMPL_KEYWORD:
     case TokenKind::TYPE_KEYWORD:
     case TokenKind::MODULE_KEYWORD:
-    case TokenKind::IMPORT_KEYWORD: return true;
+    case TokenKind::IMPORT_KEYWORD:
+    case TokenKind::LET_KEYWORD:
+    case TokenKind::CONST_KEYWORD: return true;
 
     default: return false;
     }
