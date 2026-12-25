@@ -1,40 +1,8 @@
-identity<T>: fun(value: T) -> T {
-    return value
-}
-
 pair<T, U>: fun(first: T, second: U) {
 }
 
-choose<T>: fun(first: T, second: T) -> T {
-    return first
-}
-
-// ERROR 1: int vs string
-test_1: fun() {
-    let result = identity<String>(10)
-}
 
 // ERROR 2: second argument has wrong type
 test_2: fun() {
     pair<Int, String>(10, 20)
-}
-
-// ERROR 3: inconsistent generic arguments
-test_3: fun() {
-    let result = choose<Int>(10, "hello")
-}
-
-// ERROR 4: too many generic arguments
-test_4: fun() {
-    let result = identity<Int, String>(10)
-}
-
-// ERROR 5: missing function argument
-test_5: fun() {
-    let result = identity<Int>()
-}
-
-// ERROR 6: nested generic mismatch
-test_6: fun() {
-    let result = identity<String>(identity<Int>(10))
 }

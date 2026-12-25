@@ -35,7 +35,6 @@ void AstDumper::dump_function_declaration(const ast::FunctionDeclaration *node) 
   auto object = context.object(ast::node_kind_name(node->kind));
 
   object.field("Name", node->name);
-  object.list("GenericParameters", node->name->parameters);
   object.list("Parameters", node->parameters);
   object.field("ReturnType", node->return_type);
   object.field("Body", node->body);
