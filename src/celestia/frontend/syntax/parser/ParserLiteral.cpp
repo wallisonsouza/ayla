@@ -85,9 +85,11 @@ ast::Expression *Parser::parse_struct_literal(ast::Identifier *name) {
 
     if (!tokens.match(TokenKind::COLON)) return nullptr;
 
-    auto *value = parse_expression();
+    auto value_result = parse_expression();
 
-    if (!value) return nullptr;
+    if (!value_result.is_ok()) return nullptr;
+
+    auto *value = value_result.value();
 
     fields.push_back(context.get_ast().alloc<ast::StructField>(field_name, value));
 
@@ -142,9 +144,11 @@ celestia::ast::Expression *Parser::parse_array_literal() {
 
     tokens.skip_trivia();
 
-    auto *element = parse_expression();
+    auto element_result = parse_expression();
 
-    if (!element) return nullptr;
+    if (!element_result.is_ok()) return nullptr;
+
+    auto *element = element_result.value();
 
     elements.push_back(element);
 
