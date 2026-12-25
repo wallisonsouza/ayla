@@ -89,7 +89,7 @@ public:
   Match<ast::FieldDeclaration *> parse_field_declaration();
 
   // statements
-  ast::Statement *parse_statement();
+  Match<ast::Statement *> parse_statement();
 
   ast::Expression *parse_if_expression();
 
@@ -106,7 +106,7 @@ public:
 
   // expressions
 
-  ast::Expression *parse_expression();
+  Match<ast::Expression *> parse_expression();
 
 private:
   ast::Expression *parse_assignment(ast::Expression *);
