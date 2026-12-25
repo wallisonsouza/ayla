@@ -171,6 +171,7 @@ void Parser::parse_module_body(ast::ModuleDeclaration *module) {
       continue;
     }
 
+    const auto expression_start = tokens.position();
     auto expression = parse_expression();
 
     if (expression.is_ok()) {
@@ -183,7 +184,7 @@ void Parser::parse_module_body(ast::ModuleDeclaration *module) {
 
     if (expression.is_error()) {
       synchronize_declaration();
-      if (tokens.position() == failed_position && !tokens.is_end())
+      if (tokens.position() == expression_start && !tokens.is_end())
         tokens.consume();
       continue;
     }
