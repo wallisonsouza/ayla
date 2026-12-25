@@ -108,7 +108,6 @@ private:
   ast::Expression *parse_assignment(ast::Expression *);
   std::optional<std::vector<ast::Type *>> parse_type_arguments();
   ast::Expression *parse_generic_application(ast::Expression *expression);
-  ast::Expression *parse_binary_expression(int, ast::Expression *);
 
   Match<std::vector<ast::BlockItem *>> parse_block_items();
   void synchronize_block_item();
@@ -118,6 +117,7 @@ private:
   ExpressionResult parse_postfix_expression();
 
   ExpressionResult parse_unary_expression();
+  ast::Expression *parse_binary_expression(int, ast::Expression *);
   ExpressionResult parse_match_expression();
   ExpressionResult parse_struct_literal(celestia::ast::Identifier *name);
   ExpressionResult parse_number_literal();
