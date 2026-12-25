@@ -6,7 +6,7 @@
 
 - Repositório: https://github.com/wallisonsouza/ayla
 - Branch de trabalho: `feature/hir-semantic-pipeline`
-- Último commit analisado: `533a1b7140e9bc2afaa3e039c81b043e68cbc855` (`Document parser error recovery`, 2026-12-25).
+- Último commit analisado: `c2ce200d80af5729f0a7aeef05c8e6284d054752` (`Adapt literal parser expression callsites to Match`, 2026-12-25).
 - Ayla é uma linguagem experimental inspirada em C, compilador em C++23.
 - Build: CMake (>= 3.28), ICU e GoogleTest para testes; executar testes com `ctest --test-dir build --output-on-failure`.
 
@@ -88,3 +88,19 @@ Arquivos alterados:
 - `src/celestia/frontend/syntax/parser/Parser.cpp`
 
 Observação: `ParserFunction.cpp` já estava sem sincronização interna quando foi verificado novamente; a implementação atual propaga os erros. Build e testes automatizados ainda precisam ser executados localmente. A recuperação estrutural de blocos com delimitadores ausentes ainda merece testes específicos, especialmente com blocos aninhados.
+
+## Parser: Match para expressões e statements (2026-12-25)
+
+Na branch `feature/hir-semantic-pipeline`, os pontos de entrada agora usam os três estados de `Match<T*>`:
+
+- `Parser::parse_expression()` retorna `Match<ast::Expression*>`.
+  - `NoMatch` quando nenhum token foi consumido e não havia expressão iniciando.
+  - `Error` quando o parser consumiu tokens e não conseguiu completar a expressão.
+  - `Success` com a expressão construída.
+- `Parser::parse_statement()` retorna `Match<ast::Statement*>`; atualmente `return` é o statement reconhecido. Outras construções retornam `NoMatch`.
+- `BlockItems` tenta statement somente após declaração retornar `NoMatch`; tenta expressão somente após statement retornar `NoMatch`. Erros são encaminhados à recuperação.
+- Atualizados os consumidores de `parse_expression()` em ParserExpression.cpp, ParserStatement.cpp, ParserLiteral.cpp, ParserDeclaration.cpp e Parser.cpp.
+
+Limitação atual: os parsers internos/auxiliares de expressão (primary, postfix, unary, binary, call, index, if, match, while, block etc.) ainda retornam ponteiros e propagam falha via `nullptr`. O novo `parse_expression()` classifica o resultado usando se o cursor avançou. Isso estabelece a API de três estados na fronteira usada pelos chamadores, mas não substitui uma conversão completa de cada parser interno para `Match`. Essa conversão pode ser feita incrementalmente para propagar erros sem heurística de posição.
+
+Build e testes ainda não foram executados; validar localmente após sincronizar a branch.
