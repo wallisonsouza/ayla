@@ -171,11 +171,20 @@ void Parser::parse_module_body(ast::ModuleDeclaration *module) {
       continue;
     }
 
-    if (auto *expression = parse_expression()) {
+    auto expression = parse_expression();
+
+    if (expression.is_ok()) {
       if (!init)
         init = context.get_ast().alloc<ast::BlockExpression>(std::vector<ast::BlockItem *>{}, nullptr);
 
-      init->items.push_back(expression);
+      init->items.push_back(expression.value());
+      continue;
+    }
+
+    if (expression.is_error()) {
+      synchronize_declaration();
+      if (tokens.position() == failed_position && !tokens.is_end())
+        tokens.consume();
       continue;
     }
 
