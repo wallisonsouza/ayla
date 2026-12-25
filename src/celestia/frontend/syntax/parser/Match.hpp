@@ -1,6 +1,11 @@
+#pragma once
+
+#include <functional>
+#include <type_traits>
+#include <utility>
 #include <variant>
 
-struct MatchSucess {};
+struct MatchSuccess {};
 struct NoMatch {};
 struct MatchError {};
 
@@ -14,6 +19,15 @@ private:
   explicit Match(Storage result) : m_result(std::move(result)) {}
 
 public:
+  template <typename F> auto map(F &&fn) const -> Match<std::invoke_result_t<F, const T &>> {
+    using U = std::invoke_result_t<F, const T &>;
+
+    if (is_no_match()) return Match<U>::no_match();
+    if (is_error()) return Match<U>::fail();
+
+    return Match<U>::ok(std::invoke(std::forward<F>(fn), value()));
+  }
+
   static Match ok(T value) { return Match(Storage{std::in_place_type<T>, std::move(value)}); }
 
   static Match no_match() { return Match(Storage{std::in_place_type<NoMatch>}); }

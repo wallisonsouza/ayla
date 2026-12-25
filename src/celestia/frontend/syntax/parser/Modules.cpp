@@ -50,7 +50,7 @@ Match<ast::ImportDeclaration *> Parser::parse_import_declaration() {
 
     tokens.skip_trivia();
 
-    auto node = parse_string_literal();
+    auto node = parse_string_literal().value();
 
     if (node->kind == ast::NodeKind::StringLiteral) {
 

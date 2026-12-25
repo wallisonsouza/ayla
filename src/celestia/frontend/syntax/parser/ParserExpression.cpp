@@ -297,13 +297,11 @@ void Parser::synchronize_block_item() {
 
     if (parentheses == 0 && brackets == 0 && braces == 0) {
       // These tokens belong to the enclosing block or to the next item.
-      if (kind == TokenKind::CLOSE_BRACE || kind == TokenKind::UNDERSCORE)
-        return;
+      if (kind == TokenKind::CLOSE_BRACE || kind == TokenKind::UNDERSCORE) return;
 
       // A declaration parser may already have synchronized to the next
       // declaration. Keep that token for the next BlockItems iteration.
-      if (is_declaration_start(kind))
-        return;
+      if (is_declaration_start(kind)) return;
 
       if (kind == TokenKind::NEW_LINE) {
         tokens.consume();
@@ -313,27 +311,19 @@ void Parser::synchronize_block_item() {
     }
 
     switch (kind) {
-    case TokenKind::OPEN_PAREN:
-      ++parentheses;
-      break;
+    case TokenKind::OPEN_PAREN: ++parentheses; break;
 
     case TokenKind::CLOSE_PAREN:
-      if (parentheses > 0)
-        --parentheses;
+      if (parentheses > 0) --parentheses;
       break;
 
-    case TokenKind::OPEN_BRACKET:
-      ++brackets;
-      break;
+    case TokenKind::OPEN_BRACKET: ++brackets; break;
 
     case TokenKind::CLOSE_BRACKET:
-      if (brackets > 0)
-        --brackets;
+      if (brackets > 0) --brackets;
       break;
 
-    case TokenKind::OPEN_BRACE:
-      ++braces;
-      break;
+    case TokenKind::OPEN_BRACE: ++braces; break;
 
     case TokenKind::CLOSE_BRACE:
       if (braces > 0)
@@ -342,8 +332,7 @@ void Parser::synchronize_block_item() {
         return;
       break;
 
-    default:
-      break;
+    default: break;
     }
 
     tokens.consume();
@@ -357,52 +346,34 @@ void Parser::synchronize_block_item() {
 Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
   auto &tokens = context.tokens();
 
-  debug::Trace::header(
-      debug::Category::Parser,
-      "[BlockItems] begin token={}",
-      static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::header(debug::Category::Parser, "[BlockItems] begin token={}", static_cast<uint32_t>(tokens.kind()));
 
   std::vector<ast::BlockItem *> items;
 
   while (!tokens.is_end()) {
     tokens.skip_trivia();
 
-    if (tokens.check(TokenKind::CLOSE_BRACE) || tokens.check(TokenKind::UNDERSCORE))
-      break;
+    if (tokens.check(TokenKind::CLOSE_BRACE) || tokens.check(TokenKind::UNDERSCORE)) break;
 
     const auto item_start = tokens.position();
 
-    debug::Trace::log(
-        debug::Category::Parser,
-        "[BlockItems] item begin token={}",
-        static_cast<uint32_t>(tokens.kind()));
+    debug::Trace::log(debug::Category::Parser, "[BlockItems] item begin token={}", static_cast<uint32_t>(tokens.kind()));
 
     ast::BlockItem *item = nullptr;
     auto declaration = parse_declaration();
 
-    debug::Trace::log(
-        debug::Category::Parser,
-        "[BlockItems] declaration status={} token={}",
-        declaration.is_ok() ? "ok" : (declaration.is_error() ? "error" : "no-match"),
-        static_cast<uint32_t>(tokens.kind()));
+    debug::Trace::log(debug::Category::Parser, "[BlockItems] declaration status={} token={}", declaration.is_ok() ? "ok" : (declaration.is_error() ? "error" : "no-match"),
+                      static_cast<uint32_t>(tokens.kind()));
 
     if (declaration.is_ok()) {
       item = declaration.value();
     } else if (declaration.is_error()) {
-      debug::Trace::log(
-          debug::Category::Parser,
-          "[BlockItems] declaration failed; recovering token={}",
-          static_cast<uint32_t>(tokens.kind()));
+      debug::Trace::log(debug::Category::Parser, "[BlockItems] declaration failed; recovering token={}", static_cast<uint32_t>(tokens.kind()));
 
       // Do not let a broken declaration consume the rest of the block.
       // Also guarantee progress if the declaration parser failed without
       // consuming anything.
-      if (tokens.position() == item_start &&
-          !tokens.check(TokenKind::CLOSE_BRACE) &&
-          !tokens.check(TokenKind::UNDERSCORE) &&
-          !tokens.is_end()) {
-        tokens.consume();
-      }
+      if (tokens.position() == item_start && !tokens.check(TokenKind::CLOSE_BRACE) && !tokens.check(TokenKind::UNDERSCORE) && !tokens.is_end()) { tokens.consume(); }
 
       synchronize_block_item();
       continue;
@@ -412,10 +383,7 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
       if (statement.is_ok()) {
         item = statement.value();
       } else if (statement.is_error()) {
-        debug::Trace::log(
-            debug::Category::Parser,
-            "[BlockItems] statement failed token={}",
-            static_cast<uint32_t>(tokens.kind()));
+        debug::Trace::log(debug::Category::Parser, "[BlockItems] statement failed token={}", static_cast<uint32_t>(tokens.kind()));
 
         synchronize_block_item();
         continue;
@@ -425,21 +393,11 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
         if (expression.is_ok()) {
           item = expression.value();
         } else {
-          debug::Trace::log(
-              debug::Category::Parser,
-              "[BlockItems] expression {} token={}",
-              expression.is_error() ? "failed" : "not recognized",
-              static_cast<uint32_t>(tokens.kind()));
+          debug::Trace::log(debug::Category::Parser, "[BlockItems] expression {} token={}", expression.is_error() ? "failed" : "not recognized", static_cast<uint32_t>(tokens.kind()));
 
-          if (expression.is_no_match())
-            parser::diagnostics::report_unexpected(context);
+          if (expression.is_no_match()) parser::diagnostics::report_unexpected(context);
 
-          if (tokens.position() == item_start &&
-              !tokens.check(TokenKind::CLOSE_BRACE) &&
-              !tokens.check(TokenKind::UNDERSCORE) &&
-              !tokens.is_end()) {
-            tokens.consume();
-          }
+          if (tokens.position() == item_start && !tokens.check(TokenKind::CLOSE_BRACE) && !tokens.check(TokenKind::UNDERSCORE) && !tokens.is_end()) { tokens.consume(); }
 
           synchronize_block_item();
           continue;
@@ -451,14 +409,10 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
 
     // A block item is separated by a newline. The closing brace and '_'
     // terminate the item list without requiring a separator.
-    if (tokens.check(TokenKind::CLOSE_BRACE) || tokens.check(TokenKind::UNDERSCORE))
-      break;
+    if (tokens.check(TokenKind::CLOSE_BRACE) || tokens.check(TokenKind::UNDERSCORE)) break;
 
     if (!tokens.match(TokenKind::NEW_LINE)) {
-      debug::Trace::log(
-          debug::Category::Parser,
-          "[BlockItems] expected newline, found={}",
-          static_cast<uint32_t>(tokens.kind()));
+      debug::Trace::log(debug::Category::Parser, "[BlockItems] expected newline, found={}", static_cast<uint32_t>(tokens.kind()));
 
       parser::diagnostics::report_expected(context, TokenKind::NEW_LINE);
       synchronize_block_item();
@@ -485,16 +439,13 @@ Match<ast::Expression *> Parser::parse_expression() {
   if (!lhs) {
     debug::Trace::log(debug::Category::Parser, "[Expression] unary failed token={}", static_cast<uint32_t>(tokens.kind()));
 
-    return tokens.position() == start
-               ? Match<ast::Expression *>::no_match()
-               : Match<ast::Expression *>::fail();
+    return tokens.position() == start ? Match<ast::Expression *>::no_match() : Match<ast::Expression *>::fail();
   }
 
   auto *result = parse_binary_expression(0, lhs);
   debug::Trace::log(debug::Category::Parser, "[Expression] exit success={} next={}", result != nullptr, static_cast<uint32_t>(tokens.kind()));
 
-  if (!result)
-    return Match<ast::Expression *>::fail();
+  if (!result) return Match<ast::Expression *>::fail();
 
   return Match<ast::Expression *>::ok(result);
 }
@@ -539,6 +490,7 @@ ast::Expression *Parser::parse_grouped_expression() {
 // primary
 // ------------------------------------------------------------
 
+
 ast::Expression *Parser::parse_primary_expression() {
 
   auto *token = context.tokens().current();
@@ -547,12 +499,12 @@ ast::Expression *Parser::parse_primary_expression() {
 
   switch (token->desc->kind) {
 
-  case TokenKind::NUMBER_LITERAL: return parse_number_literal();
+  case TokenKind::NUMBER_LITERAL: return parse_number_literal().value();
 
-  case TokenKind::STRING_LITERAL: return parse_string_literal();
+  case TokenKind::STRING_LITERAL: return parse_string_literal().value();
 
   case TokenKind::TRUE:
-  case TokenKind::FALSE: return parse_literal_expression();
+  case TokenKind::FALSE: return parse_bool_literal().value();
 
   case TokenKind::NULL_LITERAL: {
     auto *literal = context.tokens().match(TokenKind::NULL_LITERAL);
@@ -566,7 +518,7 @@ ast::Expression *Parser::parse_primary_expression() {
 
   case TokenKind::OPEN_PAREN: return parse_grouped_expression();
 
-  case TokenKind::OPEN_BRACKET: return parse_array_literal();
+  case TokenKind::OPEN_BRACKET: return parse_array_literal().value();
 
   case TokenKind::OPEN_BRACE: return parse_block_expression();
 
