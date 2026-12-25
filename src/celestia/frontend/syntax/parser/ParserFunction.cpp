@@ -1,9 +1,9 @@
 #include "celestia/frontend/ast/ASTFwd.hpp"
 #include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
-#include "debug/Trace.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 #include "celestia/frontend/syntax/parser/ParserContext.hpp"
+#include "debug/Trace.hpp"
 
 namespace celestia::syntax {
 
@@ -89,6 +89,7 @@ Match<ast::BlockExpression *> Parser::parse_function_body(bool required) {
 Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::GenericName *name, prefix prefixes, bool require_body) {
 
   auto &tokens = context.tokens();
+
   debug::Trace::header(debug::Category::Parser, "[FunctionDeclaration] enter token={}", static_cast<uint32_t>(tokens.kind()));
 
   if (!tokens.match(TokenKind::FUN_KEYWORD)) return Match<ast::FunctionDeclaration *>::no_match();
@@ -96,32 +97,22 @@ Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::Generi
   tokens.skip_trivia();
 
   auto parameters = parse_function_parameters();
-  debug::Trace::log(debug::Category::Parser, "[FunctionDeclaration] parameters status={} next={}", parameters.is_ok() ? "ok" : (parameters.is_error() ? "error" : "no-match"), static_cast<uint32_t>(tokens.kind()));
 
-  if (parameters.is_error()) {
-    synchronize_declaration();
-    return Match<ast::FunctionDeclaration *>::fail();
-  }
+  if (!parameters.is_ok()) { return Match<ast::FunctionDeclaration *>::fail(); }
 
   auto return_type = parse_function_return_type();
-  debug::Trace::log(debug::Category::Parser, "[FunctionDeclaration] return type status={} next={}", return_type.is_ok() ? "ok" : (return_type.is_error() ? "error" : "no-match"), static_cast<uint32_t>(tokens.kind()));
 
-  if (return_type.is_error()) {
-    synchronize_declaration();
-    return Match<ast::FunctionDeclaration *>::fail();
-  }
+  if (return_type.is_error()) { return Match<ast::FunctionDeclaration *>::fail(); }
 
   auto body = parse_function_body(require_body);
-  debug::Trace::log(debug::Category::Parser, "[FunctionDeclaration] body status={} next={}", body.is_ok() ? "ok" : (body.is_error() ? "error" : "no-match"), static_cast<uint32_t>(tokens.kind()));
 
-  if (body.is_error()) {
-    synchronize_declaration();
-    return Match<ast::FunctionDeclaration *>::fail();
-  }
+  if (body.is_error() || (require_body && !body.is_ok())) { return Match<ast::FunctionDeclaration *>::fail(); }
 
-  debug::Trace::log(debug::Category::Parser, "creating FunctionDeclaration");
+  auto *return_type_value = return_type.is_ok() ? return_type.value() : nullptr;
 
-  return Match<ast::FunctionDeclaration *>::ok(context.get_ast().alloc<ast::FunctionDeclaration>(name, std::move(parameters.value()), return_type.value(), body.value()));
+  auto *body_value = body.is_ok() ? body.value() : nullptr;
+
+  return Match<ast::FunctionDeclaration *>::ok(context.get_ast().alloc<ast::FunctionDeclaration>(name, std::move(parameters.value()), return_type_value, body_value));
 }
 
 } // namespace celestia::syntax
