@@ -6,7 +6,7 @@
 
 - Repositório: https://github.com/wallisonsouza/ayla
 - Branch de trabalho: `feature/hir-semantic-pipeline`
-- Último commit analisado: `73bd6a65c40be6eab88738948ec0a8a68a9bcb6c` (`update`, 2026-12-24).
+- Último commit analisado: `533a1b7140e9bc2afaa3e039c81b043e68cbc855` (`Document parser error recovery`, 2026-12-25).
 - Ayla é uma linguagem experimental inspirada em C, compilador em C++23.
 - Build: CMake (>= 3.28), ICU e GoogleTest para testes; executar testes com `ctest --test-dir build --output-on-failure`.
 
