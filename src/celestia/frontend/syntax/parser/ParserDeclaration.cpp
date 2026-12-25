@@ -214,13 +214,13 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix pref
 
     auto initializer_result = parse_expression();
 
-    if (!initializer_result) {
+    if (!initializer_result.is_ok()) {
       debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] initializer FAILED token={}", static_cast<uint32_t>(tokens.kind()));
       parser::diagnostics::report_expected_expression(context);
       return Match<ast::VariableDeclaration *>::fail();
     }
 
-    initializer = initializer_result;
+    initializer = initializer_result.value();
     debug::Trace::log(debug::Category::Parser, "[VariableDeclaration] initializer OK next={}", static_cast<uint32_t>(tokens.kind()));
   }
 
