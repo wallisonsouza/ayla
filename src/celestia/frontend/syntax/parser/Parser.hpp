@@ -19,7 +19,7 @@ class ExpressionParser;
 
 class Parser {
 
-  using ParserExpressionResult = Match<ast::Expression *>;
+  using ExpressionResult = Match<ast::Expression *>;
   using ParserStatementResult = Match<ast::Statement *>;
 
 public:
@@ -110,37 +110,33 @@ private:
   ast::Expression *parse_generic_application(ast::Expression *expression);
   ast::Expression *parse_binary_expression(int, ast::Expression *);
 
-  ast::Expression *parse_unary_expression();
-
-  ast::Expression *parse_postfix_expression();
-
-  ast::Expression *parse_primary_expression();
-
-  ast::Expression *parse_match_expression();
-  ast::BlockExpression *parse_block_expression();
-
   Match<std::vector<ast::BlockItem *>> parse_block_items();
   void synchronize_block_item();
 
-  ParserExpressionResult parse_expression();
-  ParserExpressionResult parse_struct_literal(celestia::ast::Identifier *name);
-  ParserExpressionResult parse_number_literal();
-  ParserExpressionResult parse_array_literal();
-  ParserExpressionResult parse_string_literal();
-  ParserExpressionResult parse_bool_literal();
-  ParserExpressionResult parse_object_literal();
-  ast::Expression *parse_if_expression();
-  ast::WhileExpression *parse_while_expression();
+  ExpressionResult parse_expression();
+  ExpressionResult parse_primary_expression();
+  ExpressionResult parse_postfix_expression();
 
-  ast::Expression *parse_grouped_expression();
+  ExpressionResult parse_unary_expression();
+  ExpressionResult parse_match_expression();
+  ExpressionResult parse_struct_literal(celestia::ast::Identifier *name);
+  ExpressionResult parse_number_literal();
+  ExpressionResult parse_array_literal();
+  ExpressionResult parse_null_literal();
+  ExpressionResult parse_string_literal();
+  ExpressionResult parse_bool_literal();
+  ExpressionResult parse_object_literal();
+  ExpressionResult parse_if_expression();
+  ExpressionResult parse_while_expression();
+  ExpressionResult parse_block_expression();
+  ExpressionResult parse_grouped_expression();
+  ExpressionResult parse_identifier_expression();
 
   ast::Expression *parse_member_access(ast::Expression *);
 
   ast::Expression *parse_index_access(ast::Expression *);
 
   ast::CallExpressionNode *parse_call(celestia::ast::Expression *callee);
-
-  ast::Expression *parse_identifier_expression();
 
   static bool is_declaration_start(TokenKind kind) {
     switch (kind) {

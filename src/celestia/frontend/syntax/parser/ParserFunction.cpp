@@ -63,28 +63,21 @@ Match<ast::Type *> Parser::parse_function_return_type() {
 
 // Function body
 Match<ast::BlockExpression *> Parser::parse_function_body(bool required) {
-
   auto &tokens = context.tokens();
+
   debug::Trace::log(debug::Category::Parser, "[FunctionBody] enter token={}", static_cast<uint32_t>(tokens.kind()));
 
   if (!tokens.check(TokenKind::OPEN_BRACE)) {
-    if (!required) return Match<ast::BlockExpression *>::ok(nullptr);
+    if (!required) { return Match<ast::BlockExpression *>::ok(nullptr); }
 
     parser::diagnostics::report_expected(context, TokenKind::OPEN_BRACE);
     return Match<ast::BlockExpression *>::fail();
   }
 
-  auto *body = parse_block_expression();
+  auto result = parse_block_expression();
 
-  if (!body) {
-    debug::Trace::log(debug::Category::Parser, "[FunctionBody] block FAILED token={}", static_cast<uint32_t>(tokens.kind()));
-    return Match<ast::BlockExpression *>::fail();
-  }
-  debug::Trace::log(debug::Category::Parser, "[FunctionBody] block OK next={}", static_cast<uint32_t>(tokens.kind()));
-
-  return Match<ast::BlockExpression *>::ok(body);
+  return result.map([](ast::Expression *expression) { return static_cast<ast::BlockExpression *>(expression); });
 }
-
 // Function declaration
 Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::GenericName *name, prefix prefixes, bool require_body) {
 
