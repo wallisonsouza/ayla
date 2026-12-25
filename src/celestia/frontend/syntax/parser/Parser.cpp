@@ -139,25 +139,62 @@ void Parser::parse_module_body(ast::ModuleDeclaration *module) {
     auto declaration = parse_declaration();
     debug::Trace::log(debug::Category::Parser, "[ModuleBody] declaration status={} next={}", declaration.is_ok() ? "ok" : (declaration.is_error() ? "error" : "no-match"), static_cast<uint32_t>(tokens.kind()));
 
-    if (declaration.is_error()) { debug::Trace::log(debug::Category::Parser, "[ModuleBody] declaration failed"); return; }
+    if (declaration.is_error()) {
+      debug::Trace::log(
+          debug::Category::Parser,
+          "[ModuleBody] declaration failed; recovering token={}",
+          static_cast<uint32_t>(tokens.kind()));
+
+      const auto failed_position = tokens.position();
+      synchronize_declaration();
+
+      if (tokens.check(TokenKind::MODULE_KEYWORD))
+        break;
+
+      // A failed declaration may leave its closing brace at the cursor.
+      // It belongs to the malformed declaration, not to the next module item.
+      if (tokens.check(TokenKind::CLOSE_BRACE)) {
+        tokens.consume();
+        continue;
+      }
+
+      // Keep the parser progressing even if a declaration parser failed
+      // without consuming a token or finding a synchronization point.
+      if (tokens.position() == failed_position && !tokens.is_end())
+        tokens.consume();
+
+      continue;
+    }
 
     if (declaration.is_ok()) {
-
       module->declarations.push_back(declaration.value());
-
       continue;
     }
 
     if (auto *expression = parse_expression()) {
-
-      if (!init) { init = context.get_ast().alloc<ast::BlockExpression>(std::vector<ast::BlockItem *>{}, nullptr); }
+      if (!init)
+        init = context.get_ast().alloc<ast::BlockExpression>(std::vector<ast::BlockItem *>{}, nullptr);
 
       init->items.push_back(expression);
-
       continue;
     }
 
-    tokens.consume();
+    // The token sequence was neither a declaration nor a valid expression.
+    // Synchronize at the next declaration instead of consuming one arbitrary
+    // token and potentially losing the beginning of the next declaration.
+    const auto failed_position = tokens.position();
+    synchronize_declaration();
+
+    if (tokens.check(TokenKind::MODULE_KEYWORD))
+      break;
+
+    if (tokens.check(TokenKind::CLOSE_BRACE)) {
+      tokens.consume();
+      continue;
+    }
+
+    if (tokens.position() == failed_position && !tokens.is_end())
+      tokens.consume();
   }
 
   if (init) {
