@@ -69,3 +69,22 @@ Arquivos úteis:
 - Validar com build e testes relevantes; não afirmar que compilou/testou se isso não foi executado.
 - Após cada mudança estrutural concluída, atualizar este arquivo com o novo estado e remover notas já resolvidas.
 - Em novas sessões, ler este arquivo e conferir o estado real da branch antes de continuar.
+
+## Parser: recuperação de erros em blocos e módulos (2026-12-25)
+
+Alterações feitas na branch `feature/hir-semantic-pipeline`:
+
+- `Parser::parse_block_items()` agora tenta recuperar erros locais em vez de abortar o bloco no primeiro statement inválido.
+- Erros retornados por `parse_declaration()` não são tratados como `NoMatch`: o parser recupera e continua, sem tentar reinterpretar a mesma construção como statement/expressão.
+- Falhas sem alternativa reconhecida emitem diagnóstico `Unexpected`; ausência do separador de linha emite `Expected NEW_LINE`.
+- `synchronize_block_item()` preserva `CLOSE_BRACE`, `UNDERSCORE` e o início de uma declaração seguinte; reconhece delimitadores aninhados e sincroniza no próximo `NEW_LINE`.
+- `is_declaration_start()` também reconhece `LET_KEYWORD` e `CONST_KEYWORD`.
+- `parse_function_declaration()` propaga falhas sem chamar `synchronize_declaration()`; a recuperação deve ser feita pelo contexto chamador.
+- `parse_module_body()` agora tenta sincronizar após declarações inválidas em vez de encerrar o parsing do módulo.
+
+Arquivos alterados:
+- `src/celestia/frontend/syntax/parser/Parser.hpp`
+- `src/celestia/frontend/syntax/parser/ParserExpression.cpp`
+- `src/celestia/frontend/syntax/parser/Parser.cpp`
+
+Observação: `ParserFunction.cpp` já estava sem sincronização interna quando foi verificado novamente; a implementação atual propaga os erros. Build e testes automatizados ainda precisam ser executados localmente. A recuperação estrutural de blocos com delimitadores ausentes ainda merece testes específicos, especialmente com blocos aninhados.
