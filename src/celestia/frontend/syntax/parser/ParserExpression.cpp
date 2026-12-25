@@ -16,6 +16,7 @@
 
 #include "celestia/frontend/ast/statements/ExpressionStatementNode.hpp"
 
+#include "celestia/frontend/syntax/parser/Panic.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 #include "celestia/frontend/syntax/parser/ParserContext.hpp"
 #include "debug/Trace.hpp"
@@ -80,9 +81,6 @@ Parser::ExpressionResult Parser::parse_match_expression() {
 
   return ExpressionResult::ok(node);
 }
-// ------------------------------------------------------------
-// while
-// ------------------------------------------------------------
 
 Parser::ExpressionResult Parser::parse_while_expression() {
   auto &tokens = context.tokens();
@@ -125,10 +123,6 @@ Parser::ExpressionResult Parser::parse_while_expression() {
 
   return ExpressionResult::ok(node);
 }
-
-// ------------------------------------------------------------
-// if
-// ------------------------------------------------------------
 
 Parser::ExpressionResult Parser::parse_if_expression() {
   auto &tokens = context.tokens();
@@ -187,10 +181,6 @@ Parser::ExpressionResult Parser::parse_if_expression() {
   return ExpressionResult::ok(node);
 }
 
-// ------------------------------------------------------------
-// block
-// ------------------------------------------------------------
-
 Parser::ExpressionResult Parser::parse_block_expression() {
   auto &tokens = context.tokens();
 
@@ -244,68 +234,6 @@ Parser::ExpressionResult Parser::parse_block_expression() {
   return Parser::ExpressionResult::ok(block);
 }
 
-// ------------------------------------------------------------
-// block item recovery
-// ------------------------------------------------------------
-
-void Parser::synchronize_block_item() {
-  auto &tokens = context.tokens();
-
-  int parentheses = 0;
-  int brackets = 0;
-  int braces = 0;
-
-  while (!tokens.is_end()) {
-    const auto kind = tokens.kind();
-
-    if (parentheses == 0 && brackets == 0 && braces == 0) {
-      // These tokens belong to the enclosing block or to the next item.
-      if (kind == TokenKind::CLOSE_BRACE || kind == TokenKind::UNDERSCORE) return;
-
-      // A declaration parser may already have synchronized to the next
-      // declaration. Keep that token for the next BlockItems iteration.
-      if (is_declaration_start(kind)) return;
-
-      if (kind == TokenKind::NEW_LINE) {
-        tokens.consume();
-        tokens.skip_trivia();
-        return;
-      }
-    }
-
-    switch (kind) {
-    case TokenKind::OPEN_PAREN: ++parentheses; break;
-
-    case TokenKind::CLOSE_PAREN:
-      if (parentheses > 0) --parentheses;
-      break;
-
-    case TokenKind::OPEN_BRACKET: ++brackets; break;
-
-    case TokenKind::CLOSE_BRACKET:
-      if (brackets > 0) --brackets;
-      break;
-
-    case TokenKind::OPEN_BRACE: ++braces; break;
-
-    case TokenKind::CLOSE_BRACE:
-      if (braces > 0)
-        --braces;
-      else
-        return;
-      break;
-
-    default: break;
-    }
-
-    tokens.consume();
-  }
-}
-
-// ------------------------------------------------------------
-// block items
-// ------------------------------------------------------------
-
 Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
   auto &tokens = context.tokens();
 
@@ -338,7 +266,7 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
       // consuming anything.
       if (tokens.position() == item_start && !tokens.check(TokenKind::CLOSE_BRACE) && !tokens.check(TokenKind::UNDERSCORE) && !tokens.is_end()) { tokens.consume(); }
 
-      synchronize_block_item();
+      Panic::synchronize_block_item(context);
       continue;
     } else {
       auto statement = parse_statement();
@@ -348,7 +276,7 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
       } else if (statement.is_error()) {
         debug::Trace::log(debug::Category::Parser, "[BlockItems] statement failed token={}", static_cast<uint32_t>(tokens.kind()));
 
-        synchronize_block_item();
+        Panic::synchronize_block_item(context);
         continue;
       } else {
         auto expression = parse_expression();
@@ -362,7 +290,7 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
 
           if (tokens.position() == item_start && !tokens.check(TokenKind::CLOSE_BRACE) && !tokens.check(TokenKind::UNDERSCORE) && !tokens.is_end()) { tokens.consume(); }
 
-          synchronize_block_item();
+          Panic::synchronize_block_item(context);
           continue;
         }
       }
@@ -378,7 +306,7 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
       debug::Trace::log(debug::Category::Parser, "[BlockItems] expected newline, found={}", static_cast<uint32_t>(tokens.kind()));
 
       parser::diagnostics::report_expected(context, TokenKind::NEW_LINE);
-      synchronize_block_item();
+      Panic::synchronize_block_item(context);
       continue;
     }
 
@@ -387,10 +315,6 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
 
   return Match<std::vector<ast::BlockItem *>>::ok(std::move(items));
 }
-
-// ------------------------------------------------------------
-// expression
-// ------------------------------------------------------------
 
 Match<ast::Expression *> Parser::parse_expression() {
   auto &tokens = context.tokens();

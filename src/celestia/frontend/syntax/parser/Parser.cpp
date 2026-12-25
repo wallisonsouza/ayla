@@ -1,5 +1,5 @@
 #include "Parser.hpp"
-
+#include "Panic.hpp"
 #include "ParserContext.hpp"
 
 #include "celestia/frontend/ast/declaration/ModuleDeclaration.hpp"
@@ -144,7 +144,7 @@ void Parser::parse_module_body(ast::ModuleDeclaration *module) {
       debug::Trace::log(debug::Category::Parser, "[ModuleBody] declaration failed; recovering token={}", static_cast<uint32_t>(tokens.kind()));
 
       const auto failed_position = tokens.position();
-      synchronize_declaration();
+      Panic::synchronize_declaration(context);
 
       if (tokens.check(TokenKind::MODULE_KEYWORD)) break;
 
@@ -178,7 +178,7 @@ void Parser::parse_module_body(ast::ModuleDeclaration *module) {
     }
 
     if (expression.is_error()) {
-      synchronize_declaration();
+      Panic::synchronize_declaration(context);
       if (tokens.position() == expression_start && !tokens.is_end()) tokens.consume();
       continue;
     }
@@ -187,7 +187,7 @@ void Parser::parse_module_body(ast::ModuleDeclaration *module) {
     // Synchronize at the next declaration instead of consuming one arbitrary
     // token and potentially losing the beginning of the next declaration.
     const auto failed_position = tokens.position();
-    synchronize_declaration();
+    Panic::synchronize_declaration(context);
 
     if (tokens.check(TokenKind::MODULE_KEYWORD)) break;
 

@@ -9,6 +9,7 @@
 #include "celestia/frontend/ast/declaration/TypeDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
+#include "celestia/frontend/syntax/parser/Panic.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 #include "celestia/frontend/syntax/parser/ParserContext.hpp"
 #include "debug/Trace.hpp"
@@ -61,7 +62,7 @@ Match<ast::Declaration *> Parser::parse_declaration() {
 
   case TokenKind::ENUM_KEYWORD: return upcast<ast::Declaration>(parse_enum_declaration(name, prefixes));
 
-  default: synchronize_declaration(); return Match<ast::Declaration *>::fail();
+  default: Panic::synchronize_declaration(context); return Match<ast::Declaration *>::fail();
   }
 }
 

@@ -110,7 +110,6 @@ private:
   ast::Expression *parse_generic_application(ast::Expression *expression);
 
   Match<std::vector<ast::BlockItem *>> parse_block_items();
-  void synchronize_block_item();
 
   ExpressionResult parse_expression();
   ExpressionResult parse_primary_expression();
@@ -132,73 +131,9 @@ private:
   ExpressionResult parse_grouped_expression();
   ExpressionResult parse_identifier_expression();
 
-  ast::Expression *parse_member_access(ast::Expression *);
-
-  ast::Expression *parse_index_access(ast::Expression *);
-
-  ast::CallExpressionNode *parse_call(celestia::ast::Expression *callee);
-
-  static bool is_declaration_start(TokenKind kind) {
-    switch (kind) {
-    case TokenKind::FUN_KEYWORD:
-    case TokenKind::STRUCT_KEYWORD:
-    case TokenKind::CAP_KEYWORD:
-    case TokenKind::IMPL_KEYWORD:
-    case TokenKind::TYPE_KEYWORD:
-    case TokenKind::MODULE_KEYWORD:
-    case TokenKind::IMPORT_KEYWORD:
-    case TokenKind::LET_KEYWORD:
-    case TokenKind::CONST_KEYWORD: return true;
-
-    default: return false;
-    }
-  }
-
-  static void synchronize_delimited_list(core::token::TokenStream &tokens, TokenKind open, TokenKind close, TokenKind separator) {
-
-    int depth = 0;
-
-    while (!tokens.is_end()) {
-      const auto kind = tokens.kind();
-
-      if (kind == open) {
-        ++depth;
-        tokens.consume();
-        continue;
-      }
-
-      if (kind == close) {
-        if (depth == 0) return;
-
-        --depth;
-        tokens.consume();
-        continue;
-      }
-
-      if (depth == 0) {
-        if (kind == separator) return;
-
-        if (is_declaration_start(kind)) return;
-      }
-
-      tokens.consume();
-    }
-  }
-
-  void synchronize_declaration() {
-
-    auto &tokens = context.tokens();
-
-    while (!tokens.is_end()) {
-      const auto kind = tokens.kind();
-
-      if (is_declaration_start(kind)) return;
-
-      if (kind == TokenKind::CLOSE_BRACE) return;
-
-      tokens.consume();
-    }
-  }
+  ast::Expression *parse_member_access(ast::Expression *expr);
+  ast::Expression *parse_index_access(ast::Expression *expr);
+  ast::CallExpressionNode *parse_call(ast::Expression *expr);
 
   template <typename Base, typename Derived> Match<Base *> upcast(Match<Derived *> result) {
     if (result.is_error()) return Match<Base *>::fail();
