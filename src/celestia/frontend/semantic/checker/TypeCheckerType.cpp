@@ -1,4 +1,5 @@
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
+#include "celestia/frontend/semantic/checker/TypeCheckerDiagnostic.hpp"
 
 #include "celestia/compiler/CompilerEnvironment.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
@@ -17,31 +18,31 @@ TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
 
         if constexpr (std::is_same_v<T, hir::NamedType>) {
           if (!node.symbol.is_valid()) {
-            // report_invalid_type(node.info.slice, "named type has not been resolved");
+            // diagnostics::report_invalid_type(context, node.info.slice, "named type has not been resolved");
             return TypeId::invalid();
           }
           TypeId type = context.get_env().symbols.get(node.symbol).type;
-          if (!type.is_valid()) report_invalid_type(node.info.slice, "symbol '" + node.name.text + "' is not a type");
+          if (!type.is_valid()) diagnostics::report_invalid_type(context, node.info.slice, "symbol '" + node.name.text + "' is not a type");
           node.type = type;
           return type;
         } else if constexpr (std::is_same_v<T, hir::GenericType>) {
           if (!node.symbol.is_valid()) {
-            report_invalid_type(node.info.slice, "generic type has not been resolved");
+            diagnostics::report_invalid_type(context, node.info.slice, "generic type has not been resolved");
             return TypeId::invalid();
           }
           TypeId constructor = context.get_env().symbols.get(node.symbol).type;
           if (!constructor.is_valid()) {
-            report_invalid_type(node.info.slice, "generic symbol '" + node.name.text + "' has no type");
+            diagnostics::report_invalid_type(context, node.info.slice, "generic symbol '" + node.name.text + "' has no type");
             return TypeId::invalid();
           }
           const auto &base = context.get_env().types.get(constructor);
           if (base.kind != TypeKind::Generic) {
-            report_invalid_type(node.info.slice, "type '" + node.name.text + "' is not generic");
+            diagnostics::report_invalid_type(context, node.info.slice, "type '" + node.name.text + "' is not generic");
             return TypeId::invalid();
           }
           const auto &generic = static_cast<const GenericDeclarationType &>(base);
           if (generic.arity != node.arguments.size()) {
-            report_invalid_type(node.info.slice, "wrong number of generic type arguments");
+            diagnostics::report_invalid_type(context, node.info.slice, "wrong number of generic type arguments");
             return TypeId::invalid();
           }
           std::vector<TypeId> arguments;
@@ -53,7 +54,7 @@ TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
           node.type = context.get_env().types.get_or_create_generic_instance(constructor, arguments);
           return node.type;
         } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
-          report_invalid_type(node.info.slice, "function type expressions are not yet supported by the type manager");
+          diagnostics::report_invalid_type(context, node.info.slice, "function type expressions are not yet supported by the type manager");
           return TypeId::invalid();
         }
         return TypeId::invalid();
@@ -65,7 +66,7 @@ TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
 
 TypeId TypeChecker::check_expected(TypeId actual, ExpectedType expected, SourceSlice actual_slice) {
   if (!expected.is_valid() || is_assignable(expected.type, actual)) return actual;
-  report_type_mismatch(actual_slice, expected.type, actual, expected.slice);
+  diagnostics::report_type_mismatch(context, actual_slice, expected.type, actual, expected.slice);
   return TypeId::invalid();
 }
 
