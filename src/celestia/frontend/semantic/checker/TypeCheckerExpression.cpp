@@ -697,14 +697,25 @@ FlowResult TypeChecker::analyze_flow_expression(hir::ExprId id) {
         .diverges = then_flow.diverges || else_flow.diverges,
     };
 
+    auto expression_slice = [this](hir::ExprId branch) {
+      return std::visit([](const auto &node) { return node.info.slice; }, hir_.expressions.get(branch));
+    };
+    auto has_slice = [](SourceSlice slice) {
+      return slice.end.offset > slice.begin.offset;
+    };
+
     if (!conditional->else_branch.is_valid() && result.falls_through) {
       // Without an else branch, the condition-false path always reaches the
       // next statement, even when the then branch returns.
       result.missing_return_slice = conditional->info.slice;
     } else if (then_flow.falls_through) {
-      result.missing_return_slice = then_flow.missing_return_slice;
+      result.missing_return_slice = has_slice(then_flow.missing_return_slice)
+                                        ? then_flow.missing_return_slice
+                                        : expression_slice(conditional->then_branch);
     } else if (else_flow.falls_through) {
-      result.missing_return_slice = else_flow.missing_return_slice;
+      result.missing_return_slice = has_slice(else_flow.missing_return_slice)
+                                        ? else_flow.missing_return_slice
+                                        : expression_slice(conditional->else_branch);
     }
 
     return result;
