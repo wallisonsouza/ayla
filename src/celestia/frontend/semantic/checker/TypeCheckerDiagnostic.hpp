@@ -98,6 +98,7 @@ inline void report_cannot_infer(SemanticContext &context, SourceSlice slice) {
       .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
   });
 }
+
 inline void report_missing_return(SemanticContext &context, SourceSlice slice, SymbolId symbol) {
   context.unit.diagnostics.report({
       .severity = diagnostic::Severity::Error,
@@ -107,6 +108,7 @@ inline void report_missing_return(SemanticContext &context, SourceSlice slice, S
       .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
   });
 }
+
 inline void report_unreachable_code(SemanticContext &context, SourceSlice slice) {
   context.unit.diagnostics.report({
       .severity = diagnostic::Severity::Warning,
