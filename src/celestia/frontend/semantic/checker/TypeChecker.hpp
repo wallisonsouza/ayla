@@ -8,7 +8,12 @@
 
 namespace celestia::semantic {
 
-struct FlowResult { bool falls_through = true; bool returns = false; bool diverges = false; };
+struct FlowResult {
+  bool falls_through = true;
+  bool returns = false;
+  bool diverges = false;
+  SourceSlice missing_return_slice{};
+};
 
 struct ExpectedType {
   TypeId type = TypeId::invalid();
