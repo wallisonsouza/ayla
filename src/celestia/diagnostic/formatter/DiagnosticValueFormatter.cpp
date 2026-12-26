@@ -1,4 +1,5 @@
 #include "celestia/diagnostic/formatter/DiagnosticValueFormatter.hpp"
+#include "celestia/frontend/semantic/symbol/SymbolKind.hpp"
 
 #include <type_traits>
 

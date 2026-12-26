@@ -2,6 +2,7 @@
 
 #include "ayla/bootstrap/BuiltinNames.hpp"
 #include "celestia/compiler/CompilerEnvironment.hpp"
+#include "celestia/frontend/semantic/symbol/Symbol.hpp"
 
 #include <stdexcept>
 #include <string>
@@ -61,7 +62,7 @@ private:
 
   static celestia::semantic::TypeId bind_primitive(CompilerEnvironment &env, celestia::semantic::ScopeId scope_id, std::string_view name, celestia::semantic::PrimitiveKind kind) {
 
-    auto symbol_id = env.symbols.create_symbol(std::string(name), SymbolKind::Type, true);
+    auto symbol_id = env.symbols.create_symbol(std::string(name), celestia::semantic::SymbolKind::Type, true);
 
     if (!symbol_id.is_valid()) { throw std::runtime_error("LanguageBootstrap: failed to create builtin type '" + std::string(name) + "'"); }
 
@@ -78,7 +79,7 @@ private:
 
   static celestia::semantic::TypeId bind_generic(CompilerEnvironment &env, celestia::semantic::ScopeId scope_id, std::string_view name, size_t arity) {
 
-    auto symbol_id = env.symbols.create_symbol(std::string(name), SymbolKind::Type, true);
+    auto symbol_id = env.symbols.create_symbol(std::string(name), celestia::semantic::SymbolKind::Type, true);
 
     if (!symbol_id.is_valid()) { throw std::runtime_error("LanguageBootstrap: failed to create builtin type '" + std::string(name) + "'"); }
 

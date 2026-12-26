@@ -14,10 +14,10 @@ struct Scope {
   SymbolTable symbols;
   ScopeKind kind;
 
-  celestia::semantic::ScopeId id;
-  celestia::semantic::ScopeId parent;
+  ScopeId id;
+  ScopeId parent;
 
-  explicit Scope(ScopeKind kind, celestia::semantic::ScopeId parent = celestia::semantic::ScopeId::invalid()) : kind(kind), parent(parent) {}
+  explicit Scope(ScopeKind kind, ScopeId parent = ScopeId::invalid()) : kind(kind), parent(parent) {}
 
   bool has_symbol_local(std::string_view name) const { return symbols.contains(name); }
 };
