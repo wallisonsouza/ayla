@@ -27,7 +27,7 @@ TypeId TypeChecker::check_variable(hir::VariableDeclaration &node) {
   // do not check it again, since that would resolve annotations and diagnostics twice.
   bind_pattern(node.pattern, declared);
 
-  debug::Trace::log(debug::Category::TypeChecker, "Variable declaration : {}", describe_type(declared));
+  debug::Trace::log(debug::Category::TypeChecker, "Variable declaration : {}", diagnostics::describe_type(context, declared));
 
   return context.get_env().builtins.void_type;
 }
@@ -110,7 +110,7 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
     diagnostics::report_missing_return(context, node.name.info.slice, node.symbol);
   }
 
-  debug::Trace::log(debug::Category::TypeChecker, "Function '{}' -> ({}) -> {}", node.name.text, function.params.size(), describe_type(function.return_type));
+  debug::Trace::log(debug::Category::TypeChecker, "Function '{}' -> ({}) -> {}", node.name.text, function.params.size(), diagnostics::describe_type(context, function.return_type));
   return function_id;
 }
 
