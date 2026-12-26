@@ -106,7 +106,7 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
   }
   if (flow.falls_through && function.return_type.is_valid() &&
       function.return_type != context.get_env().builtins.void_type) {
-    report_missing_return(node.info.slice);
+    report_missing_return(node.name.info.slice, node.name.text);
   }
 
   debug::Trace::log(debug::Category::TypeChecker, "Function '{}' -> ({}) -> {}", node.name.text, function.params.size(), describe_type(function.return_type));
