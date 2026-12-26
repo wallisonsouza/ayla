@@ -73,7 +73,7 @@ private:
   void report_invalid_type(SourceSlice slice, std::string message);
   void report_invalid_binary(SourceSlice slice, SourceSlice lhs_slice, SourceSlice rhs_slice, BinaryOperation operation, TypeId lhs, TypeId rhs);
   void report_cannot_infer(SourceSlice slice);
-  void report_missing_return(SourceSlice slice);
+  void report_missing_return(SourceSlice slice, std::string name);
   void report_unreachable_code(SourceSlice slice);
   std::string describe_type(TypeId type) const;
 };
