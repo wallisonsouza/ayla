@@ -14,18 +14,18 @@ class LanguageBootstrap {
 public:
   static void bootstrap_builtin(CompilerEnvironment &env) {
 
-    const auto builtin_id = env.builtin_module;
+    env.builtin_module = env.modules.register_module("builtin");
 
-    if (!builtin_id.is_valid()) { throw std::runtime_error("LanguageBootstrap: invalid builtin module"); }
+    if (!env.builtin_module.is_valid()) { throw std::runtime_error("LanguageBootstrap: invalid builtin module"); }
 
-    auto scope_id = env.semantic_links.get_module_scope(builtin_id);
+    auto scope_id = env.semantic_links.get_module_scope(env.builtin_module);
 
     if (!scope_id.is_valid()) {
       scope_id = env.scopes.create_scope(celestia::semantic::ScopeKind::Module);
 
       if (!scope_id.is_valid()) { throw std::runtime_error("LanguageBootstrap: failed to create builtin scope"); }
 
-      env.semantic_links.link_module_scope(builtin_id, scope_id);
+      env.semantic_links.link_module_scope(env.builtin_module, scope_id);
     }
 
     env.builtins.int_type = bind_primitive(env, scope_id, types::Int, celestia::semantic::PrimitiveKind::Int);

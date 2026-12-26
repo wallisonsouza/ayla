@@ -64,14 +64,5 @@ struct CompilerEnvironment {
 
   BuiltinConstructors constructors;
 
-  CompilerEnvironment() {
-
-    builtin_module = modules.register_module("builtin");
-
-    // auto &module = modules.get(builtin_module);
-
-    // auto scope = scopes.create_scope(core::ScopeKind::Module, celestia::semantic::ScopeId::invalid());
-
-    // module.set_scope(scope);
-  }
+  CompilerEnvironment() { }
 };
