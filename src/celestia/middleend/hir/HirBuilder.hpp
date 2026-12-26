@@ -322,6 +322,7 @@ private:
       const auto *expression = static_cast<const ast::IfExpression *>(node);
       return hir_->expressions.add(IfExpression{
           .info = node_info(expression),
+          .keyword_slice = expression->keyword_slice,
           .condition = build_expression(expression->condition),
           .then_branch = build_expression(expression->then_block),
           .else_branch = build_expression(expression->else_block),
