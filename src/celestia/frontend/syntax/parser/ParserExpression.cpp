@@ -173,6 +173,7 @@ Parser::ExpressionResult Parser::parse_if_expression() {
 
   auto *node = context.get_ast().alloc<ast::IfExpression>(condition, then_block, else_block);
 
+  node->keyword_slice = start->slice;
   node->slice = start->slice;
 
   if (else_block)
