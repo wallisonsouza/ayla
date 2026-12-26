@@ -297,7 +297,7 @@ TypeId TypeChecker::check_binary(hir::BinaryExpression &node) {
   if (!result.is_valid()) {
     const SourceSlice lhs_slice = std::visit([](const auto &expression) { return expression.info.slice; }, hir_.expressions.get(node.lhs));
     const SourceSlice rhs_slice = std::visit([](const auto &expression) { return expression.info.slice; }, hir_.expressions.get(node.rhs));
-    report_invalid_binary(node.info.slice, lhs_slice, rhs_slice, node.operation, lhs, rhs);
+    diagnostics::report_invalid_binary(context, node.info.slice, lhs_slice, rhs_slice, node.operation, lhs, rhs);
   } else {
     debug::Trace::log(debug::Category::TypeChecker, "Binary result -> {}", describe_type(result));
   }
@@ -553,7 +553,7 @@ TypeId TypeChecker::check_array(hir::ArrayLiteral &node, ExpectedType expected) 
     }
   }
   if (!element_type.is_valid()) {
-    report_cannot_infer(node.info.slice);
+    diagnostics::report_cannot_infer(context, node.info.slice);
     return TypeId::invalid();
   }
   if (expected.is_valid()) return expected.type;
@@ -653,7 +653,7 @@ FlowResult TypeChecker::analyze_flow_block(hir::BlockExpression &node) {
         },
         item.value);
     if (!flow.falls_through) {
-      report_unreachable_code(slice);
+      diagnostics::report_unreachable_code(context, slice);
       continue;
     }
     append(std::visit(
