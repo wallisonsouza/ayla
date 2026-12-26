@@ -638,6 +638,10 @@ FlowResult TypeChecker::analyze_flow_block(hir::BlockExpression &node) {
   auto append = [&flow](FlowResult next) {
     flow.returns |= next.returns;
     flow.diverges |= next.diverges;
+    if (flow.falls_through && next.falls_through &&
+        flow.missing_return_slice.end.offset <= flow.missing_return_slice.begin.offset) {
+      flow.missing_return_slice = next.missing_return_slice;
+    }
     flow.falls_through &= next.falls_through;
   };
   for (const auto &item : node.items) {
@@ -682,9 +686,28 @@ FlowResult TypeChecker::analyze_flow_expression(hir::ExprId id) {
   if (!id.is_valid()) return {};
   auto &expression = hir_.expressions.get(id);
   if (auto *conditional = std::get_if<hir::IfExpression>(&expression)) {
-    FlowResult a = analyze_flow_expression(conditional->then_branch);
-    FlowResult b = conditional->else_branch.is_valid() ? analyze_flow_expression(conditional->else_branch) : FlowResult{};
-    return {.falls_through = a.falls_through || b.falls_through, .returns = a.returns || b.returns, .diverges = a.diverges || b.diverges};
+    FlowResult then_flow = analyze_flow_expression(conditional->then_branch);
+    FlowResult else_flow = conditional->else_branch.is_valid()
+                               ? analyze_flow_expression(conditional->else_branch)
+                               : FlowResult{};
+
+    FlowResult result{
+        .falls_through = then_flow.falls_through || else_flow.falls_through,
+        .returns = then_flow.returns || else_flow.returns,
+        .diverges = then_flow.diverges || else_flow.diverges,
+    };
+
+    if (!conditional->else_branch.is_valid() && result.falls_through) {
+      // Without an else branch, the condition-false path always reaches the
+      // next statement, even when the then branch returns.
+      result.missing_return_slice = conditional->info.slice;
+    } else if (then_flow.falls_through) {
+      result.missing_return_slice = then_flow.missing_return_slice;
+    } else if (else_flow.falls_through) {
+      result.missing_return_slice = else_flow.missing_return_slice;
+    }
+
+    return result;
   }
   if (auto *loop = std::get_if<hir::WhileExpression>(&expression)) {
     FlowResult body = analyze_flow_expression(loop->body);
