@@ -3,6 +3,7 @@
 #include "celestia/compiler/ContextStack.hpp"
 #include "celestia/frontend/semantic/SemanticContext.hpp"
 #include "celestia/middleend/hir/HirProgram.hpp"
+#include "celestia/module/Module.hpp"
 
 namespace celestia::semantic {
 
@@ -16,7 +17,7 @@ private:
   SemanticContext &context;
   hir::HIR &hir_;
   ContextStack<ScopeId> stack;
-  ModuleId current_module = ModuleId::invalid();
+  module::ModuleId current_module = module::ModuleId::invalid();
 
   void resolve_declaration(hir::DeclId id);
   void resolve_expression(hir::ExprId id);

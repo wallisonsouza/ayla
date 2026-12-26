@@ -5,17 +5,19 @@
 #include <cassert>
 #include <vector>
 
+namespace celestia::semantic {
+
 class ScopeManager {
 private:
   core::memory::Arena arena;
-  std::vector<core::Scope *> scopes;
+  std::vector<Scope *> scopes;
 
 public:
-  celestia::semantic::ScopeId create_scope(core::ScopeKind kind, celestia::semantic::ScopeId parent = celestia::semantic::ScopeId::invalid()) {
+  ScopeId create_scope(ScopeKind kind, ScopeId parent = ScopeId::invalid()) {
 
-    auto *scope = arena.alloc<core::Scope>(kind, parent);
+    auto *scope = arena.alloc<Scope>(kind, parent);
 
-    celestia::semantic::ScopeId id{static_cast<uint32_t>(scopes.size())};
+    ScopeId id{static_cast<uint32_t>(scopes.size())};
 
     assert(id.is_valid());
 
@@ -25,7 +27,8 @@ public:
     return id;
   }
 
-  core::Scope &get(celestia::semantic::ScopeId id) { return *scopes.at(id.index()); }
+  Scope &get(ScopeId id) { return *scopes.at(id.index()); }
 
-  const core::Scope &get(celestia::semantic::ScopeId id) const { return *scopes.at(id.index()); }
+  const Scope &get(ScopeId id) const { return *scopes.at(id.index()); }
 };
+} // namespace celestia::semantic

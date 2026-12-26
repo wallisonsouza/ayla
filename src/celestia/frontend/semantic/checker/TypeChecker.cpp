@@ -2,7 +2,6 @@
 
 #include "celestia/compiler/CompilerEnvironment.hpp"
 #include "celestia/module/Module.hpp"
-#include "celestia/module/ModuleState.hpp"
 #include "celestia/frontend/semantic/symbol/Symbol.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
 #include "debug/Trace.hpp"
@@ -109,7 +108,7 @@ TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
     if (auto *function = std::get_if<hir::FunctionDeclaration>(&hir_.declarations.get(declaration))) make_function_type(*function);
   }
   for (auto declaration : node.declarations) check_declaration(declaration);
-  if (node.module.is_valid()) context.get_env().modules.get(node.module).add_state(ModuleState::Checked);
+  if (node.module.is_valid()) context.get_env().modules.get(node.module).add_state(module::ModuleState::Checked);
   debug::Trace::log(debug::Category::TypeChecker, "Module '{}' type checking completed", node.name.text);
   return context.get_env().builtins.void_type;
 }

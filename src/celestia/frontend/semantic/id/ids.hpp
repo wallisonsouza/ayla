@@ -4,9 +4,6 @@
 
 namespace celestia::semantic {
 
-struct ModuleIdTag{};
-using ModuleId = Id<ModuleIdTag>;
-
 struct SymbolIdTag {};
 using SymbolId = Id<SymbolIdTag>;
 

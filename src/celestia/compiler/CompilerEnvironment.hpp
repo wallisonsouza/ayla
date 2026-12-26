@@ -1,11 +1,12 @@
 #pragma once
 
-#include "celestia/compiler/TypeManager.hpp"
 #include "celestia/compiler/UnitManager.hpp"
 #include "celestia/core/source/SourceManager.hpp"
 #include "celestia/frontend/language/LanguageDefinition.hpp"
+#include "celestia/frontend/semantic/SemanticLinks.hpp"
 #include "celestia/frontend/semantic/scope/ScopeManager.hpp"
 #include "celestia/frontend/semantic/symbol/SymbolManager.hpp"
+#include "celestia/frontend/semantic/types/TypeManager.hpp"
 #include "celestia/module/ModuleIndex.hpp"
 #include "celestia/module/ModuleManager.hpp"
 
@@ -46,34 +47,31 @@ struct CompilerEnvironment {
 
   celestia::LanguageDefinition language;
 
-  SymbolManager symbols;
-
-  celestia::semantic::ModuleManager modules;
-
-  TypeManager types;
+  celestia::module::ModuleManager modules;
+  celestia::module::ModuleIndex index;
+  celestia::module::ModuleId builtin_module;
 
   SourceManager sources;
 
   BuiltinTypes builtins;
 
-  ModuleIndex index;
-
   UnitManager units;
 
-  ScopeManager scopes;
+  celestia::semantic::SymbolManager symbols;
+  celestia::semantic::ScopeManager scopes;
+  celestia::semantic::SemanticLinks semantic_links;
+  celestia::semantic::TypeManager types;
 
   BuiltinConstructors constructors;
-
-  celestia::semantic::ModuleId builtin_module;
 
   CompilerEnvironment() {
 
     builtin_module = modules.register_module("builtin");
 
-    auto &module = modules.get(builtin_module);
+    // auto &module = modules.get(builtin_module);
 
-    auto scope = scopes.create_scope(core::ScopeKind::Module, celestia::semantic::ScopeId::invalid());
+    // auto scope = scopes.create_scope(core::ScopeKind::Module, celestia::semantic::ScopeId::invalid());
 
-    module.set_scope(scope);
+    // module.set_scope(scope);
   }
 };

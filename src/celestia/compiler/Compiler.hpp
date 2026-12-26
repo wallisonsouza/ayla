@@ -22,9 +22,9 @@ public:
 
   celestia::ir::IRProgram &ir_program() { return ir_program_; }
 
-  celestia::ir::ModuleId get_ir_module(celestia::semantic::ModuleId id) const;
+  // celestia::ir::ModuleId get_ir_module(celestia::semantic::ModuleId id) const;
 
-  celestia::ir::ModuleId create_ir_module(celestia::semantic::ModuleId id);
+  // celestia::ir::ModuleId create_ir_module(celestia::semantic::ModuleId id);
 
 private:
   CompilerEnvironment environment_;
@@ -32,7 +32,7 @@ private:
 
   celestia::ir::IRProgram ir_program_;
 
-  std::unordered_map<celestia::semantic::ModuleId, celestia::ir::ModuleId> module_ir_map_;
+  // std::unordered_map<celestia::semantic::ModuleId, celestia::ir::ModuleId> module_ir_map_;
 
   std::unordered_map<std::string, celestia::semantic::CompilationUnitId> units_by_path_;
 };

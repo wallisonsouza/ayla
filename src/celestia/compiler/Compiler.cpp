@@ -1,5 +1,6 @@
 
 #include "celestia/compiler/Compiler.hpp"
+#include "celestia/module/ModuleId.hpp"
 
 #include <stdexcept>
 
@@ -38,38 +39,37 @@ void Compiler::require(celestia::semantic::CompilationUnitId id, StageId target,
 
 CompilerEnvironment &Compiler::environment() { return environment_; }
 
+// celestia::ir::ModuleId Compiler::get_ir_module(celestia::module::ModuleId id) const {
 
-celestia::ir::ModuleId Compiler::get_ir_module(celestia::semantic::ModuleId id) const {
+//   if (!id.is_valid()) { return celestia::ir::ModuleId::invalid(); }
 
-  if (!id.is_valid()) { return celestia::ir::ModuleId::invalid(); }
+//   auto it = module_ir_map_.find(id);
 
-  auto it = module_ir_map_.find(id);
+//   if (it == module_ir_map_.end()) { return celestia::ir::ModuleId::invalid(); }
 
-  if (it == module_ir_map_.end()) { return celestia::ir::ModuleId::invalid(); }
+//   return it->second;
+// }
 
-  return it->second;
-}
+// celestia::ir::ModuleId Compiler::create_ir_module(celestia::module::ModuleId id) {
 
-celestia::ir::ModuleId Compiler::create_ir_module(celestia::semantic::ModuleId id) {
+//   if (!id.is_valid()) { return celestia::ir::ModuleId::invalid(); }
 
-  if (!id.is_valid()) { return celestia::ir::ModuleId::invalid(); }
+//   // Reuse an existing IR module if one was already created.
+//   if (auto existing = get_ir_module(id); existing.is_valid()) { return existing; }
 
-  // Reuse an existing IR module if one was already created.
-  if (auto existing = get_ir_module(id); existing.is_valid()) { return existing; }
+//   // Retrieve the semantic module.
+//   const auto &semantic_module = environment_.modules.get(id);
 
-  // Retrieve the semantic module.
-  const auto &semantic_module = environment_.modules.get(id);
+//   // Intern its name in the IR global context.
+//   auto name = ir_program_.get_global().intern_string(std::string(semantic_module.name()));
 
-  // Intern its name in the IR global context.
-  auto name = ir_program_.get_global().intern_string(std::string(semantic_module.name()));
+//   // Create the corresponding IR module.
+//   auto ir_id = ir_program_.create_module(name);
 
-  // Create the corresponding IR module.
-  auto ir_id = ir_program_.create_module(name);
+//   if (!ir_id.is_valid()) { return celestia::ir::ModuleId::invalid(); }
 
-  if (!ir_id.is_valid()) { return celestia::ir::ModuleId::invalid(); }
+//   // Register the semantic -> IR association.
+//   module_ir_map_.emplace(id, ir_id);
 
-  // Register the semantic -> IR association.
-  module_ir_map_.emplace(id, ir_id);
-
-  return ir_id;
-}
+//   return ir_id;
+// }

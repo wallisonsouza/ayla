@@ -6,6 +6,7 @@
 #include "celestia/diagnostic/DiagnosticContext.hpp"
 #include "celestia/frontend/ast/RootNode.hpp"
 #include "celestia/middleend/hir/HirProgram.hpp"
+#include "celestia/module/Module.hpp"
 
 #include <memory>
 
@@ -25,7 +26,7 @@ struct CompilationUnit {
 
   CompileFlags flags = CompileFlags::None;
 
-  std::vector<celestia::semantic::ModuleId> modules;
+  std::vector<celestia::module::ModuleId> modules;
 
   std::unique_ptr<celestia::hir::HIR> hir;
 

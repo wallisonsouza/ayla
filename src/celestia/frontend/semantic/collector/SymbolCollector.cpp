@@ -61,7 +61,7 @@ SymbolId SymbolCollector::declare_symbol(std::string_view name, SymbolKind kind,
   return symbol_id;
 }
 
-ScopeId SymbolCollector::enter_scope(core::ScopeKind kind) {
+ScopeId SymbolCollector::enter_scope(ScopeKind kind) {
   const auto parent = context.stack.current();
 
   if (!parent.is_valid()) throw std::logic_error("cannot create scope without a valid parent scope");
@@ -79,7 +79,7 @@ ScopeId SymbolCollector::enter_scope(core::ScopeKind kind) {
 
 
 void SymbolCollector::collect_block(hir::BlockExpression &block) {
-  const auto scope = enter_scope(core::ScopeKind::Block);
+  const auto scope = enter_scope(ScopeKind::Block);
 
   ScopeGuard guard([this] { context.stack.pop(); });
 
@@ -184,7 +184,7 @@ void SymbolCollector::collect_expression(hir::ExprId id) {
           collect_expression(node.value);
 
           for (auto &arm : node.arms) {
-            const auto scope = enter_scope(core::ScopeKind::Block);
+            const auto scope = enter_scope(ScopeKind::Block);
 
             ScopeGuard guard([this] { context.stack.pop(); });
 

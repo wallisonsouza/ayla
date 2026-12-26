@@ -1,14 +1,28 @@
 #pragma once
 
-#include "celestia/frontend/semantic/id/ids.hpp"
-#include "celestia/module/ModuleState.hpp"
-
+#include "celestia/module/ModuleId.hpp"
 #include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
 
-namespace celestia::semantic {
+namespace celestia::module {
+
+enum class ModuleState : uint8_t {
+  None = 0,
+  Discovered = 1 << 0,
+  Parsed = 1 << 1,
+  Resolved = 1 << 2,
+  Checked = 1 << 3,
+  Lowered = 1 << 4,
+  Failed = 1 << 5,
+};
+
+constexpr ModuleState operator|(ModuleState a, ModuleState b) { return static_cast<ModuleState>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+
+constexpr ModuleState operator&(ModuleState a, ModuleState b) { return static_cast<ModuleState>(static_cast<uint8_t>(a) & static_cast<uint8_t>(b)); }
+
+constexpr ModuleState operator~(ModuleState a) { return static_cast<ModuleState>(~static_cast<uint8_t>(a)); }
 
 class Module {
 
@@ -16,10 +30,6 @@ public:
   Module(std::string name, ModuleId parent = ModuleId::invalid()) : name_(std::move(name)), parent_(parent) {}
 
   std::string_view name() const { return name_; }
-
-  ScopeId scope_id() const { return scope_; }
-
-  void set_scope(ScopeId scope) { scope_ = scope; }
 
   ModuleId parent_id() const { return parent_; }
 
@@ -42,9 +52,7 @@ private:
 
   std::vector<ModuleId> imports_;
 
-  ScopeId scope_ = ScopeId::invalid();
-
   ModuleState state_ = ModuleState::Discovered;
 };
 
-} // namespace celestia::semantic
+} // namespace celestia::module

@@ -1,6 +1,4 @@
 #pragma once
-
-#include "celestia/frontend/semantic/id/ids.hpp"
 #include "celestia/module/Module.hpp"
 
 #include <cstddef>
@@ -12,7 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace celestia::semantic {
+namespace celestia::module {
 
 using ModuleProvider = std::filesystem::path;
 
@@ -70,4 +68,4 @@ private:
   std::unordered_map<std::string, ModuleId> modules_;
 };
 
-} // namespace celestia::semantic
+} // namespace celestia::module

@@ -5,18 +5,9 @@
 
 #include <string_view>
 
-namespace core {
+namespace celestia::semantic {
 
-enum class ScopeKind {
-    Module,
-    Struct,
-    Enum,
-    Type,
-    Capability,
-    Impl,
-    Function,
-    Block
-};
+enum class ScopeKind { Module, Struct, Enum, Type, Capability, Impl, Function, Block };
 
 struct Scope {
 
@@ -31,4 +22,4 @@ struct Scope {
   bool has_symbol_local(std::string_view name) const { return symbols.contains(name); }
 };
 
-} // namespace core
+} // namespace celestia::semantic

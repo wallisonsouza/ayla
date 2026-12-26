@@ -1,10 +1,11 @@
-
-#include "celestia/frontend/semantic/id/ids.hpp"
+#pragma once
+#include "celestia/module/ModuleId.hpp"
 #include <filesystem>
 
+namespace celestia::module {
 class ModuleIndex {
 public:
-  void add(celestia::semantic::ModuleId module, std::filesystem::path file) {
+  void add(ModuleId module, std::filesystem::path file) {
     auto &files = providers_[module];
 
     for (const auto &existing : files) {
@@ -14,7 +15,7 @@ public:
     files.push_back(std::move(file));
   }
 
-  const std::vector<std::filesystem::path> &files(celestia::semantic::ModuleId module) const {
+  const std::vector<std::filesystem::path> &files(ModuleId module) const {
     static const std::vector<std::filesystem::path> empty;
 
     auto it = providers_.find(module);
@@ -25,5 +26,6 @@ public:
   }
 
 private:
-  std::unordered_map<celestia::semantic::ModuleId, std::vector<std::filesystem::path>> providers_;
+  std::unordered_map<ModuleId, std::vector<std::filesystem::path>> providers_;
 };
+} // namespace celestia::module
