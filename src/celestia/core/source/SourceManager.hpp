@@ -6,6 +6,8 @@
 #include <filesystem>
 #include <unordered_map>
 
+namespace celestia::source {
+
 static std::filesystem::path normalize(const std::filesystem::path &path) { return std::filesystem::absolute(path).lexically_normal(); }
 
 class SourceManager {
@@ -37,3 +39,4 @@ public:
     return it->second;
   }
 };
+} // namespace celestia::source

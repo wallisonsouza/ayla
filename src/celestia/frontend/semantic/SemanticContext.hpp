@@ -9,12 +9,12 @@ namespace celestia::semantic {
 
 struct SemanticContext {
 
-  Compiler &compiler;
-  CompilationUnit &unit;
+  compiler::Compiler &compiler;
+  compiler::CompilationUnit &unit;
 
   ContextStack<ScopeId> stack;
 
-  SemanticContext(Compiler &compiler, CompilationUnit &unit) : compiler(compiler), unit(unit), stack(ScopeId::invalid()) {}
+  SemanticContext(compiler::Compiler &compiler, compiler::CompilationUnit &unit) : compiler(compiler), unit(unit), stack(ScopeId::invalid()) {}
 
   CompilerEnvironment &get_env() { return compiler.environment(); }
 
@@ -27,7 +27,7 @@ struct SemanticContext {
     if (auto *token = unit.tokens.previous()) return token->slice;
 
     static SourceSlice empty{};
-    
+
     return empty;
   }
 };

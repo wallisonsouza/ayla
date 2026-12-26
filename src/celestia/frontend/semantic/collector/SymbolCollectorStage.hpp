@@ -1,22 +1,21 @@
 #pragma once
 
-#include "celestia/core/visitor/Stage.hpp"
+#include "celestia/compiler/Stage.hpp"
 #include "celestia/frontend/semantic/collector/SymbolCollector.hpp"
 
-namespace celestia::semantic {
+namespace celestia::compiler {
 
 class SymbolCollectorStage : public Stage {
 public:
   void run(Compiler &compiler, CompilationUnit &unit) override {
 
-    if (!unit.hir)
-      return;
+    if (!unit.hir) return;
 
-    SemanticContext ctx(compiler, unit);
+    semantic::SemanticContext ctx(compiler, unit);
 
-    SymbolCollector collector(ctx);
+    semantic::SymbolCollector collector(ctx);
 
     collector.collect();
   }
 };
-} // namespace celestia::semantic
+} // namespace celestia::compiler

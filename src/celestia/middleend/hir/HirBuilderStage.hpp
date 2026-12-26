@@ -1,14 +1,14 @@
 #pragma once
 
 #include "celestia/compiler/CompilationUnit.hpp"
-#include "celestia/core/visitor/Stage.hpp"
+#include "celestia/compiler/Stage.hpp"
 #include "celestia/middleend/hir/HirBuilder.hpp"
 
 #include <memory>
 
-class HirBuilderStage : public Stage {
+class HirBuilderStage : public celestia::compiler::Stage {
 public:
-  void run(Compiler &, CompilationUnit &unit) override {
+  void run(celestia::compiler::Compiler &, celestia::compiler::CompilationUnit &unit) override {
     if (!unit.root) {
       unit.hir.reset();
       return;

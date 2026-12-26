@@ -1,6 +1,6 @@
 #pragma once
 
-#include "celestia/core/visitor/Stage.hpp"
+#include "celestia/compiler/Stage.hpp"
 
 #include <memory>
 #include <stdexcept>
@@ -8,6 +8,8 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+namespace celestia::compiler {
 
 enum class StageId { Lex, ModuleParser, BuiltinModule, Parser, HIRBuild, ModuleSetup, Resolver, Check, Lowering, Transpile, SymbolCollector };
 
@@ -60,3 +62,4 @@ public:
 private:
   std::unordered_map<StageId, StageRule> stages_;
 };
+} // namespace celestia::compiler

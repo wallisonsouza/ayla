@@ -1,4 +1,5 @@
 
+#include "celestia/compiler/CompilationUnit.hpp"
 #include "celestia/compiler/CompilerEnvironment.hpp"
 #include "celestia/frontend/syntax/lexer/Lexer.hpp"
 #include "celestia/frontend/syntax/lexer/LexerContext.hpp"
@@ -30,7 +31,7 @@ public:
 
     core::source::Source source(file);
 
-    CompilationUnit unit(source);
+    celestia::compiler::CompilationUnit unit(source);
 
     LexerContext lex_ctx(env.language, source, unit.tokens);
     Lexer lex(lex_ctx);

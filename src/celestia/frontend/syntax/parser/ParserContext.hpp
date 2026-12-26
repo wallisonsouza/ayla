@@ -5,12 +5,13 @@
 #include "celestia/diagnostic/Diagnostic.hpp"
 
 namespace celestia::syntax {
+  
 class ParseContext {
 public:
-  CompilationUnit &unit;
+  compiler::CompilationUnit &unit;
   CompilerEnvironment &env;
 
-  explicit ParseContext(CompilationUnit &unit, CompilerEnvironment &e) : unit(unit), env(e) {}
+  explicit ParseContext(compiler::CompilationUnit &unit, CompilerEnvironment &e) : unit(unit), env(e) {}
 
   auto &tokens() { return unit.tokens; }
 

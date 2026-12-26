@@ -1,13 +1,15 @@
 #include "CompilationRules.hpp"
 
-#include "celestia/stages/CTranspilerStage.hpp"
-#include "celestia/stages/CheckStage.hpp"
-#include "celestia/stages/LexerStage.hpp"
+#include "celestia/backend/transpiler/CTranspilerStage.hpp"
+#include "celestia/frontend/semantic/checker/CheckStage.hpp"
+#include "celestia/frontend/semantic/collector/SymbolCollectorStage.hpp"
+#include "celestia/frontend/semantic/resolver/ResolverStage.hpp"
+#include "celestia/frontend/syntax/lexer/LexerStage.hpp"
+#include "celestia/frontend/syntax/parser/ParserStage.hpp"
+#include "celestia/middleend/hir/HirBuilderStage.hpp"
 #include "celestia/middleend/lowering/LoweringStage.hpp"
-#include "celestia/stages/ParserStage.hpp"
-#include "celestia/stages/HirBuilderStage.hpp"
-#include "celestia/stages/ResolverStage.hpp"
-#include "celestia/stages/SymbolCollectorStage.hpp"
+
+namespace celestia::compiler {
 
 CompilationRules CompilationRules::discovery() {
 
@@ -30,11 +32,11 @@ CompilationRules CompilationRules::normal() {
 
   rules.add<HirBuilderStage>(StageId::HIRBuild, {StageId::Parser});
 
-  rules.add<celestia::semantic::SymbolCollectorStage>(StageId::SymbolCollector, {StageId::HIRBuild});
+  rules.add<SymbolCollectorStage>(StageId::SymbolCollector, {StageId::HIRBuild});
 
-  rules.add<celestia::semantic::ResolverStage>(StageId::Resolver, {StageId::SymbolCollector});
+  rules.add<ResolverStage>(StageId::Resolver, {StageId::SymbolCollector});
 
-  rules.add<celestia::semantic::CheckStage>(StageId::Check, {StageId::Resolver});
+  rules.add<CheckStage>(StageId::Check, {StageId::Resolver});
 
   rules.add<LoweringStage>(StageId::Lowering, {StageId::Check});
 
@@ -42,3 +44,5 @@ CompilationRules CompilationRules::normal() {
 
   return rules;
 }
+
+} // namespace celestia::compiler

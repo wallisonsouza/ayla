@@ -1,10 +1,11 @@
+#include "celestia/backend/transpiler/CGenerator.hpp"
 #include "celestia/compiler/CompilationUnit.hpp"
 #include "celestia/compiler/Compiler.hpp"
-#include "celestia/core/visitor/Stage.hpp"
-#include "celestia/backend/transpiler/CGenerator.hpp"
+#include "celestia/compiler/Stage.hpp"
 #include <filesystem>
 #include <fstream>
 
+namespace celestia::compiler {
 class CTranspileStage : public Stage {
 public:
   void run(Compiler &compiler, CompilationUnit &unit) override {
@@ -28,3 +29,4 @@ public:
     // generator.generate();
   }
 };
+} // namespace celestia::compiler

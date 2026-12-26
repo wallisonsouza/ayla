@@ -1,16 +1,17 @@
 #pragma once
 
 #include "celestia/compiler/CompilationUnit.hpp"
-#include "celestia/frontend/semantic/id/ids.hpp"
 
 #include <memory>
 #include <vector>
 
+namespace celestia::compiler {
+
 class UnitManager {
 public:
-  celestia::semantic::CompilationUnitId create(core::source::Source &source) {
+  CompilationUnitId create(core::source::Source &source) {
 
-    auto id = celestia::semantic::CompilationUnitId(static_cast<uint32_t>(units.size()));
+    auto id = CompilationUnitId(static_cast<uint32_t>(units.size()));
 
     auto unit = std::make_unique<CompilationUnit>(source);
 
@@ -21,7 +22,7 @@ public:
     return id;
   }
 
-  CompilationUnit *get(celestia::semantic::CompilationUnitId id) {
+  CompilationUnit *get(CompilationUnitId id) {
 
     if (!id.is_valid()) return nullptr;
 
@@ -32,7 +33,7 @@ public:
     return units[index].get();
   }
 
-  const CompilationUnit *get(celestia::semantic::CompilationUnitId id) const {
+  const CompilationUnit *get(CompilationUnitId id) const {
 
     if (!id.is_valid()) return nullptr;
 
@@ -50,3 +51,4 @@ public:
 private:
   std::vector<std::unique_ptr<CompilationUnit>> units;
 };
+} // namespace celestia::compiler

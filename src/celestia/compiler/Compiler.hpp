@@ -8,6 +8,7 @@
 #include "celestia/middleend/ir/IRProgram.hpp"
 #include <unordered_map>
 
+namespace celestia::compiler {
 class Compiler {
 public:
   explicit Compiler(celestia::LanguageDefinition &lang);
@@ -16,7 +17,7 @@ public:
 
   void require(CompilationUnit &unit, StageId target, const CompilationRules &rules);
 
-  void require(celestia::semantic::CompilationUnitId id, StageId target, const CompilationRules &rules);
+  void require(celestia::compiler::CompilationUnitId id, StageId target, const CompilationRules &rules);
 
   CompilerEnvironment &environment();
 
@@ -34,5 +35,7 @@ private:
 
   // std::unordered_map<celestia::semantic::ModuleId, celestia::ir::ModuleId> module_ir_map_;
 
-  std::unordered_map<std::string, celestia::semantic::CompilationUnitId> units_by_path_;
+  std::unordered_map<std::string, celestia::compiler::CompilationUnitId> units_by_path_;
 };
+
+} // namespace celestia::compiler

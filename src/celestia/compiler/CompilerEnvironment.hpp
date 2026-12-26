@@ -51,11 +51,11 @@ struct CompilerEnvironment {
   celestia::module::ModuleIndex index;
   celestia::module::ModuleId builtin_module;
 
-  SourceManager sources;
+  celestia::source::SourceManager sources;
 
   BuiltinTypes builtins;
 
-  UnitManager units;
+  celestia::compiler::UnitManager units;
 
   celestia::semantic::SymbolManager symbols;
   celestia::semantic::ScopeManager scopes;
@@ -64,5 +64,5 @@ struct CompilerEnvironment {
 
   BuiltinConstructors constructors;
 
-  CompilerEnvironment() { }
+  CompilerEnvironment() {}
 };

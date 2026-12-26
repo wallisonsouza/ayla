@@ -1,8 +1,9 @@
 
 #include "celestia/compiler/Compiler.hpp"
-#include "celestia/module/ModuleId.hpp"
 
 #include <stdexcept>
+
+namespace celestia::compiler {
 
 Compiler::Compiler(celestia::LanguageDefinition &lang) : environment_(), pipeline_(*this) { environment_.language = lang; }
 
@@ -28,7 +29,7 @@ CompilationUnit *Compiler::add_script(const std::string &path) {
 
 void Compiler::require(CompilationUnit &unit, StageId target, const CompilationRules &rules) { pipeline_.require(unit, target, rules); }
 
-void Compiler::require(celestia::semantic::CompilationUnitId id, StageId target, const CompilationRules &rules) {
+void Compiler::require(CompilationUnitId id, StageId target, const CompilationRules &rules) {
 
   auto *unit = environment_.units.get(id);
 
@@ -73,3 +74,4 @@ CompilerEnvironment &Compiler::environment() { return environment_; }
 
 //   return ir_id;
 // }
+} // namespace celestia::compiler

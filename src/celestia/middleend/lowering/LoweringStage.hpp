@@ -1,8 +1,9 @@
 #include "celestia/compiler/CompilationUnit.hpp"
 #include "celestia/compiler/Compiler.hpp"
-#include "celestia/core/visitor/Stage.hpp"
+#include "celestia/compiler/Stage.hpp"
 #include "celestia/middleend/lowering/Lowering.hpp"
 
+namespace celestia::compiler {
 class LoweringStage : public Stage {
 public:
   void run(Compiler &compiler, CompilationUnit &unit) override {
@@ -41,3 +42,4 @@ public:
     // }
   }
 };
+} // namespace celestia::compiler

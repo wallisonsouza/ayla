@@ -1,8 +1,9 @@
 #include "celestia/compiler/Compiler.hpp"
-#include "celestia/core/visitor/Stage.hpp"
+#include "celestia/compiler/Stage.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 #include "celestia/frontend/syntax/parser/ParserContext.hpp"
 
+namespace celestia::compiler {
 class ParserStage : public Stage {
 public:
   void run(Compiler &compiler, CompilationUnit &unit) {
@@ -13,3 +14,5 @@ public:
     parser.run();
   }
 };
+
+} // namespace celestia::compiler

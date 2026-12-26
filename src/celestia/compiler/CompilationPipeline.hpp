@@ -3,9 +3,12 @@
 #include "celestia/compiler/CompilationRules.hpp"
 #include "celestia/compiler/CompilationUnit.hpp"
 
+
 #include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
+
+namespace celestia::compiler {
 
 class Compiler;
 
@@ -59,9 +62,10 @@ private:
 private:
   Compiler &compiler_;
 
-  std::unordered_set<celestia::semantic::CompilationUnitId> active_units_;
+  std::unordered_set<CompilationUnitId> active_units_;
 
-  std::unordered_map<celestia::semantic::CompilationUnitId, std::unordered_set<StageId>> completed_;
+  std::unordered_map<CompilationUnitId, std::unordered_set<StageId>> completed_;
 
-  std::unordered_map<celestia::semantic::CompilationUnitId, std::unordered_set<StageId>> active_stages_;
+  std::unordered_map<CompilationUnitId, std::unordered_set<StageId>> active_stages_;
 };
+} // namespace celestia::compiler
