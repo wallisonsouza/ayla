@@ -60,7 +60,7 @@ TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
         return TypeId::invalid();
       },
       hir_.types.get(id));
-  if (result.is_valid()) debug::Trace::log(debug::Category::TypeChecker, "Resolved type -> {}", describe_type(result));
+  if (result.is_valid()) debug::Trace::log(debug::Category::TypeChecker, "Resolved type -> {}", diagnostics::describe_type(context, result));
   return result;
 }
 
