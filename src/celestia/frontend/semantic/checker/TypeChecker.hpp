@@ -70,7 +70,6 @@ private:
   void set_type(hir::PatternId id, TypeId type);
   void set_type(hir::TypeExprId id, TypeId type);
 
-  std::string describe_type(TypeId type) const;
 };
 
 } // namespace celestia::semantic
