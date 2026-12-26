@@ -107,6 +107,7 @@ enum class LabelCode {
   FoundType,
   Location,
   ExpectedHere,
+  MissingReturn,
 
   LeftOperand,
   RightOperand,

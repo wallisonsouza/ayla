@@ -225,6 +225,13 @@ inline const std::unordered_map<LabelCode, DiagnosticMessage> label_messages = {
          .text = "has type '{type}'",
      }},
 
+    {LabelCode::MissingReturn,
+     {
+         .origin = "TYPE_CHECKER",
+         .title = "missing return",
+         .text = "this path may finish without returning a value",
+     }},
+
     {LabelCode::RightOperand,
      {
          .origin = "TYPE_CHECKER",
