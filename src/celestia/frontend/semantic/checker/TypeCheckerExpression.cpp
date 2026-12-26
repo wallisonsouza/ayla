@@ -671,7 +671,7 @@ FlowResult TypeChecker::analyze_flow_block(hir::BlockExpression &node) {
   if (node.value.is_valid()) {
     SourceSlice slice = std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.value));
     if (!flow.falls_through)
-      report_unreachable_code(slice);
+      diagnostics::report_unreachable_code(context, slice);
     else
       append(analyze_flow_expression(node.value));
   }
