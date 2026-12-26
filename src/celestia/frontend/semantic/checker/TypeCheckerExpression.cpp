@@ -211,7 +211,7 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
           if (!operand.is_valid()) return operand;
           if (node.operation == UnaryOperation::Not) {
             if (!is_same_type(operand, context.get_env().builtins.bool_type)) {
-              diagnostics::report_type_mismatch(context,node.info.slice, context.get_env().builtins.bool_type, operand);
+              diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.operand)), context.get_env().builtins.bool_type, operand, node.info.slice);
               return TypeId::invalid();
             }
             return context.get_env().builtins.bool_type;
@@ -225,7 +225,7 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
           TypeId target = check_expression(node.target);
           TypeId value = check_expression(node.value, ExpectedType{target, node.info.slice});
           if (!target.is_valid() || !value.is_valid() || !is_assignable(target, value)) {
-            if (target.is_valid() && value.is_valid()) diagnostics::report_type_mismatch(context,node.info.slice, target, value);
+            if (target.is_valid() && value.is_valid()) diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.value)), target, value, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.target)));
             return TypeId::invalid();
           }
           return target;
@@ -332,7 +332,7 @@ TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::Membe
 
     if (!is_assignable(expected, actual)) {
       const SourceSlice actual_slice = std::visit([](const auto &expression) { return expression.info.slice; }, hir_.expressions.get(node.arguments[i]));
-      diagnostics::report_type_mismatch(context,actual_slice, expected, actual);
+      diagnostics::report_type_mismatch(context, actual_slice, expected, actual, node.info.slice);
       return TypeId::invalid();
     }
   }
@@ -450,7 +450,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
       actual_argument_types.push_back(actual);
 
       if (!infer(infer, function.params[i], actual)) {
-        diagnostics::report_type_mismatch(context,node.info.slice, function.params[i], actual);
+        diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.arguments[i])), function.params[i], actual, expected_type_slices[i]);
         return TypeId::invalid();
       }
     }
@@ -479,7 +479,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
 
     if (!function.generic_parameters.empty()) {
       if (!is_assignable(parameter_types[i], actual_argument_types[i])) {
-        diagnostics::report_type_mismatch(context,node.info.slice, parameter_types[i], actual_argument_types[i]);
+        diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.arguments[i])), parameter_types[i], actual_argument_types[i], expected_type_slices[i]);
         return TypeId::invalid();
       }
       continue;
@@ -500,7 +500,7 @@ TypeId TypeChecker::check_if(hir::IfExpression &node, ExpectedType expected) {
   if (!then_type.is_valid()) return TypeId::invalid();
   if (!node.else_branch.is_valid()) {
     if (!is_same_type(then_type, context.get_env().builtins.void_type)) {
-      diagnostics::report_type_mismatch(context,node.info.slice, context.get_env().builtins.void_type, then_type);
+      diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.then_branch)), context.get_env().builtins.void_type, then_type, node.info.slice);
       return TypeId::invalid();
     }
     return context.get_env().builtins.void_type;
@@ -548,7 +548,7 @@ TypeId TypeChecker::check_array(hir::ArrayLiteral &node, ExpectedType expected) 
     if (!element_type.is_valid())
       element_type = actual;
     else if (!is_assignable(element_type, actual)) {
-      diagnostics::report_type_mismatch(context,node.info.slice, element_type, actual);
+      diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(element)), element_type, actual, node.info.slice);
       return TypeId::invalid();
     }
   }
@@ -613,7 +613,7 @@ TypeId TypeChecker::check_return(hir::ReturnStatement &node) {
     function.return_type = actual;
     function.return_state = ReturnTypeState::Inferred;
   } else if (!is_assignable(function.return_type, actual)) {
-    diagnostics::report_type_mismatch(context,actual_slice, function.return_type, actual);
+    diagnostics::report_type_mismatch(context, actual_slice, function.return_type, actual, node.info.slice);
     return TypeId::invalid();
   }
   return context.get_env().builtins.never_type;
