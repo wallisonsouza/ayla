@@ -2,7 +2,7 @@
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
 #include "debug/Trace.hpp"
-
+#include "celestia/frontend/semantic/checker/TypeCheckerDiagnostic.hpp"
 #include <type_traits>
 #include <variant>
 
@@ -36,17 +36,17 @@ TypeId TypeChecker::check_generic_application(hir::GenericApplicationExpression 
 
   const auto &base = context.get_env().types.get(base_type);
   if (base.kind != TypeKind::Function) {
-    report_invalid_type(node.info.slice, "generic arguments can only be applied to a generic function");
+    diagnostics::report_invalid_type(context, node.info.slice, "generic arguments can only be applied to a generic function");
     return TypeId::invalid();
   }
 
   const auto &function = static_cast<const FunctionType &>(base);
   if (function.generic_parameters.size() != node.arguments.size()) {
-    report_invalid_type(node.info.slice, "wrong number of generic arguments: expected " + std::to_string(function.generic_parameters.size()) + ", found " + std::to_string(node.arguments.size()));
+    diagnostics::report_invalid_type(context, node.info.slice, "wrong number of generic arguments: expected " + std::to_string(function.generic_parameters.size()) + ", found " + std::to_string(node.arguments.size()));
     return TypeId::invalid();
   }
   if (function.generic_parameters.empty()) {
-    report_invalid_type(node.info.slice, "function is not generic");
+    diagnostics::report_invalid_type(context, node.info.slice, "function is not generic");
     return TypeId::invalid();
   }
 
@@ -85,7 +85,7 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
     TypeId member = structure.get_member(node.member.text);
 
     if (!member.is_valid()) {
-      report_invalid_type(node.member.info.slice, "struct '" + describe_type(base_type) + "' has no field named '" + node.member.text + "'");
+      diagnostics::report_invalid_type(context, node.member.info.slice, "struct '" + describe_type(base_type) + "' has no field named '" + node.member.text + "'");
 
       return TypeId::invalid();
     }
@@ -99,7 +99,7 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
     const EnumVariant *variant = enum_type.get_variant(node.member.text);
 
     if (!variant) {
-      report_invalid_type(node.member.info.slice, "enum '" + describe_type(base_type) + "' has no variant named '" + node.member.text + "'");
+      diagnostics::report_invalid_type(context, node.member.info.slice, "enum '" + describe_type(base_type) + "' has no variant named '" + node.member.text + "'");
 
       return TypeId::invalid();
     }
@@ -114,7 +114,7 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
     TypeId member = object.get_member(node.member.text);
 
     if (!member.is_valid()) {
-      report_invalid_type(node.member.info.slice, "object has no member named '" + node.member.text + "'");
+      diagnostics::report_invalid_type(context, node.member.info.slice, "object has no member named '" + node.member.text + "'");
 
       return TypeId::invalid();
     }
@@ -122,7 +122,7 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
     return member;
   }
 
-  default: report_invalid_type(node.member.info.slice, "type '" + describe_type(base_type) + "' does not support member access"); return TypeId::invalid();
+  default: diagnostics::report_invalid_type(context, node.member.info.slice, "type '" + describe_type(base_type) + "' does not support member access"); return TypeId::invalid();
   }
 }
 TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
@@ -136,7 +136,7 @@ TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
             TypeId annotated = resolve_type(node.annotation);
             if (!annotated.is_valid()) return TypeId::invalid();
             if (type.is_valid() && !is_assignable(type, annotated)) {
-              report_type_mismatch(node.info.slice, type, annotated, node.info.slice);
+              diagnostics::report_type_mismatch(context,node.info.slice, type, annotated, node.info.slice);
               return TypeId::invalid();
             }
             type = annotated;
@@ -194,7 +194,7 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
         else if constexpr (std::is_same_v<T, hir::BooleanLiteral>)
           return context.get_env().builtins.bool_type;
         else if constexpr (std::is_same_v<T, hir::NullLiteral>) {
-          report_invalid_type(node.info.slice, "cannot infer the type of null without an expected type");
+          diagnostics::report_invalid_type(context, node.info.slice, "cannot infer the type of null without an expected type");
           return TypeId::invalid();
         } else if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
           if (!node.symbol.is_valid()) {
@@ -211,7 +211,7 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
           if (!operand.is_valid()) return operand;
           if (node.operation == UnaryOperation::Not) {
             if (!is_same_type(operand, context.get_env().builtins.bool_type)) {
-              report_type_mismatch(node.info.slice, context.get_env().builtins.bool_type, operand);
+              diagnostics::report_type_mismatch(context,node.info.slice, context.get_env().builtins.bool_type, operand);
               return TypeId::invalid();
             }
             return context.get_env().builtins.bool_type;
@@ -225,7 +225,7 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
           TypeId target = check_expression(node.target);
           TypeId value = check_expression(node.value, ExpectedType{target, node.info.slice});
           if (!target.is_valid() || !value.is_valid() || !is_assignable(target, value)) {
-            if (target.is_valid() && value.is_valid()) report_type_mismatch(node.info.slice, target, value);
+            if (target.is_valid() && value.is_valid()) diagnostics::report_type_mismatch(context,node.info.slice, target, value);
             return TypeId::invalid();
           }
           return target;
@@ -240,7 +240,7 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
             const auto &instance = static_cast<const GenericInstanceType &>(type);
             if (instance.constructor == context.get_env().constructors.array_constructor && instance.arguments.size() == 1) return instance.arguments.front();
           }
-          report_invalid_type(node.info.slice, "indexed expression is not an array");
+          diagnostics::report_invalid_type(context, node.info.slice, "indexed expression is not an array");
           return TypeId::invalid();
         } else if constexpr (std::is_same_v<T, hir::IfExpression>)
           return check_if(node, expected);
@@ -256,7 +256,7 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
           return check_struct_literal(node, expected);
         else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
           for (const auto &field : node.fields) check_expression(field.value);
-          report_invalid_type(node.info.slice, "object literal type inference is not implemented");
+          diagnostics::report_invalid_type(context, node.info.slice, "object literal type inference is not implemented");
           return TypeId::invalid();
         } else if constexpr (std::is_same_v<T, hir::MatchExpression>) {
           TypeId value = check_expression(node.value);
@@ -313,12 +313,12 @@ TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::Membe
   const EnumVariant *variant = enum_type.get_variant(member.member.text);
 
   if (!variant) {
-    report_invalid_type(member.member.info.slice, "enum '" + describe_type(enum_id) + "' has no variant named '" + member.member.text + "'");
+    diagnostics::report_invalid_type(context, member.member.info.slice, "enum '" + describe_type(enum_id) + "' has no variant named '" + member.member.text + "'");
     return TypeId::invalid();
   }
 
   if (variant->payload.size() != node.arguments.size()) {
-    report_invalid_type(node.info.slice, "enum variant '" + variant->name + "' expects " + std::to_string(variant->payload.size()) + " argument(s), found " + std::to_string(node.arguments.size()));
+    diagnostics::report_invalid_type(context, node.info.slice, "enum variant '" + variant->name + "' expects " + std::to_string(variant->payload.size()) + " argument(s), found " + std::to_string(node.arguments.size()));
     return TypeId::invalid();
   }
 
@@ -332,7 +332,7 @@ TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::Membe
 
     if (!is_assignable(expected, actual)) {
       const SourceSlice actual_slice = std::visit([](const auto &expression) { return expression.info.slice; }, hir_.expressions.get(node.arguments[i]));
-      report_type_mismatch(actual_slice, expected, actual);
+      diagnostics::report_type_mismatch(context,actual_slice, expected, actual);
       return TypeId::invalid();
     }
   }
@@ -359,7 +359,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
 
   const auto &base = context.get_env().types.get(callee);
   if (base.kind != TypeKind::Function) {
-    report_invalid_type(node.info.slice, "called expression is not a function");
+    diagnostics::report_invalid_type(context, node.info.slice, "called expression is not a function");
     return TypeId::invalid();
   }
 
@@ -406,7 +406,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   }
 
   if (function.params.size() != node.arguments.size()) {
-    report_invalid_type(node.info.slice, "wrong number of function arguments");
+    diagnostics::report_invalid_type(context, node.info.slice, "wrong number of function arguments");
     return TypeId::invalid();
   }
 
@@ -450,14 +450,14 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
       actual_argument_types.push_back(actual);
 
       if (!infer(infer, function.params[i], actual)) {
-        report_type_mismatch(node.info.slice, function.params[i], actual);
+        diagnostics::report_type_mismatch(context,node.info.slice, function.params[i], actual);
         return TypeId::invalid();
       }
     }
 
     for (size_t i = 0; i < generic_arguments.size(); ++i) {
       if (!generic_arguments[i].is_valid()) {
-        report_invalid_type(node.info.slice, "could not infer generic argument " + std::to_string(i + 1));
+        diagnostics::report_invalid_type(context, node.info.slice, "could not infer generic argument " + std::to_string(i + 1));
         return TypeId::invalid();
       }
     }
@@ -479,7 +479,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
 
     if (!function.generic_parameters.empty()) {
       if (!is_assignable(parameter_types[i], actual_argument_types[i])) {
-        report_type_mismatch(node.info.slice, parameter_types[i], actual_argument_types[i]);
+        diagnostics::report_type_mismatch(context,node.info.slice, parameter_types[i], actual_argument_types[i]);
         return TypeId::invalid();
       }
       continue;
@@ -500,7 +500,7 @@ TypeId TypeChecker::check_if(hir::IfExpression &node, ExpectedType expected) {
   if (!then_type.is_valid()) return TypeId::invalid();
   if (!node.else_branch.is_valid()) {
     if (!is_same_type(then_type, context.get_env().builtins.void_type)) {
-      report_type_mismatch(node.info.slice, context.get_env().builtins.void_type, then_type);
+      diagnostics::report_type_mismatch(context,node.info.slice, context.get_env().builtins.void_type, then_type);
       return TypeId::invalid();
     }
     return context.get_env().builtins.void_type;
@@ -510,7 +510,7 @@ TypeId TypeChecker::check_if(hir::IfExpression &node, ExpectedType expected) {
   if (expected.is_valid()) return expected.type;
   if (is_assignable(then_type, else_type)) return then_type;
   if (is_assignable(else_type, then_type)) return else_type;
-  report_type_mismatch(node.info.slice, then_type, else_type, node.info.slice);
+  diagnostics::report_type_mismatch(context,node.info.slice, then_type, else_type, node.info.slice);
   return TypeId::invalid();
 }
 
@@ -548,7 +548,7 @@ TypeId TypeChecker::check_array(hir::ArrayLiteral &node, ExpectedType expected) 
     if (!element_type.is_valid())
       element_type = actual;
     else if (!is_assignable(element_type, actual)) {
-      report_type_mismatch(node.info.slice, element_type, actual);
+      diagnostics::report_type_mismatch(context,node.info.slice, element_type, actual);
       return TypeId::invalid();
     }
   }
@@ -565,14 +565,14 @@ TypeId TypeChecker::check_struct_literal(hir::StructLiteral &node, ExpectedType 
   if (!structure_type.is_valid()) return TypeId::invalid();
   const auto &base = context.get_env().types.get(structure_type);
   if (base.kind != TypeKind::Struct) {
-    report_invalid_type(node.info.slice, "struct literal requires a struct type");
+    diagnostics::report_invalid_type(context, node.info.slice, "struct literal requires a struct type");
     return TypeId::invalid();
   }
   const auto &structure = static_cast<const StructType &>(base);
   for (const auto &field : node.fields) {
     TypeId field_type = structure.get_member(field.name.text);
     if (!field_type.is_valid()) {
-      report_invalid_type(field.info.slice, "struct has no field '" + field.name.text + "'");
+      diagnostics::report_invalid_type(context, field.info.slice, "struct has no field '" + field.name.text + "'");
       return TypeId::invalid();
     }
     TypeId actual = check_expression(field.value, ExpectedType{field_type, field.info.slice});
@@ -598,7 +598,7 @@ TypeId TypeChecker::check_statement(hir::StmtId id) {
 TypeId TypeChecker::check_return(hir::ReturnStatement &node) {
   TypeId function_id = current_function();
   if (!function_id.is_valid()) {
-    report_invalid_type(node.info.slice, "return outside function");
+    diagnostics::report_invalid_type(context, node.info.slice, "return outside function");
     return TypeId::invalid();
   }
   auto &function = static_cast<FunctionType &>(context.get_env().types.get(function_id));
@@ -613,7 +613,7 @@ TypeId TypeChecker::check_return(hir::ReturnStatement &node) {
     function.return_type = actual;
     function.return_state = ReturnTypeState::Inferred;
   } else if (!is_assignable(function.return_type, actual)) {
-    report_type_mismatch(actual_slice, function.return_type, actual);
+    diagnostics::report_type_mismatch(context,actual_slice, function.return_type, actual);
     return TypeId::invalid();
   }
   return context.get_env().builtins.never_type;
