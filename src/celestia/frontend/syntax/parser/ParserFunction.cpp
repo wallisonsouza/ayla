@@ -1,3 +1,4 @@
+#include "celestia/core/token/TokenKind.hpp"
 #include "celestia/frontend/ast/ASTFwd.hpp"
 #include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
@@ -65,7 +66,7 @@ Match<ast::Type *> Parser::parse_function_return_type() {
 Match<ast::BlockExpression *> Parser::parse_function_body(bool required) {
   auto &tokens = context.tokens();
 
-  debug::Trace::log(debug::Category::Parser, "[FunctionBody] enter token={}", static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::log(debug::Category::Parser, "[FunctionBody] enter token={}", token_kind_name(tokens.kind()));
 
   if (!tokens.check(TokenKind::OPEN_BRACE)) {
     if (!required) { return Match<ast::BlockExpression *>::ok(nullptr); }
@@ -83,7 +84,7 @@ Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::Generi
 
   auto &tokens = context.tokens();
 
-  debug::Trace::header(debug::Category::Parser, "[FunctionDeclaration] enter token={}", static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::header(debug::Category::Parser, "[FunctionDeclaration] enter token={}", token_kind_name(tokens.kind()));
 
   if (!tokens.match(TokenKind::FUN_KEYWORD)) return Match<ast::FunctionDeclaration *>::no_match();
 

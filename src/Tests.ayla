@@ -1,8 +1,196 @@
-pair<T, U>: fun(first: T, second: U) {
+module game.inventory
+
+import game.entity
+import game.math
+import collections.vector<T>:
+
+// Tipos
+ItemId: type = u64
+Damage: type = f32
+
+// Enumerações
+ItemCategory: enum {
+    Weapon,
+    Armor,
+    Consumable,
+    Quest
 }
 
+Rarity: enum {
+    Common,
+    Uncommon,
+    Rare,
+    Epic,
+    Legendary
+}
 
-// ERROR 2: second argument has wrong type
-test_2: fun() {
-    pair<Int, String>(10, 20)
+// Estruturas genéricas
+Inventory<T>: struct {
+    items: vector<T>,
+    capacity: usize
+}
+
+Item: struct {
+    id: ItemId,
+    name: String,
+    category: ItemCategory,
+    rarity: Rarity,
+    weight: f32
+}
+
+Weapon: struct {
+    item: Item,
+    damage: Damage,
+    attack_speed: f32
+}
+
+Armor: struct {
+    item: Item,
+    defense: f32
+}
+
+// Traits
+Usable: trait {
+    use(self, target: ref<Entity>)
+}
+
+Equippable: trait {
+    equip(self, target: ref<Entity>)
+    unequip(self, target: ref<Entity>)
+}
+
+// Implementações
+Weapon: impl Equippable {
+    equip(self, target: ref<Entity>) {
+        target.attack += self.damage
+    }
+
+    unequip(self, target: ref<Entity>) {
+        target.attack -= self.damage
+    }
+}
+
+Armor: impl Equippable {
+    equip(self, target: ref<Entity>) {
+        target.defense += self.defense
+    }
+
+    unequip(self, target: ref<Entity>) {
+        target.defense -= self.defense
+    }
+}
+
+// Funções genéricas
+find fun(items: ref<vector<T>>, predicate: fun(T) -> bool) -> Option<T> {
+    for item in items {
+        if predicate(item) {
+            return Some(item)
+        }
+    }
+
+    return None
+}
+
+filter<T>: fun(items: ref<vector<T>>, predicate: fun(T) -> bool) -> vector<T> {
+    let result = vector<T>()
+
+    for item in items {
+        if predicate(item) {
+            result.push(item)
+        }
+    }
+
+    return result
+}
+
+// Operações do inventário
+Inventory<T>: impl Inventory<T> {
+    add(self, item: T) -> bool {
+        if self.items.length() >= self.capacity {
+            return false
+        }
+
+        self.items.push(item)
+        return true
+    }
+
+    remove(self, index: usize) -> Option<T> {
+        if index >= self.items.length() {
+            return None
+        }
+
+        return Some(self.items.remove(index))
+    }
+}
+
+// Sistema de combate
+CombatResult: struct {
+    damage_dealt: Damage,
+    target_defeated: bool
+}
+
+calculate_damage: fun(attacker: ref<Entity>, target: ref<Entity>) -> Damage {
+    let raw_damage = attacker.attack - target.defense
+
+    if raw_damage < 0.0 {
+        return 0.0
+    }
+
+    return raw_damage
+}
+
+attack: fun(attacker: ref<Entity>, target: ref<Entity>) -> CombatResult {
+    let damage = calculate_damage(attacker, target)
+
+    target.health -= damage
+
+    return CombatResult {
+        damage_dealt: damage,
+        target_defeated: target.health <= 0.0
+    }
+}
+
+// Entrada
+main: fun() {
+    let inventory = Inventory<Weapon> {
+        items: vector<Weapon>(),
+        capacity: 20
+    }
+
+    let sword = Weapon {
+        item: Item {
+            id: 1,
+            name: "Iron Sword",
+            category: ItemCategory.Weapon,
+            rarity: Rarity.Common,
+            weight: 3.5
+        },
+        damage: 15.0,
+        attack_speed: 1.2
+    }
+
+    inventory.add(sword)
+
+    let weapons = filter<Weapon>(
+        &inventory.items,
+        fun(item) => item.damage > 10.0
+    )
+
+    let player = Entity {
+        health: 100.0,
+        attack: 20.0,
+        defense: 5.0
+    }
+
+    let enemy = Entity {
+        health: 50.0,
+        attack: 8.0,
+        defense: 3.0
+    }
+
+    let result = attack(&player, &enemy)
+
+    if result.target_defeated {
+        print("Enemy defeated!")
+    }
 }

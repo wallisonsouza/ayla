@@ -1,3 +1,5 @@
+#include "celestia/core/token/TokenKind.hpp"
+#include "celestia/frontend/ast/NodeKind.hpp"
 #include "celestia/frontend/ast/expression/AssignmentExpression.hpp"
 #include "celestia/frontend/ast/expression/BinaryExpression.hpp"
 #include "celestia/frontend/ast/expression/CallExpression.hpp"
@@ -237,7 +239,7 @@ Parser::ExpressionResult Parser::parse_block_expression() {
 Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
   auto &tokens = context.tokens();
 
-  debug::Trace::header(debug::Category::Parser, "[BlockItems] begin token={}", static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::header(debug::Category::Parser, "[BlockItems] begin token={}", token_kind_name(tokens.kind()));
 
   std::vector<ast::BlockItem *> items;
 
@@ -248,18 +250,18 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
 
     const auto item_start = tokens.position();
 
-    debug::Trace::log(debug::Category::Parser, "[BlockItems] item begin token={}", static_cast<uint32_t>(tokens.kind()));
+    debug::Trace::log(debug::Category::Parser, "[BlockItems] item begin token={}", token_kind_name(tokens.kind()));
 
     ast::BlockItem *item = nullptr;
     auto declaration = parse_declaration();
 
     debug::Trace::log(debug::Category::Parser, "[BlockItems] declaration status={} token={}", declaration.is_ok() ? "ok" : (declaration.is_error() ? "error" : "no-match"),
-                      static_cast<uint32_t>(tokens.kind()));
+                      token_kind_name(tokens.kind()));
 
     if (declaration.is_ok()) {
       item = declaration.value();
     } else if (declaration.is_error()) {
-      debug::Trace::log(debug::Category::Parser, "[BlockItems] declaration failed; recovering token={}", static_cast<uint32_t>(tokens.kind()));
+      debug::Trace::log(debug::Category::Parser, "[BlockItems] declaration failed; recovering token={}", token_kind_name(tokens.kind()));
 
       // Do not let a broken declaration consume the rest of the block.
       // Also guarantee progress if the declaration parser failed without
@@ -274,7 +276,7 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
       if (statement.is_ok()) {
         item = statement.value();
       } else if (statement.is_error()) {
-        debug::Trace::log(debug::Category::Parser, "[BlockItems] statement failed token={}", static_cast<uint32_t>(tokens.kind()));
+        debug::Trace::log(debug::Category::Parser, "[BlockItems] statement failed token={}", token_kind_name(tokens.kind()));
 
         Panic::synchronize_block_item(context);
         continue;
@@ -284,7 +286,7 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
         if (expression.is_ok()) {
           item = expression.value();
         } else {
-          debug::Trace::log(debug::Category::Parser, "[BlockItems] expression {} token={}", expression.is_error() ? "failed" : "not recognized", static_cast<uint32_t>(tokens.kind()));
+          debug::Trace::log(debug::Category::Parser, "[BlockItems] expression {} token={}", expression.is_error() ? "failed" : "not recognized", token_kind_name(tokens.kind()));
 
           if (expression.is_no_match()) parser::diagnostics::report_unexpected(context);
 
@@ -303,7 +305,7 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
     if (tokens.check(TokenKind::CLOSE_BRACE) || tokens.check(TokenKind::UNDERSCORE)) break;
 
     if (!tokens.match(TokenKind::NEW_LINE)) {
-      debug::Trace::log(debug::Category::Parser, "[BlockItems] expected newline, found={}", static_cast<uint32_t>(tokens.kind()));
+      debug::Trace::log(debug::Category::Parser, "[BlockItems] expected newline, found={}", token_kind_name(tokens.kind()));
 
       parser::diagnostics::report_expected(context, TokenKind::NEW_LINE);
       Panic::synchronize_block_item(context);
@@ -319,7 +321,7 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
 Match<ast::Expression *> Parser::parse_expression() {
   auto &tokens = context.tokens();
 
-  debug::Trace::log(debug::Category::Parser, "[Expression] enter token={}", static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::log(debug::Category::Parser, "[Expression] enter token={}", token_kind_name(tokens.kind()));
 
   auto lhs_result = parse_unary_expression();
 
@@ -329,7 +331,7 @@ Match<ast::Expression *> Parser::parse_expression() {
 
   auto *result = parse_binary_expression(0, lhs);
 
-  debug::Trace::log(debug::Category::Parser, "[Expression] exit success={} next={}", result != nullptr, static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::log(debug::Category::Parser, "[Expression] exit success={} next={}", result != nullptr, token_kind_name(tokens.kind()));
 
   if (!result) { return Match<ast::Expression *>::fail(); }
 
@@ -493,24 +495,35 @@ ast::Expression *Parser::parse_binary_expression(int min_bp, ast::Expression *le
 Parser::ExpressionResult Parser::parse_postfix_expression() {
   auto &tokens = context.tokens();
 
-  debug::Trace::log(debug::Category::Parser, "[Postfix] enter token={}", static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::header(debug::Category::Parser, "[Postfix] begin token={}", token_kind_name(tokens.kind()));
 
   auto primary_result = parse_primary_expression();
 
   if (!primary_result.is_ok()) {
-    debug::Trace::log(debug::Category::Parser, "[Postfix] primary failed token={}", static_cast<uint32_t>(tokens.kind()));
+    debug::Trace::log(debug::Category::Parser, "[Postfix] primary failed token={}", token_kind_name(tokens.kind()));
 
     return primary_result;
   }
 
   auto *expr = primary_result.value();
 
+  debug::Trace::log(debug::Category::Parser, "[Postfix] primary parsed kind={} next={}", static_cast<uint32_t>(expr->kind), token_kind_name(tokens.kind()));
+
   while (true) {
     auto *token = tokens.current();
 
-    if (!token) break;
+    if (!token) {
+      debug::Trace::log(debug::Category::Parser, "[Postfix] no current token");
+      break;
+    }
 
-    if (token->desc->kind == TokenKind::LESS) {
+    const auto token_kind = token->desc->kind;
+
+    debug::Trace::log(debug::Category::Parser, "[Postfix] loop token={}", static_cast<uint32_t>(token_kind));
+
+    if (token_kind == TokenKind::LESS) {
+      debug::Trace::log(debug::Category::Parser, "[Postfix] LESS detected, trying generic application");
+
       tokens.add_checkpoint();
 
       auto *generic = parse_generic_application(expr);
@@ -524,23 +537,42 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
                                   next_kind == TokenKind::CLOSE_PAREN || next_kind == TokenKind::CLOSE_BRACKET || next_kind == TokenKind::CLOSE_BRACE || next_kind == TokenKind::NEW_LINE ||
                                   next_kind == TokenKind::EndOfFile || (operator_info && operator_info->kind == core::OperatorKind::Infix);
 
+        debug::Trace::log(debug::Category::Parser, "[Postfix] generic parsed next={} valid_follow={}", static_cast<uint32_t>(next_kind), valid_follow);
+
         if (valid_follow) {
           tokens.discard_checkpoint();
           expr = generic;
+
+          debug::Trace::log(debug::Category::Parser, "[Postfix] generic application accepted, expr kind={}", static_cast<uint32_t>(expr->kind));
+
           continue;
         }
+
+        debug::Trace::log(debug::Category::Parser, "[Postfix] generic application rejected: invalid following token");
+      } else {
+        debug::Trace::log(debug::Category::Parser, "[Postfix] generic application parsing failed");
       }
 
       tokens.rollback_checkpoint();
+
+      debug::Trace::log(debug::Category::Parser, "[Postfix] checkpoint rolled back, token={}", token_kind_name(tokens.kind()));
     }
 
-    auto *info = context.operators().get(token->desc->kind);
+    auto *info = context.operators().get(token_kind);
 
-    if (!info || info->kind != core::OperatorKind::Postfix) break;
+    if (!info || info->kind != core::OperatorKind::Postfix) {
+      debug::Trace::log(debug::Category::Parser, "[Postfix] not a postfix operator, stopping token={}", static_cast<uint32_t>(token_kind));
+      break;
+    }
 
-    if (!std::holds_alternative<PostfixOperation>(info->op)) { return ExpressionResult::fail(); }
+    if (!std::holds_alternative<PostfixOperation>(info->op)) {
+      debug::Trace::log(debug::Category::Parser, "[Postfix] invalid postfix operation");
+      return ExpressionResult::fail();
+    }
 
     auto op = std::get<PostfixOperation>(info->op);
+
+    debug::Trace::log(debug::Category::Parser, "[Postfix] applying postfix operation={} token={}", static_cast<uint32_t>(op), static_cast<uint32_t>(token_kind));
 
     switch (op) {
     case PostfixOperation::Call: expr = parse_call(expr); break;
@@ -552,10 +584,15 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
     default: return ExpressionResult::fail();
     }
 
-    if (!expr) { return ExpressionResult::fail(); }
+    if (!expr) {
+      debug::Trace::log(debug::Category::Parser, "[Postfix] postfix operation failed");
+      return ExpressionResult::fail();
+    }
+
+    debug::Trace::log(debug::Category::Parser, "[Postfix] postfix applied successfully, expr kind={}", static_cast<uint32_t>(expr->kind));
   }
 
-  debug::Trace::log(debug::Category::Parser, "[Postfix] exit next={}", static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::header(debug::Category::Parser, "[Postfix] success next={}", token_kind_name(tokens.kind()));
 
   return ExpressionResult::ok(expr);
 }
@@ -568,13 +605,13 @@ ast::Expression *Parser::parse_member_access(ast::Expression *base) {
   assert(base);
 
   auto &tokens = context.tokens();
-  debug::Trace::log(debug::Category::Parser, "[MemberAccess] enter token={}", static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::log(debug::Category::Parser, "[MemberAccess] enter token={}", token_kind_name(tokens.kind()));
 
   if (!tokens.match(TokenKind::DOT)) {
-    debug::Trace::log(debug::Category::Parser, "[MemberAccess] expected DOT, found={}", static_cast<uint32_t>(tokens.kind()));
+    debug::Trace::log(debug::Category::Parser, "[MemberAccess] expected DOT, found={}", token_kind_name(tokens.kind()));
     return nullptr;
   }
-  debug::Trace::log(debug::Category::Parser, "[MemberAccess] DOT consumed next={}", static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::log(debug::Category::Parser, "[MemberAccess] DOT consumed next={}", token_kind_name(tokens.kind()));
 
   auto member_result = parse_identifier();
 
@@ -680,26 +717,15 @@ ast::Expression *Parser::parse_index_access(ast::Expression *base) {
 // ------------------------------------------------------------
 
 std::optional<std::vector<ast::Type *>> Parser::parse_type_arguments() {
+  auto result = parse_delimited_list<ast::Type *>(context, TokenKind::LESS, TokenKind::GREATER, TokenKind::COMMA, [&]() -> Match<ast::Type *> { return parse_type(); });
 
-  auto &tokens = context.tokens();
+  if (!result.is_ok()) { return std::nullopt; }
 
-  if (!tokens.match(TokenKind::LESS)) return std::nullopt;
+  auto arguments = std::move(result.value());
 
-  std::vector<ast::Type *> arguments;
+  if (arguments.empty()) { return std::nullopt; }
 
-  while (!tokens.is_end()) {
-    auto type_result = parse_type();
-
-    if (!type_result.is_ok()) return std::nullopt;
-
-    arguments.push_back(type_result.value());
-
-    if (tokens.match(TokenKind::GREATER)) return arguments;
-
-    if (!tokens.match(TokenKind::COMMA)) return std::nullopt;
-  }
-
-  return std::nullopt;
+  return arguments;
 }
 
 // ------------------------------------------------------------
@@ -711,24 +737,37 @@ ast::Expression *Parser::parse_generic_application(ast::Expression *expression) 
 
   auto &tokens = context.tokens();
 
-  debug::Trace::header(debug::Category::Parser, "[GenericApplication] begin token={}", static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::header(debug::Category::Parser, "[GenericApplication] begin");
+
+  debug::Trace::log(debug::Category::Parser, "[GenericApplication] expression kind={} token={}", ast::node_kind_name(expression->kind), token_kind_name(tokens.kind()));
+
+  debug::Trace::log(debug::Category::Parser, "[GenericApplication] current token before arguments={}", token_kind_name(tokens.kind()));
 
   auto arguments = parse_type_arguments();
 
+  debug::Trace::log(debug::Category::Parser, "[GenericApplication] current token after arguments={}", token_kind_name(tokens.kind()));
+
   if (!arguments) {
-    debug::Trace::log(debug::Category::Parser, "[GenericApplication] failed token={}", static_cast<uint32_t>(tokens.kind()));
+    debug::Trace::log(debug::Category::Parser, "[GenericApplication] FAILED to parse type arguments");
+
     return nullptr;
   }
 
   debug::Trace::log(debug::Category::Parser, "[GenericApplication] parsed {} arguments", arguments->size());
 
+  for (size_t i = 0; i < arguments->size(); ++i) { debug::Trace::log(debug::Category::Parser, "[GenericApplication] argument[{}] kind={}", i, static_cast<uint32_t>((*arguments)[i]->kind)); }
+
   auto *node = context.get_ast().alloc<ast::GenericApplicationExpressionNode>(expression, std::move(*arguments));
 
   node->slice = expression->slice;
 
-  if (auto *close = tokens.previous()) node->slice.extend_to(close->slice);
+  if (auto *close = tokens.previous()) {
+    node->slice.extend_to(close->slice);
 
-  debug::Trace::header(debug::Category::Parser, "[GenericApplication] success");
+    debug::Trace::log(debug::Category::Parser, "[GenericApplication] closing token={}", static_cast<uint32_t>(close->kind()));
+  }
+
+  debug::Trace::header(debug::Category::Parser, "[GenericApplication] success next_token={}", token_kind_name(tokens.kind()));
 
   return node;
 }
@@ -745,21 +784,21 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee) {
 
   debug::Trace::header(debug::Category::Parser, "[Call] begin");
 
-  debug::Trace::log(debug::Category::Parser, "[Call] callee kind={} token={}", static_cast<uint32_t>(callee->kind), static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::log(debug::Category::Parser, "[Call] callee kind={} token={}", static_cast<uint32_t>(callee->kind), token_kind_name(tokens.kind()));
 
   if (!tokens.match(TokenKind::OPEN_PAREN)) {
-    debug::Trace::log(debug::Category::Parser, "[Call] expected OPEN_PAREN, found={}", static_cast<uint32_t>(tokens.kind()));
+    debug::Trace::log(debug::Category::Parser, "[Call] expected OPEN_PAREN, found={}", token_kind_name(tokens.kind()));
 
     return nullptr;
   }
 
-  debug::Trace::log(debug::Category::Parser, "[Call] OPEN_PAREN consumed, next={}", static_cast<uint32_t>(tokens.kind()));
+  debug::Trace::log(debug::Category::Parser, "[Call] OPEN_PAREN consumed, next={}", token_kind_name(tokens.kind()));
 
   std::vector<ast::Expression *> args;
 
   while (!tokens.is_end()) {
 
-    debug::Trace::log(debug::Category::Parser, "[Call] argument loop token={}", static_cast<uint32_t>(tokens.kind()));
+    debug::Trace::log(debug::Category::Parser, "[Call] argument loop token={}", token_kind_name(tokens.kind()));
 
     if (tokens.match(TokenKind::CLOSE_PAREN)) {
       debug::Trace::log(debug::Category::Parser, "[Call] empty call or arguments finished");
@@ -770,14 +809,14 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee) {
     auto argument_result = parse_expression();
 
     if (!argument_result.is_ok()) {
-      debug::Trace::log(debug::Category::Parser, "[Call] failed to parse argument token={}", static_cast<uint32_t>(tokens.kind()));
+      debug::Trace::log(debug::Category::Parser, "[Call] failed to parse argument token={}", token_kind_name(tokens.kind()));
 
       return nullptr;
     }
 
     args.push_back(argument_result.value());
 
-    debug::Trace::log(debug::Category::Parser, "[Call] argument parsed count={} next={}", args.size(), static_cast<uint32_t>(tokens.kind()));
+    debug::Trace::log(debug::Category::Parser, "[Call] argument parsed count={} next={}", args.size(), token_kind_name(tokens.kind()));
 
     if (tokens.match(TokenKind::COMMA)) {
       debug::Trace::log(debug::Category::Parser, "[Call] COMMA consumed");
@@ -791,7 +830,7 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee) {
       break;
     }
 
-    debug::Trace::log(debug::Category::Parser, "[Call] expected COMMA or CLOSE_PAREN, found={}", static_cast<uint32_t>(tokens.kind()));
+    debug::Trace::log(debug::Category::Parser, "[Call] expected COMMA or CLOSE_PAREN, found={}", token_kind_name(tokens.kind()));
 
     return nullptr;
   }

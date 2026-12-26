@@ -17,9 +17,10 @@
 namespace celestia::syntax {
 
 Match<ast::Declaration *> Parser::parse_declaration() {
+  auto &tokens = context.tokens();
 
   auto prefixes = parse_prefixes();
-  auto &tokens = context.tokens();
+
   debug::Trace::log(debug::Category::Parser, "[Declaration] enter token={}", static_cast<uint32_t>(tokens.kind()));
 
   switch (tokens.kind()) {
@@ -35,23 +36,35 @@ Match<ast::Declaration *> Parser::parse_declaration() {
   default: break;
   }
 
-  // Parse the declaration header.
+  tokens.add_checkpoint();
+
   auto name_result = parse_generic_name();
 
-  if (name_result.is_error()) { return Match<ast::Declaration *>::fail(); }
+  if (name_result.is_error()) {
+    tokens.discard_checkpoint();
+    return Match<ast::Declaration *>::fail();
+  }
 
-  if (name_result.is_no_match()) { return Match<ast::Declaration *>::no_match(); }
+  if (name_result.is_no_match()) {
+    tokens.rollback_checkpoint();
+    return Match<ast::Declaration *>::no_match();
+  }
 
   auto *name = name_result.value();
 
   tokens.skip_trivia();
 
-  if (!tokens.match(TokenKind::COLON)) { return Match<ast::Declaration *>::no_match(); }
+  if (!tokens.match(TokenKind::COLON)) {
+    tokens.rollback_checkpoint();
+    return Match<ast::Declaration *>::no_match();
+  }
+
+  tokens.discard_checkpoint();
 
   tokens.skip_trivia();
 
   switch (tokens.kind()) {
-
+    
   case TokenKind::FUN_KEYWORD: return upcast<ast::Declaration>(parse_function_declaration(name, prefixes));
 
   case TokenKind::CAP_KEYWORD: return upcast<ast::Declaration>(parse_capability_declaration(name, prefixes));
