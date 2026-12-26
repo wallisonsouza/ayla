@@ -1,7 +1,7 @@
 #pragma once
 
 #include "celestia/frontend/semantic/id/ids.hpp"
-#include "celestia/frontend/semantic/module/ModuleState.hpp"
+#include "celestia/module/ModuleState.hpp"
 
 #include <cstdint>
 #include <string>

@@ -59,9 +59,6 @@ src/celestia/diagnostic/formatter/DiagnosticValueFormatter.cpp
 
 set(AYLA_INFRASTRUCTURE_SOURCES
 
-    # Files
-    src/celestia/file/FileDiscovery.cpp
-
     # Diagnostics
     src/celestia/diagnostic/text/LineCutter.cpp
     src/celestia/diagnostic/text/MarkerBuilder.cpp

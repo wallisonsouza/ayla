@@ -4,10 +4,10 @@
 #include "celestia/compiler/UnitManager.hpp"
 #include "celestia/core/source/SourceManager.hpp"
 #include "celestia/frontend/language/LanguageDefinition.hpp"
-#include "celestia/frontend/semantic/module/ModuleIndex.hpp"
-#include "celestia/frontend/semantic/module/ModuleManager.hpp"
 #include "celestia/frontend/semantic/scope/ScopeManager.hpp"
 #include "celestia/frontend/semantic/symbol/SymbolManager.hpp"
+#include "celestia/module/ModuleIndex.hpp"
+#include "celestia/module/ModuleManager.hpp"
 
 struct BuiltinTypes {
   celestia::semantic::TypeId int_type = celestia::semantic::TypeId::invalid();
@@ -34,10 +34,10 @@ struct BuiltinTypes {
 };
 
 struct BuiltinConstructors {
-  celestia::semantic::TypeId array_constructor = celestia::semantic::TypeId ::invalid();
-  celestia::semantic::TypeId map_constructor = celestia::semantic::TypeId ::invalid();
-  celestia::semantic::TypeId set_constructor = celestia::semantic::TypeId ::invalid();
-  celestia::semantic::TypeId ref_constructor = celestia::semantic::TypeId ::invalid();
+  celestia::semantic::TypeId array_constructor = celestia::semantic::TypeId::invalid();
+  celestia::semantic::TypeId map_constructor = celestia::semantic::TypeId::invalid();
+  celestia::semantic::TypeId set_constructor = celestia::semantic::TypeId::invalid();
+  celestia::semantic::TypeId ref_constructor = celestia::semantic::TypeId::invalid();
 };
 
 struct CompilerEnvironment {
