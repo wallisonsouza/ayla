@@ -1,3 +1,5 @@
+#pragma once
+
 #include "celestia/compiler/CompilerEnvironment.hpp"
 #include "celestia/diagnostic/Diagnostic.hpp"
 #include "celestia/frontend/semantic/SemanticContext.hpp"
