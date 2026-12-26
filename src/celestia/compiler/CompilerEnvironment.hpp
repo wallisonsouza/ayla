@@ -2,7 +2,7 @@
 
 #include "celestia/compiler/TypeManager.hpp"
 #include "celestia/compiler/UnitManager.hpp"
-#include "celestia/core/managers/source_manager.hpp"
+#include "celestia/core/source/SourceManager.hpp"
 #include "celestia/frontend/language/LanguageDefinition.hpp"
 #include "celestia/frontend/semantic/module/ModuleIndex.hpp"
 #include "celestia/frontend/semantic/module/ModuleManager.hpp"

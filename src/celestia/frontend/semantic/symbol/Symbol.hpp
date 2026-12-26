@@ -1,7 +1,6 @@
 #pragma once
 
 #include "SymbolKind.hpp"
-#include "celestia/core/modifiers/ModifierSet.hpp"
 #include "celestia/core/source/SourceLocation.hpp"
 #include "celestia/frontend/semantic/id/ids.hpp"
 
@@ -16,8 +15,6 @@ struct Symbol {
 
   std::string name;
   bool exported = false;
-  ModifierSet modifiers;
-
   core::source::SourceLocation declaration;
 
   Symbol(celestia::semantic::SymbolId id, std::string name, SymbolKind kind, bool exported,
