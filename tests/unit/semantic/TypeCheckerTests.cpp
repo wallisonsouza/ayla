@@ -158,6 +158,11 @@ example: fun(condition: Bool) -> Int {
   compilation.run_typechecker();
   ASSERT_EQ(compilation.diagnostics().size(), 1u);
   expect_error(compilation, 0, diagnostic::DiagnosticCode::MissingReturn, 3u);
+  const auto &diagnostic = compilation.diagnostics().front();
+  EXPECT_EQ(diagnostic.primary.slice.begin.column, 1u);
+  EXPECT_EQ(diagnostic.primary.slice.end.offset - diagnostic.primary.slice.begin.offset, 7u);
+  ASSERT_EQ(diagnostic.arguments.size(), 1u);
+  ASSERT_EQ(std::get<std::string>(diagnostic.arguments.front()), "example");
 }
 
 TEST(TypeChecker, AcceptsReturnFromBothIfBranches) {
