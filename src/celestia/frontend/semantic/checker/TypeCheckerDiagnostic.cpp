@@ -67,12 +67,12 @@ void TypeChecker::report_cannot_infer(SourceSlice slice) {
       .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
   });
 }
-void TypeChecker::report_missing_return(SourceSlice slice) {
+void TypeChecker::report_missing_return(SourceSlice slice, std::string name) {
   context.unit.diagnostics.report({
       .severity = diagnostic::Severity::Error,
       .code = diagnostic::DiagnosticCode::MissingReturn,
       .primary = core::source::SourceLocation{slice, &context.unit.source},
-      .arguments = {},
+      .arguments = {std::move(name)},
       .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
   });
 }
