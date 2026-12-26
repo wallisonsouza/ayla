@@ -1,8 +1,5 @@
-pair<T, U>: fun(first: T, second: U) {
-}
-
-
-// ERROR 2: second argument has wrong type
-test_2: fun() {
-    pair<Int, String>(10, "20")
+example: fun(condition: Bool) -> Int {
+    if condition {
+        return 10
+    }
 }
