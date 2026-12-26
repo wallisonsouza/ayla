@@ -8,6 +8,8 @@
 
 namespace celestia::semantic {
 
+struct FlowResult { bool falls_through = true; bool returns = false; bool diverges = false; };
+
 struct ExpectedType {
   TypeId type = TypeId::invalid();
   SourceSlice slice{};
@@ -52,6 +54,9 @@ private:
   TypeId check_array(hir::ArrayLiteral &node, ExpectedType expected);
   TypeId check_struct_literal(hir::StructLiteral &node, ExpectedType expected);
   TypeId check_if(hir::IfExpression &node, ExpectedType expected);
+  FlowResult analyze_flow_expression(hir::ExprId id);
+  FlowResult analyze_flow_statement(hir::StmtId id);
+  FlowResult analyze_flow_block(hir::BlockExpression &node);
 
   void register_generic_parameters(std::vector<hir::GenericParameter> &parameters);
   TypeId make_function_type(hir::FunctionDeclaration &node);
@@ -68,6 +73,8 @@ private:
   void report_invalid_type(SourceSlice slice, std::string message);
   void report_invalid_binary(SourceSlice slice, SourceSlice lhs_slice, SourceSlice rhs_slice, BinaryOperation operation, TypeId lhs, TypeId rhs);
   void report_cannot_infer(SourceSlice slice);
+  void report_missing_return(SourceSlice slice);
+  void report_unreachable_code(SourceSlice slice);
   std::string describe_type(TypeId type) const;
 };
 

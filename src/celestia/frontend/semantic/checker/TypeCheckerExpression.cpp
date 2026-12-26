@@ -629,4 +629,86 @@ TypeId TypeChecker::check_return(hir::ReturnStatement &node) {
   return context.get_env().builtins.never_type;
 }
 
+FlowResult TypeChecker::analyze_flow_statement(hir::StmtId id) {
+  if (!id.is_valid()) return {};
+  return std::visit([this](auto &node) -> FlowResult {
+    using T = std::decay_t<decltype(node)>;
+    if constexpr (std::is_same_v<T, hir::ReturnStatement>)
+      return {.falls_through = false, .returns = true, .diverges = false};
+    else if constexpr (std::is_same_v<T, hir::ExpressionStatement>)
+      return analyze_flow_expression(node.expression);
+    return {};
+  }, hir_.statements.get(id));
+}
+
+FlowResult TypeChecker::analyze_flow_block(hir::BlockExpression &node) {
+  FlowResult flow;
+  auto append = [&flow](FlowResult next) {
+    flow.returns |= next.returns;
+    flow.diverges |= next.diverges;
+    flow.falls_through &= next.falls_through;
+  };
+  for (const auto &item : node.items) {
+    SourceSlice slice = std::visit([this](auto id) -> SourceSlice {
+      using T = decltype(id);
+      if constexpr (std::is_same_v<T, hir::DeclId>)
+        return std::visit([](const auto &n) { return n.info.slice; }, hir_.declarations.get(id));
+      else if constexpr (std::is_same_v<T, hir::StmtId>)
+        return std::visit([](const auto &n) { return n.info.slice; }, hir_.statements.get(id));
+      else
+        return std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(id));
+    }, item.value);
+    if (!flow.falls_through) {
+      report_unreachable_code(slice);
+      continue;
+    }
+    append(std::visit([this](auto id) -> FlowResult {
+      using T = decltype(id);
+      if constexpr (std::is_same_v<T, hir::StmtId>) return analyze_flow_statement(id);
+      else if constexpr (std::is_same_v<T, hir::ExprId>) return analyze_flow_expression(id);
+      else return {};
+    }, item.value));
+  }
+  if (node.value.is_valid()) {
+    SourceSlice slice = std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.value));
+    if (!flow.falls_through) report_unreachable_code(slice);
+    else append(analyze_flow_expression(node.value));
+  }
+  return flow;
+}
+
+FlowResult TypeChecker::analyze_flow_expression(hir::ExprId id) {
+  if (!id.is_valid()) return {};
+  auto &expression = hir_.expressions.get(id);
+  if (auto *conditional = std::get_if<hir::IfExpression>(&expression)) {
+    FlowResult a = analyze_flow_expression(conditional->then_branch);
+    FlowResult b = conditional->else_branch.is_valid() ? analyze_flow_expression(conditional->else_branch) : FlowResult{};
+    return {.falls_through = a.falls_through || b.falls_through,
+            .returns = a.returns || b.returns, .diverges = a.diverges || b.diverges};
+  }
+  if (auto *loop = std::get_if<hir::WhileExpression>(&expression)) {
+    FlowResult body = analyze_flow_expression(loop->body);
+    auto *condition = std::get_if<hir::BooleanLiteral>(&hir_.expressions.get(loop->condition));
+    if (condition && !condition->value) return {};
+    if (condition && condition->value)
+      return {.falls_through = false, .returns = body.returns, .diverges = body.diverges || body.falls_through};
+    return {.falls_through = true, .returns = body.returns, .diverges = body.diverges};
+  }
+  if (auto *block = std::get_if<hir::BlockExpression>(&expression)) return analyze_flow_block(*block);
+  if (auto *match = std::get_if<hir::MatchExpression>(&expression)) {
+    FlowResult result;
+    for (const auto &arm : match->arms) {
+      FlowResult arm_flow = analyze_flow_expression(arm.body);
+      result.returns |= arm_flow.returns;
+      result.diverges |= arm_flow.diverges;
+    }
+    result.falls_through = true; // Match exhaustiveness is not implemented yet.
+    return result;
+  }
+  TypeId type = std::visit([](const auto &n) { return n.type; }, expression);
+  if (type.is_valid() && context.get_env().types.get(type).kind == TypeKind::Never)
+    return {.falls_through = false, .returns = false, .diverges = true};
+  return {};
+}
+
 } // namespace celestia::semantic

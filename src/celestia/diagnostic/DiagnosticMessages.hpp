@@ -184,6 +184,18 @@ inline const std::unordered_map<DiagnosticCode, DiagnosticMessage> messages = {
          .title = "invalid conversion",
          .text = "invalid conversion",
      }},
+    {DiagnosticCode::MissingReturn,
+     {
+         .origin = "TYPE_CHECKER",
+         .title = "missing return",
+         .text = "function may finish without returning a value",
+     }},
+    {DiagnosticCode::UnreachableCode,
+     {
+         .origin = "TYPE_CHECKER",
+         .title = "unreachable code",
+         .text = "unreachable code",
+     }},
 };
 
 inline DiagnosticMessage get_message(DiagnosticCode code) {

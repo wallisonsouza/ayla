@@ -52,6 +52,8 @@ enum class DiagnosticCode : std::uint32_t {
   InvalidType,
   InvalidAssignment,
   InvalidConversion,
+  MissingReturn,
+  UnreachableCode,
 };
 
 //--------------------------------------------------

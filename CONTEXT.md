@@ -6,7 +6,7 @@
 
 - Repositório: https://github.com/wallisonsouza/ayla
 - Branch de trabalho: `feature/hir-semantic-pipeline`
-- Último commit analisado: `c2ce200d80af5729f0a7aeef05c8e6284d054752` (`Adapt literal parser expression callsites to Match`, 2026-12-25).
+- Último commit analisado: `1e5c4fea675f531db14e6049f97ab8608aa37fe8` (`Add control-flow analysis to type checker`, 2026-12-26).
 - Ayla é uma linguagem experimental inspirada em C, compilador em C++23.
 - Build: CMake (>= 3.28), ICU e GoogleTest para testes; executar testes com `ctest --test-dir build --output-on-failure`.
 
@@ -104,3 +104,14 @@ Na branch `feature/hir-semantic-pipeline`, os pontos de entrada agora usam os tr
 Limitação atual: os parsers internos/auxiliares de expressão (primary, postfix, unary, binary, call, index, if, match, while, block etc.) ainda retornam ponteiros e propagam falha via `nullptr`. O novo `parse_expression()` classifica o resultado usando se o cursor avançou. Isso estabelece a API de três estados na fronteira usada pelos chamadores, mas não substitui uma conversão completa de cada parser interno para `Match`. Essa conversão pode ser feita incrementalmente para propagar erros sem heurística de posição.
 
 Build e testes ainda não foram executados; validar localmente após sincronizar a branch.
+
+
+## Análise de fluxo no TypeChecker (2026-12-26)
+
+- FlowResult é calculado recursivamente pelo TypeChecker, sem armazenar estado nos nós HIR.
+- A análise diferencia caminhos que continuam, retornam e divergem.
+- Blocos, return, if/else, while, match (conservadoramente) e expressões never são considerados.
+- Retorno não-void ausente gera erro MissingReturn; código após término de fluxo gera warning UnreachableCode.
+- Sem break/continue no HIR, while true é considerado divergente quando o corpo não tem caminho de saída normal.
+- Foram adicionados testes para retorno ausente, retorno nos dois ramos e código inalcançável.
+- Build e testes ainda precisam ser executados localmente.

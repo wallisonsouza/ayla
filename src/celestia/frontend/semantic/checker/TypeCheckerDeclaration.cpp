@@ -93,14 +93,20 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
 
   auto &function = static_cast<FunctionType &>(context.get_env().types.get(function_id));
   function_stack.push_back(function_id);
-
-  if (node.body.is_valid()) check_expression(node.body);
-
+  FlowResult flow;
+  if (node.body.is_valid()) {
+    check_expression(node.body);
+    flow = analyze_flow_expression(node.body);
+  }
   function_stack.pop_back();
 
   if (function.return_state == ReturnTypeState::Pending) {
     function.return_type = context.get_env().builtins.void_type;
     function.return_state = ReturnTypeState::Inferred;
+  }
+  if (flow.falls_through && function.return_type.is_valid() &&
+      function.return_type != context.get_env().builtins.void_type) {
+    report_missing_return(node.info.slice);
   }
 
   debug::Trace::log(debug::Category::TypeChecker, "Function '{}' -> ({}) -> {}", node.name.text, function.params.size(), describe_type(function.return_type));

@@ -144,3 +144,49 @@ main: fun() {
   ASSERT_EQ(compilation.diagnostics().size(), 1u);
   expect_error(compilation, 0, diagnostic::DiagnosticCode::InvalidType, 4u);
 }
+
+
+TEST(TypeChecker, ReportsMissingReturnWhenIfHasNoElse) {
+  TestCompilation compilation(R"(module main
+
+example: fun(condition: Bool) -> Int {
+    if condition {
+        return 10
+    }
+}
+)");
+  compilation.run_typechecker();
+  ASSERT_EQ(compilation.diagnostics().size(), 1u);
+  expect_error(compilation, 0, diagnostic::DiagnosticCode::MissingReturn, 3u);
+}
+
+TEST(TypeChecker, AcceptsReturnFromBothIfBranches) {
+  TestCompilation compilation(R"(module main
+
+example: fun(condition: Bool) -> Int {
+    if condition {
+        return 10
+    } else {
+        return 20
+    }
+}
+)");
+  compilation.run_typechecker();
+  EXPECT_TRUE(compilation.diagnostics().empty());
+}
+
+TEST(TypeChecker, ReportsUnreachableCodeAfterReturn) {
+  TestCompilation compilation(R"(module main
+
+example: fun() -> Int {
+    return 10
+    let value = 20
+}
+)");
+  compilation.run_typechecker();
+  ASSERT_EQ(compilation.diagnostics().size(), 1u);
+  const auto &diagnostic = compilation.diagnostics().front();
+  EXPECT_EQ(diagnostic.code, diagnostic::DiagnosticCode::UnreachableCode);
+  EXPECT_EQ(diagnostic.severity, diagnostic::Severity::Warning);
+  EXPECT_EQ(diagnostic.primary.slice.begin.line, 5u);
+}

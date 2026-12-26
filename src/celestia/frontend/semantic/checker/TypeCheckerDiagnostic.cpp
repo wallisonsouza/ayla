@@ -67,6 +67,20 @@ void TypeChecker::report_cannot_infer(SourceSlice slice) {
       .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
   });
 }
+void TypeChecker::report_missing_return(SourceSlice slice) {
+  context.unit.diagnostics.report({
+      .severity = diagnostic::Severity::Error, .code = diagnostic::DiagnosticCode::MissingReturn,
+      .primary = core::source::SourceLocation{slice, &context.unit.source}, .arguments = {},
+      .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
+  });
+}
+void TypeChecker::report_unreachable_code(SourceSlice slice) {
+  context.unit.diagnostics.report({
+      .severity = diagnostic::Severity::Warning, .code = diagnostic::DiagnosticCode::UnreachableCode,
+      .primary = core::source::SourceLocation{slice, &context.unit.source}, .arguments = {},
+      .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
+  });
+}
 
 std::string TypeChecker::describe_type(TypeId id) const {
   if (!id.is_valid()) return "Invalid";
