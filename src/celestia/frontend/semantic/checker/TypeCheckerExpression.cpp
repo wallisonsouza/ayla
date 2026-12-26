@@ -378,17 +378,12 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
         generic_argument_slices.reserve(generic_application->arguments.size());
 
         for (hir::TypeExprId argument : generic_application->arguments) {
-          generic_argument_slices.push_back(std::visit(
-              [](const auto &type) { return type.info.slice; },
-              hir_.types.get(argument)));
+          generic_argument_slices.push_back(std::visit([](const auto &type) { return type.info.slice; }, hir_.types.get(argument)));
         }
 
         auto find_generic_source = [&](auto &&self, TypeId pattern) -> SourceSlice {
           for (size_t i = 0; i < generic_function.generic_parameters.size(); ++i) {
-            if (pattern == generic_function.generic_parameters[i] &&
-                i < generic_argument_slices.size()) {
-              return generic_argument_slices[i];
-            }
+            if (pattern == generic_function.generic_parameters[i] && i < generic_argument_slices.size()) { return generic_argument_slices[i]; }
           }
 
           const auto &pattern_type = context.get_env().types.get(pattern);
@@ -439,8 +434,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
         if (actual_type.kind != TypeKind::GenericInstance) return false;
 
         const auto &actual_instance = static_cast<const GenericInstanceType &>(actual_type);
-        if (pattern_instance.constructor != actual_instance.constructor ||
-            pattern_instance.arguments.size() != actual_instance.arguments.size()) return false;
+        if (pattern_instance.constructor != actual_instance.constructor || pattern_instance.arguments.size() != actual_instance.arguments.size()) return false;
 
         for (size_t i = 0; i < pattern_instance.arguments.size(); ++i)
           if (!self(self, pattern_instance.arguments[i], actual_instance.arguments[i])) return false;
@@ -472,16 +466,12 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   std::vector<TypeId> parameter_types;
   parameter_types.reserve(function.params.size());
   for (TypeId parameter : function.params) {
-    TypeId specialized = function.generic_parameters.empty()
-        ? parameter
-        : substitute_generic_type(parameter, function.generic_parameters, generic_arguments);
+    TypeId specialized = function.generic_parameters.empty() ? parameter : substitute_generic_type(parameter, function.generic_parameters, generic_arguments);
     if (!specialized.is_valid()) return TypeId::invalid();
     parameter_types.push_back(specialized);
   }
 
-  const TypeId return_type = function.generic_parameters.empty()
-      ? function.return_type
-      : substitute_generic_type(function.return_type, function.generic_parameters, generic_arguments);
+  const TypeId return_type = function.generic_parameters.empty() ? function.return_type : substitute_generic_type(function.return_type, function.generic_parameters, generic_arguments);
   if (!return_type.is_valid()) return TypeId::invalid();
 
   for (size_t i = 0; i < node.arguments.size(); ++i) {
@@ -631,14 +621,16 @@ TypeId TypeChecker::check_return(hir::ReturnStatement &node) {
 
 FlowResult TypeChecker::analyze_flow_statement(hir::StmtId id) {
   if (!id.is_valid()) return {};
-  return std::visit([this](auto &node) -> FlowResult {
-    using T = std::decay_t<decltype(node)>;
-    if constexpr (std::is_same_v<T, hir::ReturnStatement>)
-      return {.falls_through = false, .returns = true, .diverges = false};
-    else if constexpr (std::is_same_v<T, hir::ExpressionStatement>)
-      return analyze_flow_expression(node.expression);
-    return {};
-  }, hir_.statements.get(id));
+  return std::visit(
+      [this](auto &node) -> FlowResult {
+        using T = std::decay_t<decltype(node)>;
+        if constexpr (std::is_same_v<T, hir::ReturnStatement>)
+          return {.falls_through = false, .returns = true, .diverges = false};
+        else if constexpr (std::is_same_v<T, hir::ExpressionStatement>)
+          return analyze_flow_expression(node.expression);
+        return {};
+      },
+      hir_.statements.get(id));
 }
 
 FlowResult TypeChecker::analyze_flow_block(hir::BlockExpression &node) {
@@ -649,30 +641,39 @@ FlowResult TypeChecker::analyze_flow_block(hir::BlockExpression &node) {
     flow.falls_through &= next.falls_through;
   };
   for (const auto &item : node.items) {
-    SourceSlice slice = std::visit([this](auto id) -> SourceSlice {
-      using T = decltype(id);
-      if constexpr (std::is_same_v<T, hir::DeclId>)
-        return std::visit([](const auto &n) { return n.info.slice; }, hir_.declarations.get(id));
-      else if constexpr (std::is_same_v<T, hir::StmtId>)
-        return std::visit([](const auto &n) { return n.info.slice; }, hir_.statements.get(id));
-      else
-        return std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(id));
-    }, item.value);
+    SourceSlice slice = std::visit(
+        [this](auto id) -> SourceSlice {
+          using T = decltype(id);
+          if constexpr (std::is_same_v<T, hir::DeclId>)
+            return std::visit([](const auto &n) { return n.info.slice; }, hir_.declarations.get(id));
+          else if constexpr (std::is_same_v<T, hir::StmtId>)
+            return std::visit([](const auto &n) { return n.info.slice; }, hir_.statements.get(id));
+          else
+            return std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(id));
+        },
+        item.value);
     if (!flow.falls_through) {
       report_unreachable_code(slice);
       continue;
     }
-    append(std::visit([this](auto id) -> FlowResult {
-      using T = decltype(id);
-      if constexpr (std::is_same_v<T, hir::StmtId>) return analyze_flow_statement(id);
-      else if constexpr (std::is_same_v<T, hir::ExprId>) return analyze_flow_expression(id);
-      else return {};
-    }, item.value));
+    append(std::visit(
+        [this](auto id) -> FlowResult {
+          using T = decltype(id);
+          if constexpr (std::is_same_v<T, hir::StmtId>)
+            return analyze_flow_statement(id);
+          else if constexpr (std::is_same_v<T, hir::ExprId>)
+            return analyze_flow_expression(id);
+          else
+            return {};
+        },
+        item.value));
   }
   if (node.value.is_valid()) {
     SourceSlice slice = std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.value));
-    if (!flow.falls_through) report_unreachable_code(slice);
-    else append(analyze_flow_expression(node.value));
+    if (!flow.falls_through)
+      report_unreachable_code(slice);
+    else
+      append(analyze_flow_expression(node.value));
   }
   return flow;
 }
@@ -683,15 +684,13 @@ FlowResult TypeChecker::analyze_flow_expression(hir::ExprId id) {
   if (auto *conditional = std::get_if<hir::IfExpression>(&expression)) {
     FlowResult a = analyze_flow_expression(conditional->then_branch);
     FlowResult b = conditional->else_branch.is_valid() ? analyze_flow_expression(conditional->else_branch) : FlowResult{};
-    return {.falls_through = a.falls_through || b.falls_through,
-            .returns = a.returns || b.returns, .diverges = a.diverges || b.diverges};
+    return {.falls_through = a.falls_through || b.falls_through, .returns = a.returns || b.returns, .diverges = a.diverges || b.diverges};
   }
   if (auto *loop = std::get_if<hir::WhileExpression>(&expression)) {
     FlowResult body = analyze_flow_expression(loop->body);
     auto *condition = std::get_if<hir::BooleanLiteral>(&hir_.expressions.get(loop->condition));
     if (condition && !condition->value) return {};
-    if (condition && condition->value)
-      return {.falls_through = false, .returns = body.returns, .diverges = body.diverges || body.falls_through};
+    if (condition && condition->value) return {.falls_through = false, .returns = body.returns, .diverges = body.diverges || body.falls_through};
     return {.falls_through = true, .returns = body.returns, .diverges = body.diverges};
   }
   if (auto *block = std::get_if<hir::BlockExpression>(&expression)) return analyze_flow_block(*block);
@@ -706,8 +705,7 @@ FlowResult TypeChecker::analyze_flow_expression(hir::ExprId id) {
     return result;
   }
   TypeId type = std::visit([](const auto &n) { return n.type; }, expression);
-  if (type.is_valid() && context.get_env().types.get(type).kind == TypeKind::Never)
-    return {.falls_through = false, .returns = false, .diverges = true};
+  if (type.is_valid() && context.get_env().types.get(type).kind == TypeKind::Never) return {.falls_through = false, .returns = false, .diverges = true};
   return {};
 }
 

@@ -6,7 +6,6 @@
 #include "celestia/frontend/semantic/types/type.hpp"
 #include "debug/Trace.hpp"
 
-
 namespace celestia::semantic {
 
 void TypeChecker::report_type_mismatch(SourceSlice actual_slice, TypeId expected, TypeId actual, SourceSlice expected_slice) {
@@ -40,7 +39,8 @@ void TypeChecker::report_invalid_binary(SourceSlice slice, SourceSlice lhs_slice
       .labels =
           {
               diagnostic::label(core::source::SourceLocation{lhs_slice, &context.unit.source}, diagnostic::LabelCode::LeftOperand, {lhs}),
-              diagnostic::label(core::source::SourceLocation{{lhs_slice.end, rhs_slice.begin}, &context.unit.source}, diagnostic::LabelCode::BinaryOperator, {operation, diagnostic::BinaryOperandTypes{lhs, rhs}}),
+              diagnostic::label(core::source::SourceLocation{{lhs_slice.end, rhs_slice.begin}, &context.unit.source}, diagnostic::LabelCode::BinaryOperator,
+                                {operation, diagnostic::BinaryOperandTypes{lhs, rhs}}),
               diagnostic::label(core::source::SourceLocation{rhs_slice, &context.unit.source}, diagnostic::LabelCode::RightOperand, {rhs}),
           },
   });
@@ -69,15 +69,19 @@ void TypeChecker::report_cannot_infer(SourceSlice slice) {
 }
 void TypeChecker::report_missing_return(SourceSlice slice) {
   context.unit.diagnostics.report({
-      .severity = diagnostic::Severity::Error, .code = diagnostic::DiagnosticCode::MissingReturn,
-      .primary = core::source::SourceLocation{slice, &context.unit.source}, .arguments = {},
+      .severity = diagnostic::Severity::Error,
+      .code = diagnostic::DiagnosticCode::MissingReturn,
+      .primary = core::source::SourceLocation{slice, &context.unit.source},
+      .arguments = {},
       .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
   });
 }
 void TypeChecker::report_unreachable_code(SourceSlice slice) {
   context.unit.diagnostics.report({
-      .severity = diagnostic::Severity::Warning, .code = diagnostic::DiagnosticCode::UnreachableCode,
-      .primary = core::source::SourceLocation{slice, &context.unit.source}, .arguments = {},
+      .severity = diagnostic::Severity::Warning,
+      .code = diagnostic::DiagnosticCode::UnreachableCode,
+      .primary = core::source::SourceLocation{slice, &context.unit.source},
+      .arguments = {},
       .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
   });
 }
