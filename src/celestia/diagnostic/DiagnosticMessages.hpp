@@ -266,6 +266,13 @@ inline const std::unordered_map<LabelCode, DiagnosticMessage> label_messages = {
          .title = "conflicting declaration",
          .text = "redeclared here",
      }},
+
+    {LabelCode::IncompleteReturnPath,
+     {
+         .origin = "TYPE_CHECKER",
+         .title = "incomplete return path",
+         .text = "this path may finish without returning a value",
+     }},
 };
 
 } // namespace diagnostic
