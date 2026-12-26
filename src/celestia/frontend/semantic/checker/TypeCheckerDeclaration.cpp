@@ -107,10 +107,10 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
   }
   if (flow.falls_through && function.return_type.is_valid() && function.return_type != context.get_env().builtins.void_type) {
 
-    const SourceSlice slice = flow.missing_return_slice.end.offset > flow.missing_return_slice.begin.offset
-                                  ? flow.missing_return_slice
-                                  : node.name.info.slice;
-    diagnostics::report_missing_return(context, slice, node.symbol);
+    const SourceSlice incomplete_path_slice = flow.missing_return_slice.end.offset > flow.missing_return_slice.begin.offset
+                                                   ? flow.missing_return_slice
+                                                   : node.name.info.slice;
+    diagnostics::report_missing_return(context, node.name.info.slice, incomplete_path_slice, node.symbol);
   }
 
   debug::Trace::log(debug::Category::TypeChecker, "Function '{}' -> ({}) -> {}", node.name.text, function.params.size(), diagnostics::describe_type(context, function.return_type));
