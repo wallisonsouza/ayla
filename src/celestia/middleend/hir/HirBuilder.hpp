@@ -275,7 +275,7 @@ private:
 
       return hir_->expressions.add(std::move(result));
     }
-    
+
     case ast::NodeKind::Call: {
       const auto *expression = static_cast<const ast::CallExpressionNode *>(node);
 
