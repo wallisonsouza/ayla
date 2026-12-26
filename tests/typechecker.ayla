@@ -68,6 +68,15 @@ invalid_comparison_operands: fun() {
 }
 
 // ------------------------------------------------------------
+// Explicit generic argument diagnostics
+
+pair<T, U>: fun(first: T, second: U) {}
+
+invalid_explicit_generic_argument_source: fun() {
+    pair<Int, String>(10, 20)
+}
+
+// ------------------------------------------------------------
 // Functions, calls and returns
 
 sum: fun(a: Int, b: Int) -> Int {

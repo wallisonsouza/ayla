@@ -364,6 +364,52 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   }
 
   const auto &function = static_cast<const FunctionType &>(base);
+
+  // Keep the source location of each explicit generic argument available
+  // while checking the specialized value arguments.
+  std::vector<SourceSlice> expected_type_slices(node.arguments.size(), node.info.slice);
+  if (auto *generic_application = std::get_if<hir::GenericApplicationExpression>(&callee_expression)) {
+    const TypeId generic_callee = check_expression(generic_application->expression);
+    if (generic_callee.is_valid()) {
+      const auto &generic_callee_type = context.get_env().types.get(generic_callee);
+      if (generic_callee_type.kind == TypeKind::Function) {
+        const auto &generic_function = static_cast<const FunctionType &>(generic_callee_type);
+        std::vector<SourceSlice> generic_argument_slices;
+        generic_argument_slices.reserve(generic_application->arguments.size());
+
+        for (hir::TypeExprId argument : generic_application->arguments) {
+          generic_argument_slices.push_back(std::visit(
+              [](const auto &type) { return type.info.slice; },
+              hir_.types.get(argument)));
+        }
+
+        auto find_generic_source = [&](auto &&self, TypeId pattern) -> SourceSlice {
+          for (size_t i = 0; i < generic_function.generic_parameters.size(); ++i) {
+            if (pattern == generic_function.generic_parameters[i] &&
+                i < generic_argument_slices.size()) {
+              return generic_argument_slices[i];
+            }
+          }
+
+          const auto &pattern_type = context.get_env().types.get(pattern);
+          if (pattern_type.kind != TypeKind::GenericInstance) return SourceSlice::EMPTY;
+
+          const auto &instance = static_cast<const GenericInstanceType &>(pattern_type);
+          for (TypeId argument : instance.arguments) {
+            SourceSlice source = self(self, argument);
+            if (source.end.offset > source.begin.offset) return source;
+          }
+          return SourceSlice::EMPTY;
+        };
+
+        for (size_t i = 0; i < expected_type_slices.size() && i < generic_function.params.size(); ++i) {
+          const SourceSlice source = find_generic_source(find_generic_source, generic_function.params[i]);
+          if (source.end.offset > source.begin.offset) expected_type_slices[i] = source;
+        }
+      }
+    }
+  }
+
   if (function.params.size() != node.arguments.size()) {
     report_invalid_type(node.info.slice, "wrong number of function arguments");
     return TypeId::invalid();
@@ -449,7 +495,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
       continue;
     }
 
-    const TypeId actual = check_expression(node.arguments[i], ExpectedType{parameter_types[i], node.info.slice});
+    const TypeId actual = check_expression(node.arguments[i], ExpectedType{parameter_types[i], expected_type_slices[i]});
     if (!actual.is_valid() || !is_assignable(parameter_types[i], actual)) return TypeId::invalid();
   }
 
