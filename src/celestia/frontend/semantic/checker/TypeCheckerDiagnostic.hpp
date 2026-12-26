@@ -99,13 +99,13 @@ inline void report_cannot_infer(SemanticContext &context, SourceSlice slice) {
   });
 }
 
-inline void report_missing_return(SemanticContext &context, SourceSlice slice, SymbolId symbol) {
+inline void report_missing_return(SemanticContext &context, SourceSlice declaration_slice, SourceSlice incomplete_path_slice, SymbolId symbol) {
   context.unit.diagnostics.report({
       .severity = diagnostic::Severity::Error,
       .code = diagnostic::DiagnosticCode::MissingReturn,
-      .primary = core::source::SourceLocation{slice, &context.unit.source},
+      .primary = core::source::SourceLocation{declaration_slice, &context.unit.source},
       .arguments = {symbol},
-      .labels = {diagnostic::label(core::source::SourceLocation{slice, &context.unit.source}, diagnostic::LabelCode::Location)},
+      .labels = {diagnostic::label(core::source::SourceLocation{incomplete_path_slice, &context.unit.source}, diagnostic::LabelCode::IncompleteReturnPath)},
   });
 }
 
