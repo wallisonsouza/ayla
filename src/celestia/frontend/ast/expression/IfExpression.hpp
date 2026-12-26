@@ -5,6 +5,7 @@
 namespace celestia::ast {
 
 struct IfExpression : Expression {
+  SourceSlice keyword_slice{};
   Expression *condition;
   Expression *then_block;
   Expression *else_block;
