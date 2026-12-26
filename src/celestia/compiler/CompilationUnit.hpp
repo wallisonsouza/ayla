@@ -5,7 +5,6 @@
 #include "celestia/core/token/token_stream.hpp"
 #include "celestia/diagnostic/DiagnosticContext.hpp"
 #include "celestia/frontend/ast/RootNode.hpp"
-#include "celestia/frontend/semantic/SemanticInfo.hpp"
 #include "celestia/middleend/hir/HirProgram.hpp"
 
 #include <memory>
