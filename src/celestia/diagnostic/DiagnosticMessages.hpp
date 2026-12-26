@@ -188,7 +188,7 @@ inline const std::unordered_map<DiagnosticCode, DiagnosticMessage> messages = {
      {
          .origin = "TYPE_CHECKER",
          .title = "missing return",
-         .text = "function may finish without returning a value",
+         .text = "function '{name}' may finish without returning a value",
      }},
     {DiagnosticCode::UnreachableCode,
      {
