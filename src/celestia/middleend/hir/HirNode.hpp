@@ -187,6 +187,7 @@ struct IndexAccessExpression {
 struct IfExpression {
   NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
+  SourceSlice keyword_slice{};
 
   ExprId condition{};
   ExprId then_branch{};
