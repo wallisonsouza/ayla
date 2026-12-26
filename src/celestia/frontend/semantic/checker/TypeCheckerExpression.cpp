@@ -707,7 +707,7 @@ FlowResult TypeChecker::analyze_flow_expression(hir::ExprId id) {
     if (!conditional->else_branch.is_valid() && result.falls_through) {
       // Without an else branch, the condition-false path always reaches the
       // next statement, even when the then branch returns.
-      result.missing_return_slice = conditional->info.slice;
+      result.missing_return_slice = conditional->keyword_slice;
     } else if (then_flow.falls_through) {
       result.missing_return_slice = has_slice(then_flow.missing_return_slice)
                                         ? then_flow.missing_return_slice
