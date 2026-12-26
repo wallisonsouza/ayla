@@ -115,6 +115,7 @@ enum class LabelCode {
 
   PreviousDeclaration,
   ConflictingDeclaration,
+  IncompleteReturnPath,
 };
 
 struct Label {
