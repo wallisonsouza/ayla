@@ -1,6 +1,6 @@
 #include "celestia/module/ModuleLoader.hpp"
-
 #include "celestia/compiler/Compiler.hpp"
+#include "celestia/middleend/hir/HirNode.hpp"
 
 namespace celestia::module {
 
@@ -14,7 +14,36 @@ bool ModuleLoader::load(compiler::Compiler &compiler, compiler::CompilationUnit 
 
 bool ModuleLoader::load_unit(compiler::Compiler &compiler, compiler::CompilationUnit &unit) {
 
-  // TODO: percorrer os imports do HIR.
+  if (!unit.hir) return false;
+
+  auto &env = compiler.environment();
+
+  for (const auto module_id : unit.hir->root_modules) {
+
+    if (!module_id.is_valid()) continue;
+
+    auto id = unit.hir->declarations.get(module_id);
+
+    auto *module = std::get_if<hir::ModuleDeclaration>(&id);
+
+    if (!module) continue;
+
+    for (const auto declaration_id : module->declarations) {
+
+      if (!declaration_id.is_valid()) continue;
+
+      auto declaration = unit.hir->declarations.get(declaration_id);
+
+      auto *import = std::get_if<hir::ImportDeclaration>(&declaration);
+      if (!import) continue;
+
+      const auto imported_module = env.modules.find(import->name.text);
+
+      if (!imported_module.is_valid()) { return false; }
+
+      if (!load_module(compiler, imported_module)) { return false; }
+    }
+  }
 
   return true;
 }
