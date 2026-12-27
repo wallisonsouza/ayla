@@ -1,15 +1,15 @@
 #pragma once
 
+#include "celestia/compiler/CompilerEnvironment.hpp"
 #include "celestia/middleend/hir/HirProgram.hpp"
 
 namespace celestia::monomorphization {
 
 class Monomorphizer {
 public:
-  // Collects concrete generic function instantiations requested by checked HIR.
-  // Materializing specialized declarations is performed by a later pass
-  // implementation once HIR cloning and symbol remapping are available.
-  void collect(hir::HIR &program) const;
+  // Collects concrete applications and materializes one specialized HIR
+  // function for each distinct function/type-argument combination.
+  void run(hir::HIR &program, CompilerEnvironment &environment) const;
 };
 
 } // namespace celestia::monomorphization
