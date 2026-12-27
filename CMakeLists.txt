@@ -62,6 +62,7 @@ set(AYLA_INFRASTRUCTURE_SOURCES
     # Diagnostics
     src/celestia/diagnostic/text/LineCutter.cpp
     src/celestia/diagnostic/text/MarkerBuilder.cpp
+    src/celestia/module/ModuleLoader.cpp
 )
 
 

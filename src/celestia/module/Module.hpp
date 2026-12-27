@@ -11,11 +11,12 @@ namespace celestia::module {
 enum class ModuleState : uint8_t {
   None = 0,
   Discovered = 1 << 0,
-  Parsed = 1 << 1,
-  Resolved = 1 << 2,
-  Checked = 1 << 3,
-  Lowered = 1 << 4,
-  Failed = 1 << 5,
+  Loading = 1 << 1,
+  Parsed = 1 << 2,
+  Resolved = 1 << 3,
+  Checked = 1 << 4,
+  Lowered = 1 << 5,
+  Failed = 1 << 6,
 };
 
 constexpr ModuleState operator|(ModuleState a, ModuleState b) { return static_cast<ModuleState>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
@@ -39,7 +40,7 @@ public:
 
   ModuleState state() const { return state_; }
 
-  bool has_state(ModuleState state) const { return static_cast<uint8_t>(state_ & state) != 0; }
+  bool has_state(ModuleState state) const { return (static_cast<uint8_t>(state_ & state) == static_cast<uint8_t>(state)); }
 
   void add_state(ModuleState state) { state_ = state_ | state; }
 

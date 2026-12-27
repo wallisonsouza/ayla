@@ -1,5 +1,7 @@
-example: fun(condition: Bool) -> Int {
-    if condition {
-        return 10
-    }
+module game.player {
+   
+}
+
+module game.inventory {
+   
 }

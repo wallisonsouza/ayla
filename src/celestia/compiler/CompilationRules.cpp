@@ -12,12 +12,11 @@
 namespace celestia::compiler {
 
 CompilationRules CompilationRules::discovery() {
-
   CompilationRules rules;
 
   rules.add<LexerStage>(StageId::Lex, {});
-
   rules.add<ParserStage>(StageId::Parser, {StageId::Lex});
+  rules.add<HirBuilderStage>(StageId::HIRBuild, {StageId::Parser});
 
   return rules;
 }

@@ -13,7 +13,7 @@ target_sources(ayla_core PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverExpressions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverDeclarations.cpp
     ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverStatements.cpp
-
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverModule.cpp
     # Scope / Symbol
     ${CMAKE_CURRENT_LIST_DIR}/scope/ScopeLookup.cpp
     ${CMAKE_CURRENT_LIST_DIR}/symbol/SymbolTable.cpp

@@ -2,6 +2,7 @@
 
 #include "celestia/compiler/ContextStack.hpp"
 #include "celestia/frontend/semantic/SemanticContext.hpp"
+#include "celestia/middleend/hir/HirNode.hpp"
 #include "celestia/middleend/hir/HirProgram.hpp"
 #include "celestia/module/Module.hpp"
 
@@ -28,6 +29,7 @@ private:
   SymbolId require_symbol(const hir::Name &name, ScopeId scope_id);
   void set_owner(SymbolId symbol);
   void resolve_module(hir::ModuleDeclaration &node);
+  void resolve_import(hir::ImportDeclaration &node);
   void resolve_function(hir::FunctionDeclaration &node);
   void resolve_block(hir::BlockExpression &node);
 };

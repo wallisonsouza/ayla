@@ -3,21 +3,6 @@
 
 namespace celestia::semantic {
 
-void Resolver::resolve_module(hir::ModuleDeclaration &node) {
-  if (!node.scope.is_valid()) return;
-
-  const auto previous_module = current_module;
-  current_module = node.module;
-
-  stack.push(node.scope);
-  debug::Trace::log(debug::Category::Resolver, "Module '{}' -> module {} (scope {})", node.name.text, node.module.index(), node.scope.index());
-
-  for (const auto declaration : node.declarations) resolve_declaration(declaration);
-
-  stack.pop();
-  current_module = previous_module;
-}
-
 void Resolver::resolve_function(hir::FunctionDeclaration &node) {
   set_owner(node.symbol);
   debug::Trace::log(debug::Category::Resolver, "Function '{}' -> symbol {} (scope {})", node.name.text, node.symbol.index(), node.scope.index());
