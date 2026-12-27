@@ -29,6 +29,7 @@ set(AYLA_LOWERING_SOURCES
     src/celestia/middleend/lowering/LowerExpression.cpp
     src/celestia/middleend/lowering/LowerLiteral.cpp
     src/celestia/middleend/lowering/LoweringDeclaration.cpp
+    src/celestia/middleend/monomorphization/Monomorphizer.cpp
 )
 
 
