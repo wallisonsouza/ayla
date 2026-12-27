@@ -42,39 +42,6 @@ Match<celestia::ast::NameNode *> Parser::parse_name() {
   return Match<celestia::ast::NameNode *>::ok(qualified);
 }
 
-Match<ast::GenericName *> Parser::parse_generic_name() {
-
-  auto name_result = parse_identifier();
-
-  if (name_result.is_error()) { return Match<ast::GenericName *>::fail(); }
-
-  if (name_result.is_no_match()) { return Match<ast::GenericName *>::no_match(); }
-
-  auto *name = name_result.value();
-
-  std::vector<ast::GenericParameter *> parameters;
-
-  if (context.tokens().check(TokenKind::LESS)) {
-    auto parameters_result = parse_generic_parameters();
-
-    if (parameters_result.is_error()) { return Match<ast::GenericName *>::fail(); }
-
-    if (parameters_result.is_no_match()) {
-      parser::diagnostics::report_expected(context, diagnostic::ExpectedKind::Identifier);
-      return Match<ast::GenericName *>::fail();
-    }
-
-    parameters = std::move(parameters_result.value());
-  }
-
-  auto *generic_name = context.get_ast().alloc<ast::GenericName>(name, std::move(parameters));
-
-  generic_name->slice.begin = name->slice.begin;
-  generic_name->slice.end = context.tokens().previous()->slice.end;
-
-  return Match<ast::GenericName *>::ok(generic_name);
-}
-
 Match<celestia::ast::Identifier *> Parser::parse_identifier() {
 
   auto &tokens = context.tokens();
@@ -107,34 +74,8 @@ Match<ast::Identifier *> Parser::parse_identifier_name() {
   return Match<ast::Identifier *>::ok(static_cast<ast::Identifier *>(name));
 }
 
-Match<ast::GenericName *> Parser::parse_declaration_name() {
-
-  auto name_result = parse_identifier_name();
-
-  if (name_result.is_error()) { return Match<ast::GenericName *>::fail(); }
-
-  if (name_result.is_no_match()) { return Match<ast::GenericName *>::no_match(); }
-
-  auto *name = name_result.value();
-
-  const bool has_generic_arguments = context.tokens().check(TokenKind::LESS);
-  auto generic_parameters_result = parse_generic_parameters();
-
-  if (generic_parameters_result.is_error()) { return Match<ast::GenericName *>::fail(); }
-
-  std::vector<ast::GenericParameter *> parameters;
-
-  if (generic_parameters_result.is_ok()) { parameters = std::move(generic_parameters_result.value()); }
-
-  if (has_generic_arguments && parameters.empty()) {
-    parser::diagnostics::report_expected(context, diagnostic::ExpectedKind::Identifier);
-    return Match<ast::GenericName *>::fail();
-  }
-
-  auto *generic_name = context.get_ast().alloc<ast::GenericName>(name, std::move(parameters));
-  generic_name->slice = name->slice;
-
-  return Match<ast::GenericName *>::ok(generic_name);
+Match<ast::Identifier *> Parser::parse_declaration_name() {
+  return parse_identifier_name();
 }
 
 } // namespace celestia::syntax
