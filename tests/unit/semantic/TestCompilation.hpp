@@ -37,9 +37,13 @@ public:
     std::filesystem::remove(source_path_, error);
   }
 
+  void run_parser() { compiler_.require(*unit_, celestia::compiler::StageId::Parser, celestia::compiler::CompilationRules::normal()); }
+
   void run_typechecker() { compiler_.require(*unit_, celestia::compiler::StageId::Check, celestia::compiler::CompilationRules::normal()); }
 
   const auto &diagnostics() const { return unit_->diagnostics.all(); }
+
+  celestia::ast::RootNode *root() const { return unit_->root; }
 
   CompilerEnvironment &environment() { return compiler_.environment(); }
 
