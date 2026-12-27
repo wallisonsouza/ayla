@@ -4,6 +4,6 @@ namespace celestia::ir {
 enum class InstructionKind : uint8_t {
   Constant, Add, Sub, Mul, Div, Mod, And, Or,
   Equal, NotEqual, Less, LessEqual, Greater, GreaterEqual,
-  Negate, Not, MakeInterface, InterfaceCall, Return
+  Negate, Not, MakeInterface, InterfaceCall, Call, Return
 };
 } // namespace celestia::ir
