@@ -43,7 +43,7 @@ int AylaApplication::run(const CommandLine &cmd) {
     celestia::debug::TokenDumper token_dump;
 
     ast_dump.dump(unit->root);
-    if (unit->hir) hir_dump.dump(*unit->hir);
+    if (unit->hir) hir_dump.dump(compiler.environment(), *unit->hir);
     token_dump.dump(unit->tokens, unit->source.buffer);
 
     for (auto &diag : unit->diagnostics.all()) { diagnostic::print_diagnostic(diag, unit->source, compiler.environment()); }
