@@ -200,26 +200,58 @@ inline void print_diagnostic(const Diagnostic &diagnostic, const core::source::S
 
   std::vector<Label> primary_labels;
   std::vector<Label> previous_declarations;
+  struct LabelGroup {
+    const core::source::Source *source;
+    SourceSlice slice;
+    std::vector<Label> labels;
+  };
+  std::vector<LabelGroup> secondary_groups;
 
   for (const auto &label : diagnostic.labels) {
     if (label.code == LabelCode::PreviousDeclaration) {
       previous_declarations.push_back(label);
-    } else {
+      continue;
+    }
+
+    const auto *label_source = label.location.source ? label.location.source : &primary_source;
+    if (label_source == &primary_source && label.location.slice.begin.line == primary_slice.begin.line) {
       primary_labels.push_back(label);
+      continue;
+    }
+
+    auto group = std::find_if(secondary_groups.begin(), secondary_groups.end(), [&](const LabelGroup &candidate) {
+      return candidate.source == label_source && candidate.slice.begin.line == label.location.slice.begin.line;
+    });
+    if (group == secondary_groups.end()) {
+      secondary_groups.push_back({label_source, label.location.slice, {label}});
+    } else {
+      group->labels.push_back(label);
     }
   }
 
+  LineCutter cutter;
   print_file_info(primary_slice, primary_source);
 
   MarkerBuilder primary_marker(primary_source.buffer);
-  LineCutter cutter;
-
   const auto primary_cut = cutter.cut(primary_source, primary_slice);
   const auto labels = prepare_labels(primary_labels, primary_cut, primary_marker, env, primary_source);
 
   print_source_line(primary_cut, primary_slice.begin.line);
   print_labels(labels);
   print_labels_hierarchy(labels.annotations);
+
+  // Labels on other source lines need their own source excerpt and marker.
+  for (const auto &group : secondary_groups) {
+    print_file_info(group.slice, *group.source);
+
+    MarkerBuilder secondary_marker(group.source->buffer);
+    const auto secondary_cut = cutter.cut(*group.source, group.slice);
+    const auto secondary_labels = prepare_labels(group.labels, secondary_cut, secondary_marker, env, *group.source);
+
+    print_source_line(secondary_cut, group.slice.begin.line);
+    print_labels(secondary_labels);
+    print_labels_hierarchy(secondary_labels.annotations);
+  }
 
   for (const auto &previous : previous_declarations) {
     const auto &previous_source = previous.location.source ? *previous.location.source : primary_source;

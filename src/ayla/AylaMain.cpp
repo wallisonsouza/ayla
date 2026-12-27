@@ -5,8 +5,8 @@
 #include "celestia/compiler/ModuleIndexer.hpp"
 #include "celestia/diagnostic/diagnostic_debug.hpp"
 #include "debug/ast/AstDumper.hpp"
-#include "debug/ir/IRDumper.hpp"
 #include "debug/hir/HirDumper.hpp"
+#include "debug/ir/IRDumper.hpp"
 #include "debug/lexer/TokenDumper.hpp"
 #include <memory.h>
 
@@ -16,7 +16,7 @@ int AylaApplication::run(const CommandLine &cmd) {
 
   auto lang = ayla::language::create_definition();
 
-  Compiler compiler(lang);
+  celestia::compiler::Compiler compiler(lang);
 
   ayla::language::LanguageBootstrap::bootstrap_builtin(compiler.environment());
 
@@ -31,7 +31,7 @@ int AylaApplication::run(const CommandLine &cmd) {
     return 1;
   }
 
-  compiler.require(*user, StageId::Lowering, CompilationRules::normal());
+  compiler.require(*user, celestia::compiler::StageId::Lowering, celestia::compiler::CompilationRules::normal());
 
   celestia::debug::IRDumper ir_dump(std::cout);
   ir_dump.dump(compiler.ir_program());

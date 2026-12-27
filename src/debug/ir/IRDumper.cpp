@@ -22,8 +22,20 @@ const char *instruction_kind_name(ir::InstructionKind kind) {
   case ir::InstructionKind::Sub: return "sub";
   case ir::InstructionKind::Mul: return "mul";
   case ir::InstructionKind::Div: return "div";
+  case ir::InstructionKind::Mod: return "mod";
+  case ir::InstructionKind::And: return "and";
+  case ir::InstructionKind::Or: return "or";
+  case ir::InstructionKind::Equal: return "equal";
+  case ir::InstructionKind::NotEqual: return "not_equal";
+  case ir::InstructionKind::Less: return "less";
+  case ir::InstructionKind::LessEqual: return "less_equal";
+  case ir::InstructionKind::Greater: return "greater";
+  case ir::InstructionKind::GreaterEqual: return "greater_equal";
+  case ir::InstructionKind::Negate: return "negate";
+  case ir::InstructionKind::Not: return "not";
   case ir::InstructionKind::MakeInterface: return "make_interface";
   case ir::InstructionKind::InterfaceCall: return "interface_call";
+  case ir::InstructionKind::Call: return "call";
   case ir::InstructionKind::Return: return "return";
   }
   return "unknown";
@@ -183,6 +195,8 @@ void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRM
   else
     out << "inst#" << instruction.id.index() << " = ";
   out << instruction_kind_name(instruction.kind);
+  if (instruction.kind == ir::InstructionKind::Call && instruction.callee.is_valid())
+    out << " @" << instruction.callee.index();
 
   for (const auto operand : instruction.operands) out << " %" << operand.index();
 

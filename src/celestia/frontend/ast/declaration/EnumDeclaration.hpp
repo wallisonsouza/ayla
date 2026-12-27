@@ -17,10 +17,11 @@ struct EnumVariantDeclaration : Node {
 
 struct EnumDeclaration : Declaration {
 
-  GenericName *name;
+  Identifier *name;
+  std::vector<GenericParameter *> generic_parameters;
   std::vector<EnumVariantDeclaration *> variants;
 
-  EnumDeclaration(GenericName *name, std::vector<EnumVariantDeclaration *> variants) : Declaration(NodeKind::EnumDeclaration), name(name), variants(std::move(variants)) {}
+  EnumDeclaration(Identifier *name, std::vector<GenericParameter *> generic_parameters, std::vector<EnumVariantDeclaration *> variants) : Declaration(NodeKind::EnumDeclaration), name(name), generic_parameters(std::move(generic_parameters)), variants(std::move(variants)) {}
 };
 
 } // namespace celestia::ast

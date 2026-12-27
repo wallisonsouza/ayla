@@ -2,6 +2,7 @@
 
 #include "celestia/frontend/ast/ASTFwd.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
+#include "celestia/frontend/ast/statements/StatementNode.hpp"
 #include "celestia/frontend/ast/types/Type.hpp"
 #include "celestia/frontend/syntax/parser/Match.hpp"
 #include "celestia/frontend/syntax/parser/ParserContext.hpp"
@@ -17,6 +18,9 @@ class ParseContext;
 class ExpressionParser;
 
 class Parser {
+
+  using ExpressionResult = Match<ast::Expression *>;
+  using ParserStatementResult = Match<ast::Statement *>;
 
 public:
   explicit Parser(ParseContext &context);
@@ -54,19 +58,19 @@ public:
 
   Match<ast::ImportDeclaration *> parse_import_declaration();
 
-  Match<ast::GenericName *> parse_declaration_name();
+  Match<ast::Identifier *> parse_declaration_name();
 
   Match<ast::VariableDeclaration *> parse_variable_declaration(std::vector<ast::DeclarationPrefix *> prefixes);
 
   Match<ast::EnumVariantDeclaration *> parse_enum_variant();
 
-  Match<ast::GenericName *> parse_generic_name();
+  
 
   Match<ast::Type *> parse_impl_target();
   Match<std::vector<ast::FunctionDeclaration *>> parse_impl_members();
   Match<ast::ImplDeclaration *> parse_impl_declaration(prefix prefixes);
 
-  Match<ast::EnumDeclaration *> parse_enum_declaration(ast::GenericName *name, prefix prefixes);
+  Match<ast::EnumDeclaration *> parse_enum_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes);
 
   Match<std::vector<ast::PatternNode *>> parse_function_parameters();
 
@@ -74,30 +78,24 @@ public:
 
   Match<ast::BlockExpression *> parse_function_body(bool required);
 
-  Match<ast::FunctionDeclaration *> parse_function_declaration(ast::GenericName *name, prefix prefixes, bool require_body = true);
+  Match<ast::FunctionDeclaration *> parse_function_declaration(ast::Identifier *name, prefix prefixes, bool require_body = true);
 
   Match<ast::Declaration *> parse_capability_member(prefix prefixes);
 
-  Match<ast::CapabilityDeclaration *> parse_capability_declaration(ast::GenericName *name, prefix prefixes);
+  Match<ast::CapabilityDeclaration *> parse_capability_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes);
 
-  Match<ast::StructDeclaration *> parse_struct_declaration(ast::GenericName *name, prefix prefixes);
+  Match<ast::StructDeclaration *> parse_struct_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes);
 
-  Match<ast::TypeDeclaration *> parse_type_declaration(ast::GenericName *name, prefix prefixes);
+  Match<ast::TypeDeclaration *> parse_type_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes);
 
   Match<ast::Declaration *> named(prefix prefixes);
 
   Match<ast::FieldDeclaration *> parse_field_declaration();
 
   // statements
-  ast::Statement *parse_statement();
-
-  ast::Expression *parse_if_expression();
-
-  ast::WhileExpression *parse_while_expression();
-
-  ast::ReturnStatement *parse_return_statement();
-
-  ast::ExpressionStatement *parse_expression_statement();
+  Match<ast::Statement *> parse_statement();
+  Match<ast::ReturnStatement *> parse_return_statement();
+  Match<ast::ExpressionStatement *> parse_expression_statement();
 
   // patterns
   Match<ast::PatternNode *> parse_pattern();
@@ -106,105 +104,36 @@ public:
 
   // expressions
 
-  ast::Expression *parse_expression();
-
 private:
   ast::Expression *parse_assignment(ast::Expression *);
   std::optional<std::vector<ast::Type *>> parse_type_arguments();
   ast::Expression *parse_generic_application(ast::Expression *expression);
-  ast::Expression *parse_binary_expression(int, ast::Expression *);
-
-  ast::Expression *parse_unary_expression();
-
-  ast::Expression *parse_postfix_expression();
-
-  ast::Expression *parse_primary_expression();
-  ast::Expression *parse_literal_expression();
-  ast::Expression *parse_match_expression();
-  ast::BlockExpression *parse_block_expression();
 
   Match<std::vector<ast::BlockItem *>> parse_block_items();
 
-  ast::Expression *parse_struct_literal(celestia::ast::Identifier *name);
+  ExpressionResult parse_expression();
+  ExpressionResult parse_primary_expression();
+  ExpressionResult parse_postfix_expression();
 
-  ast::Expression *parse_number_literal();
+  ExpressionResult parse_unary_expression();
+  ast::Expression *parse_binary_expression(int, ast::Expression *);
+  ExpressionResult parse_match_expression();
+  ExpressionResult parse_struct_literal(celestia::ast::Identifier *name);
+  ExpressionResult parse_number_literal();
+  ExpressionResult parse_array_literal();
+  ExpressionResult parse_null_literal();
+  ExpressionResult parse_string_literal();
+  ExpressionResult parse_bool_literal();
+  ExpressionResult parse_object_literal();
+  ExpressionResult parse_if_expression();
+  ExpressionResult parse_while_expression();
+  ExpressionResult parse_block_expression();
+  ExpressionResult parse_grouped_expression();
+  ExpressionResult parse_identifier_expression();
 
-  ast::Expression *parse_string_literal();
-
-  ast::Expression *parse_bool_literal();
-
-  ast::Expression *parse_object_literal();
-
-  ast::Expression *parse_grouped_expression();
-
-  ast::Expression *parse_member_access(ast::Expression *);
-
-  ast::Expression *parse_index_access(ast::Expression *);
-
-  ast::CallExpressionNode *parse_call(celestia::ast::Expression *callee);
-
-  ast::Expression *parse_identifier_expression();
-  ast::Expression *parse_array_literal();
-
-  static bool is_declaration_start(TokenKind kind) {
-    switch (kind) {
-    case TokenKind::FUN_KEYWORD:
-    case TokenKind::STRUCT_KEYWORD:
-    case TokenKind::CAP_KEYWORD:
-    case TokenKind::IMPL_KEYWORD:
-    case TokenKind::TYPE_KEYWORD:
-    case TokenKind::MODULE_KEYWORD:
-    case TokenKind::IMPORT_KEYWORD: return true;
-
-    default: return false;
-    }
-  }
-
-  static void synchronize_delimited_list(core::token::TokenStream &tokens, TokenKind open, TokenKind close, TokenKind separator) {
-
-    int depth = 0;
-
-    while (!tokens.is_end()) {
-      const auto kind = tokens.kind();
-
-      if (kind == open) {
-        ++depth;
-        tokens.consume();
-        continue;
-      }
-
-      if (kind == close) {
-        if (depth == 0) return;
-
-        --depth;
-        tokens.consume();
-        continue;
-      }
-
-      if (depth == 0) {
-        if (kind == separator) return;
-
-        if (is_declaration_start(kind)) return;
-      }
-
-      tokens.consume();
-    }
-  }
-
-  void synchronize_declaration() {
-
-    auto &tokens = context.tokens();
-
-    while (!tokens.is_end()) {
-      const auto kind = tokens.kind();
-
-      if (is_declaration_start(kind)) return;
-
-      if (kind == TokenKind::CLOSE_BRACE) return;
-
-      tokens.consume();
-    }
-  }
+  ast::Expression *parse_member_access(ast::Expression *expr);
+  ast::Expression *parse_index_access(ast::Expression *expr);
+  ast::CallExpressionNode *parse_call(ast::Expression *expr);
 
   template <typename Base, typename Derived> Match<Base *> upcast(Match<Derived *> result) {
     if (result.is_error()) return Match<Base *>::fail();

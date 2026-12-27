@@ -17,6 +17,7 @@ SymbolCollector::SymbolCollector(SemanticContext &context) : context(context), h
 }
 
 void SymbolCollector::collect() {
+  debug::Trace::header(debug::Category::SymbolCollector, "Collecting symbols from {} root modules", hir_.root_modules.size());
   for (const auto module_id : hir_.root_modules) {
     if (!module_id.is_valid()) throw std::logic_error("invalid root module ID in HIR");
 
@@ -28,7 +29,7 @@ void SymbolCollector::collect_generic_parameters(std::vector<hir::GenericParamet
   for (auto &parameter : parameters) {
     parameter.symbol = declare_symbol(parameter.name.text, SymbolKind::GenericParameter, false, parameter.name.info.slice);
 
-    if (parameter.symbol.is_valid()) { debug::Trace::log(debug::Category::SymbolCollector, "GenericParameter '{}' -> symbol {}", parameter.name.text, parameter.symbol.index()); }
+    if (parameter.symbol.is_valid()) {  }
   }
 }
 
@@ -61,7 +62,7 @@ SymbolId SymbolCollector::declare_symbol(std::string_view name, SymbolKind kind,
   return symbol_id;
 }
 
-ScopeId SymbolCollector::enter_scope(core::ScopeKind kind) {
+ScopeId SymbolCollector::enter_scope(ScopeKind kind) {
   const auto parent = context.stack.current();
 
   if (!parent.is_valid()) throw std::logic_error("cannot create scope without a valid parent scope");
@@ -79,13 +80,13 @@ ScopeId SymbolCollector::enter_scope(core::ScopeKind kind) {
 
 
 void SymbolCollector::collect_block(hir::BlockExpression &block) {
-  const auto scope = enter_scope(core::ScopeKind::Block);
+  const auto scope = enter_scope(ScopeKind::Block);
 
   ScopeGuard guard([this] { context.stack.pop(); });
 
   block.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Block (scope {})", scope.index());
+  
 
   for (const auto &item : block.items) {
     std::visit(
@@ -184,7 +185,7 @@ void SymbolCollector::collect_expression(hir::ExprId id) {
           collect_expression(node.value);
 
           for (auto &arm : node.arms) {
-            const auto scope = enter_scope(core::ScopeKind::Block);
+            const auto scope = enter_scope(ScopeKind::Block);
 
             ScopeGuard guard([this] { context.stack.pop(); });
 

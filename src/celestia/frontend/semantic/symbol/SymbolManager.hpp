@@ -8,24 +8,25 @@
 #include <string>
 #include <vector>
 
+namespace celestia::semantic {
+
 struct SymbolManager {
 private:
   uint32_t next_id = 0;
   std::vector<Symbol> symbols;
 
 public:
-  celestia::semantic::SymbolId create_symbol(const std::string &name, SymbolKind kind, bool exported = false,
-                                             core::source::SourceLocation declaration = {}) {
-    if (next_id == celestia::semantic::SymbolId::INVALID) { throw std::runtime_error("celestia::semantic::SymbolId overflow"); }
+  SymbolId create_symbol(const std::string &name, SymbolKind kind, bool exported = false, core::source::SourceLocation declaration = {}) {
+    if (next_id == SymbolId::INVALID) { throw std::runtime_error("SymbolId overflow"); }
 
-    celestia::semantic::SymbolId id(next_id++);
+    SymbolId id(next_id++);
 
     symbols.emplace_back(id, name, kind, exported, declaration);
 
     return id;
   }
 
-  Symbol &get(celestia::semantic::SymbolId id) {
+  Symbol &get(SymbolId id) {
     if (!id.is_valid()) { throw std::runtime_error("invalid SymbolId"); }
 
     const auto index = id.index();
@@ -35,7 +36,7 @@ public:
     return symbols[index];
   }
 
-  const Symbol &get(celestia::semantic::SymbolId id) const {
+  const Symbol &get(SymbolId id) const {
     if (!id.is_valid()) { throw std::runtime_error("invalid SymbolId"); }
 
     const auto index = id.index();
@@ -47,3 +48,4 @@ public:
 
   size_t size() const { return symbols.size(); }
 };
+} // namespace celestia::semantic

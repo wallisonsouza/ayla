@@ -6,6 +6,7 @@
 #include "celestia/frontend/semantic/id/ids.hpp"
 #include "celestia/middleend/hir/HIRIds.hpp"
 #include "celestia/middleend/hir/Modifiers.hpp"
+#include "celestia/module/Module.hpp"
 #include <string>
 #include <variant>
 #include <vector>
@@ -187,6 +188,7 @@ struct IndexAccessExpression {
 struct IfExpression {
   NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
+  SourceSlice keyword_slice{};
 
   ExprId condition{};
   ExprId then_branch{};
@@ -423,7 +425,7 @@ struct ModuleInitDeclaration {
 
 struct ModuleDeclaration {
   NodeInfo info{};
-  semantic::ModuleId module = semantic::ModuleId::invalid();
+  module::ModuleId module = module::ModuleId::invalid();
   semantic::ScopeId scope = semantic::ScopeId::invalid();
 
   Name name{};

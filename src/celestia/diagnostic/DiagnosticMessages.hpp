@@ -184,6 +184,18 @@ inline const std::unordered_map<DiagnosticCode, DiagnosticMessage> messages = {
          .title = "invalid conversion",
          .text = "invalid conversion",
      }},
+    {DiagnosticCode::MissingReturn,
+     {
+         .origin = "TYPE_CHECKER",
+         .title = "missing return",
+         .text = "{value} may finish without returning a value",
+     }},
+    {DiagnosticCode::UnreachableCode,
+     {
+         .origin = "TYPE_CHECKER",
+         .title = "unreachable code",
+         .text = "unreachable code",
+     }},
 };
 
 inline DiagnosticMessage get_message(DiagnosticCode code) {
@@ -211,6 +223,13 @@ inline const std::unordered_map<LabelCode, DiagnosticMessage> label_messages = {
          .origin = "TYPE_CHECKER",
          .title = "left operand",
          .text = "has type '{type}'",
+     }},
+
+    {LabelCode::MissingReturn,
+     {
+         .origin = "TYPE_CHECKER",
+         .title = "missing return",
+         .text = "this path may finish without returning a value",
      }},
 
     {LabelCode::RightOperand,
@@ -246,6 +265,13 @@ inline const std::unordered_map<LabelCode, DiagnosticMessage> label_messages = {
          .origin = "RESOLVER",
          .title = "conflicting declaration",
          .text = "redeclared here",
+     }},
+
+    {LabelCode::IncompleteReturnPath,
+     {
+         .origin = "TYPE_CHECKER",
+         .title = "incomplete return path",
+         .text = "this path may finish without returning a value",
      }},
 };
 

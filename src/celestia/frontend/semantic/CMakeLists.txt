@@ -13,18 +13,15 @@ target_sources(ayla_core PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverExpressions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverDeclarations.cpp
     ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverStatements.cpp
-
+    ${CMAKE_CURRENT_LIST_DIR}/resolver/ResolverModule.cpp
     # Scope / Symbol
     ${CMAKE_CURRENT_LIST_DIR}/scope/ScopeLookup.cpp
     ${CMAKE_CURRENT_LIST_DIR}/symbol/SymbolTable.cpp
-
-    # Module
-    ${CMAKE_CURRENT_LIST_DIR}/module/ModuleLookup.cpp
 
     # Type checker (HIR)
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeChecker.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerDeclaration.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerExpression.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerType.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerDiagnostic.cpp
+    # ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerDiagnostic.cpp
 )

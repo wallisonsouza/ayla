@@ -2,7 +2,9 @@
 
 #include "celestia/compiler/ContextStack.hpp"
 #include "celestia/frontend/semantic/SemanticContext.hpp"
+#include "celestia/middleend/hir/HirNode.hpp"
 #include "celestia/middleend/hir/HirProgram.hpp"
+#include "celestia/module/Module.hpp"
 
 namespace celestia::semantic {
 
@@ -16,7 +18,7 @@ private:
   SemanticContext &context;
   hir::HIR &hir_;
   ContextStack<ScopeId> stack;
-  ModuleId current_module = ModuleId::invalid();
+  module::ModuleId current_module = module::ModuleId::invalid();
 
   void resolve_declaration(hir::DeclId id);
   void resolve_expression(hir::ExprId id);
@@ -27,6 +29,7 @@ private:
   SymbolId require_symbol(const hir::Name &name, ScopeId scope_id);
   void set_owner(SymbolId symbol);
   void resolve_module(hir::ModuleDeclaration &node);
+  void resolve_import(hir::ImportDeclaration &node);
   void resolve_function(hir::FunctionDeclaration &node);
   void resolve_block(hir::BlockExpression &node);
 };

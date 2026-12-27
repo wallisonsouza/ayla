@@ -1,22 +1,23 @@
 #pragma once
 
+#include "celestia/frontend/semantic/symbol/Symbol.hpp"
 #include <string_view>
 
-enum class SymbolKind { Type, Capability, EnumVariant, Enum, Parameter, GenericParameter, Struct, Field, Function, Variable, Module };
 
-constexpr std::string_view symbol_kind_name(SymbolKind kind) {
+
+constexpr std::string_view symbol_kind_name(celestia::semantic::SymbolKind kind) {
   switch (kind) {
-  case SymbolKind::Type: return "type";
-  case SymbolKind::Capability: return "capability";
-  case SymbolKind::EnumVariant: return "enum variant";
-  case SymbolKind::Enum: return "enum";
-  case SymbolKind::Parameter: return "parameter";
-  case SymbolKind::GenericParameter: return "generic parameter";
-  case SymbolKind::Struct: return "struct";
-  case SymbolKind::Field: return "field";
-  case SymbolKind::Function: return "function";
-  case SymbolKind::Variable: return "variable";
-  case SymbolKind::Module: return "module";
+  case celestia::semantic::SymbolKind::Type: return "type";
+  case celestia::semantic::SymbolKind::Capability: return "capability";
+  case celestia::semantic::SymbolKind::EnumVariant: return "enum variant";
+  case celestia::semantic::SymbolKind::Enum: return "enum";
+  case celestia::semantic::SymbolKind::Parameter: return "parameter";
+  case celestia::semantic::SymbolKind::GenericParameter: return "generic parameter";
+  case celestia::semantic::SymbolKind::Struct: return "struct";
+  case celestia::semantic::SymbolKind::Field: return "field";
+  case celestia::semantic::SymbolKind::Function: return "function";
+  case celestia::semantic::SymbolKind::Variable: return "variable";
+  case celestia::semantic::SymbolKind::Module: return "module";
   }
 
   return "unknown";

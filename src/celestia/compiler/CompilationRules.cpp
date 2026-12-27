@@ -1,21 +1,24 @@
 #include "CompilationRules.hpp"
 
-#include "celestia/stages/CTranspilerStage.hpp"
-#include "celestia/stages/CheckStage.hpp"
-#include "celestia/stages/LexerStage.hpp"
+#include "celestia/backend/transpiler/CTranspilerStage.hpp"
+#include "celestia/frontend/semantic/checker/CheckStage.hpp"
+#include "celestia/frontend/semantic/collector/SymbolCollectorStage.hpp"
+#include "celestia/frontend/semantic/resolver/ResolverStage.hpp"
+#include "celestia/frontend/syntax/lexer/LexerStage.hpp"
+#include "celestia/frontend/syntax/parser/ParserStage.hpp"
+#include "celestia/frontend/semantic/module/ModuleSetupStage.hpp"
+#include "celestia/middleend/hir/HirBuilderStage.hpp"
 #include "celestia/middleend/lowering/LoweringStage.hpp"
-#include "celestia/stages/ParserStage.hpp"
-#include "celestia/stages/HirBuilderStage.hpp"
-#include "celestia/stages/ResolverStage.hpp"
-#include "celestia/stages/SymbolCollectorStage.hpp"
+#include "celestia/middleend/monomorphization/MonomorphizationStage.hpp"
+
+namespace celestia::compiler {
 
 CompilationRules CompilationRules::discovery() {
-
   CompilationRules rules;
 
   rules.add<LexerStage>(StageId::Lex, {});
-
   rules.add<ParserStage>(StageId::Parser, {StageId::Lex});
+  rules.add<HirBuilderStage>(StageId::HIRBuild, {StageId::Parser});
 
   return rules;
 }
@@ -30,15 +33,21 @@ CompilationRules CompilationRules::normal() {
 
   rules.add<HirBuilderStage>(StageId::HIRBuild, {StageId::Parser});
 
-  rules.add<celestia::semantic::SymbolCollectorStage>(StageId::SymbolCollector, {StageId::HIRBuild});
+  rules.add<ModuleSetupStage>(StageId::ModuleSetup, {StageId::HIRBuild});
 
-  rules.add<celestia::semantic::ResolverStage>(StageId::Resolver, {StageId::SymbolCollector});
+  rules.add<SymbolCollectorStage>(StageId::SymbolCollector, {StageId::ModuleSetup});
 
-  rules.add<celestia::semantic::CheckStage>(StageId::Check, {StageId::Resolver});
+  rules.add<ResolverStage>(StageId::Resolver, {StageId::SymbolCollector});
 
-  rules.add<LoweringStage>(StageId::Lowering, {StageId::Check});
+  rules.add<CheckStage>(StageId::Check, {StageId::Resolver});
+
+  rules.add<MonomorphizationStage>(StageId::Monomorphization, {StageId::Check});
+
+  rules.add<LoweringStage>(StageId::Lowering, {StageId::Monomorphization});
 
   rules.add<CTranspileStage>(StageId::Transpile, {StageId::Lowering});
 
   return rules;
 }
+
+} // namespace celestia::compiler

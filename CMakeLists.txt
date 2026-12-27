@@ -23,57 +23,43 @@ set(AYLA_COMPILER_SOURCES
 )
 
 set(AYLA_LOWERING_SOURCES
-
-    # Declarations
-    src/celestia/middleend/lowering/declaration/LowerCapabilityDeclaration.cpp
-    src/celestia/middleend/lowering/declaration/LowerStructDeclaration.cpp
-    src/celestia/middleend/lowering/declaration/LowerVariableDeclaration.cpp
-
-    # Expressions
-    src/celestia/middleend/lowering/expression/LowerExpression.cpp
-    src/celestia/middleend/lowering/expression/LowerLiteral.cpp
-
-    # Patterns
-    src/celestia/middleend/lowering/pattern/LowerPattern.cpp
-
-    src/celestia/middleend/lowering/LowerigFunc.cpp
-    # Types
-    src/celestia/middleend/lowering/type/LowerType.cpp
-
-    # Core
+    src/celestia/middleend/lowering/LowerExpression.cpp
+    src/celestia/middleend/lowering/LowerLiteral.cpp
     src/celestia/middleend/lowering/LoweringDeclaration.cpp
 )
 
-
-set(AYLA_IR_SOURCES
-    src/celestia/middleend/ir/IRDumper.cpp
+set(AYLA_MONOMORPHIZATION_SOURCES
+    src/celestia/middleend/monomorphization/Monomorphizer.cpp
 )
 
 
 set(AYLA_TRANSPILER_SOURCES
 src/celestia/diagnostic/formatter/DiagnosticValueFormatter.cpp
     src/celestia/backend/transpiler/CGenerator.cpp
-    src/celestia/backend/transpiler/declaration/CStructDeclarationGen.cpp
+   
 )
 
 
 set(AYLA_INFRASTRUCTURE_SOURCES
 
-    # Files
-    src/celestia/file/FileDiscovery.cpp
-
     # Diagnostics
     src/celestia/diagnostic/text/LineCutter.cpp
     src/celestia/diagnostic/text/MarkerBuilder.cpp
+    src/celestia/module/ModuleLoader.cpp
 )
 
+
+set(AYLA_DEBUG_SOURCES
+    src/debug/ir/IRDumper.cpp
+)
 
 
 add_library(ayla_core STATIC
     ${AYLA_APPLICATION_SOURCES}
     ${AYLA_COMPILER_SOURCES}
     ${AYLA_LOWERING_SOURCES}
-    ${AYLA_IR_SOURCES}
+    ${AYLA_MONOMORPHIZATION_SOURCES}
+    ${AYLA_DEBUG_SOURCES}
     ${AYLA_TRANSPILER_SOURCES}
     ${AYLA_INFRASTRUCTURE_SOURCES}
 )
@@ -107,6 +93,7 @@ if(BUILD_TESTING)
 
     add_executable(ayla_unit_tests
         tests/unit/semantic/TypeCheckerTests.cpp
+        tests/unit/syntax/ParserRecoveryTests.cpp
     )
 
     target_link_libraries(ayla_unit_tests PRIVATE

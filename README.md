@@ -51,10 +51,14 @@ main: fun() {
 }
 ```
 
-Generic declarations use angle brackets. Arrays can be inferred from their elements or annotated with `Array<T>`:
+Generic parameters belong to the declared type, after `fun`, `struct`, `enum`, `cap`, or `type`. Arrays can be inferred from their elements or annotated with `Array<T>`:
 
 ```ayla
-Box<T>: struct {
+identity: fun<T>(value: T) -> T {
+    return value
+}
+
+Box: struct<T> {
     value: T
 }
 

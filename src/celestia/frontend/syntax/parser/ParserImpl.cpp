@@ -41,7 +41,7 @@ Match<std::vector<ast::FunctionDeclaration *>> Parser::parse_impl_members() {
       break;
     }
 
-    auto name_result = parse_generic_name();
+    auto name_result = parse_identifier_name();
 
     if (name_result.is_error()) { return Match<std::vector<ast::FunctionDeclaration *>>::fail(); }
 

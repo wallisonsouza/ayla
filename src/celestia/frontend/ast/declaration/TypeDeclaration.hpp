@@ -7,11 +7,13 @@ namespace celestia::ast {
 
 struct TypeDeclaration : Declaration {
 
-  GenericName *name;
+  Identifier *name;
 
-  TypeDeclaration(GenericName *name)
+  std::vector<GenericParameter *> generic_parameters;
 
-      : Declaration(NodeKind::TypeDeclaration), name(name) {}
+  TypeDeclaration(Identifier *name, std::vector<GenericParameter *> generic_parameters)
+
+      : Declaration(NodeKind::TypeDeclaration), name(name), generic_parameters(std::move(generic_parameters)) {}
 };
 
 } // namespace celestia::ast

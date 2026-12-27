@@ -1,6 +1,6 @@
 #pragma once
 
-#include "celestia/core/visitor/Stage.hpp"
+#include "celestia/compiler/Stage.hpp"
 
 #include <memory>
 #include <stdexcept>
@@ -9,7 +9,9 @@
 #include <utility>
 #include <vector>
 
-enum class StageId { Lex, ModuleParser, BuiltinModule, Parser, HIRBuild, ModuleSetup, Resolver, Check, Lowering, Transpile, SymbolCollector };
+namespace celestia::compiler {
+
+enum class StageId { Lex, ModuleParser, BuiltinModule, Parser, HIRBuild, ModuleSetup, Resolver, Check, Monomorphization, Lowering, Transpile, SymbolCollector };
 
 inline std::string_view stage_name(StageId id) {
   switch (id) {
@@ -21,6 +23,7 @@ inline std::string_view stage_name(StageId id) {
   case StageId::ModuleSetup: return "module_setup";
   case StageId::Resolver: return "resolver";
   case StageId::Check: return "check";
+  case StageId::Monomorphization: return "monomorphization";
   case StageId::Lowering: return "lowering";
   case StageId::Transpile: return "transpile";
   case StageId::SymbolCollector: return "symbol_collector";
@@ -60,3 +63,4 @@ public:
 private:
   std::unordered_map<StageId, StageRule> stages_;
 };
+} // namespace celestia::compiler

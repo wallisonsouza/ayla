@@ -52,6 +52,8 @@ enum class DiagnosticCode : std::uint32_t {
   InvalidType,
   InvalidAssignment,
   InvalidConversion,
+  MissingReturn,
+  UnreachableCode,
 };
 
 //--------------------------------------------------
@@ -105,6 +107,7 @@ enum class LabelCode {
   FoundType,
   Location,
   ExpectedHere,
+  MissingReturn,
 
   LeftOperand,
   RightOperand,
@@ -112,6 +115,7 @@ enum class LabelCode {
 
   PreviousDeclaration,
   ConflictingDeclaration,
+  IncompleteReturnPath,
 };
 
 struct Label {

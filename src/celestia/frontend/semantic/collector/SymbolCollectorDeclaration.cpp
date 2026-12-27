@@ -1,8 +1,7 @@
 #include "celestia/core/modifiers/Modifier.hpp"
 #include "celestia/frontend/semantic/collector/ScopeGuard.hpp"
 #include "celestia/frontend/semantic/collector/SymbolCollector.hpp"
-#include "debug/Trace.hpp"
-
+#include "celestia/frontend/semantic/scope/Scope.hpp"
 namespace celestia::semantic {
 
 void SymbolCollector::collect_declaration(hir::DeclId id) {
@@ -42,41 +41,16 @@ void SymbolCollector::collect_declaration(hir::DeclId id) {
 }
 
 void SymbolCollector::collect_module(hir::ModuleDeclaration &node) {
-  if (node.name.text.empty()) throw std::logic_error("module declaration has an empty name");
 
-  const auto module_id = context.get_env().modules.register_module(node.name.text);
+  if (!node.module.is_valid()) throw std::logic_error("module was not initialized");
 
-  if (!module_id.is_valid()) throw std::logic_error("failed to register module");
+  if (!node.scope.is_valid()) throw std::logic_error("module scope was not initialized");
 
-  auto &module = context.get_env().modules.get(module_id);
-  auto scope_id = module.scope_id();
-
-  if (!scope_id.is_valid()) {
-    const auto builtin_id = context.get_env().builtin_module;
-
-    if (!builtin_id.is_valid()) throw std::logic_error("builtin module ID is invalid");
-
-    const auto builtin_scope = context.get_env().modules.get(builtin_id).scope_id();
-
-    if (!builtin_scope.is_valid()) throw std::logic_error("builtin module has no valid scope");
-
-    scope_id = context.get_env().scopes.create_scope(core::ScopeKind::Module, builtin_scope);
-
-    if (!scope_id.is_valid()) throw std::logic_error("failed to create module scope");
-
-    module.set_scope(scope_id);
-  }
-
-  node.module = module_id;
-  node.scope = scope_id;
-
-  context.stack.push(scope_id);
-
-  if (context.stack.current() != scope_id) throw std::logic_error("failed to enter module scope");
+  context.stack.push(node.scope);
 
   ScopeGuard guard([this] { context.stack.pop(); });
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Module '{}' (scope {})", node.name.text, scope_id.index());
+  
 
   for (const auto declaration_id : node.declarations) collect_declaration(declaration_id);
 }
@@ -86,7 +60,7 @@ void SymbolCollector::collect_function(hir::FunctionDeclaration &node) {
 
   if (!node.symbol.is_valid()) return;
 
-  const auto scope = enter_scope(core::ScopeKind::Function);
+  const auto scope = enter_scope(ScopeKind::Function);
 
   if (!scope.is_valid()) throw std::logic_error("failed to create function scope");
 
@@ -94,7 +68,7 @@ void SymbolCollector::collect_function(hir::FunctionDeclaration &node) {
 
   node.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Function '{}' (scope {})", node.name.text, scope.index());
+  
 
   collect_generic_parameters(node.generic_parameters);
 
@@ -113,7 +87,7 @@ void SymbolCollector::collect_struct(hir::StructDeclaration &node) {
 
   if (!node.symbol.is_valid()) return;
 
-  const auto scope = enter_scope(core::ScopeKind::Struct);
+  const auto scope = enter_scope(ScopeKind::Struct);
 
   if (!scope.is_valid()) throw std::logic_error("failed to create struct scope");
 
@@ -121,14 +95,14 @@ void SymbolCollector::collect_struct(hir::StructDeclaration &node) {
 
   node.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Struct '{}' (scope {})", node.name.text, scope.index());
+  
 
   collect_generic_parameters(node.generic_parameters);
 
   for (auto &field : node.fields) {
     field.symbol = declare_symbol(field.name.text, SymbolKind::Field, false, field.name.info.slice);
 
-    if (field.symbol.is_valid()) { debug::Trace::log(debug::Category::SymbolCollector, "Field '{}' -> symbol {}", field.name.text, field.symbol.index()); }
+    if (field.symbol.is_valid()) {  }
   }
 }
 
@@ -137,7 +111,7 @@ void SymbolCollector::collect_enum(hir::EnumDeclaration &node) {
 
   if (!node.symbol.is_valid()) return;
 
-  const auto scope = enter_scope(core::ScopeKind::Enum);
+  const auto scope = enter_scope(ScopeKind::Enum);
 
   if (!scope.is_valid()) throw std::logic_error("failed to create enum scope");
 
@@ -145,14 +119,14 @@ void SymbolCollector::collect_enum(hir::EnumDeclaration &node) {
 
   node.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Enum '{}' (scope {})", node.name.text, scope.index());
+  
 
   collect_generic_parameters(node.generic_parameters);
 
   for (auto &variant : node.variants) {
     variant.symbol = declare_symbol(variant.name.text, SymbolKind::EnumVariant, false, variant.name.info.slice);
 
-    if (variant.symbol.is_valid()) { debug::Trace::log(debug::Category::SymbolCollector, "Variant '{}' -> symbol {}", variant.name.text, variant.symbol.index()); }
+    if (variant.symbol.is_valid()) {  }
   }
 }
 
@@ -161,7 +135,7 @@ void SymbolCollector::collect_capability(hir::CapabilityDeclaration &node) {
 
   if (!node.symbol.is_valid()) return;
 
-  const auto scope = enter_scope(core::ScopeKind::Capability);
+  const auto scope = enter_scope(ScopeKind::Capability);
 
   if (!scope.is_valid()) throw std::logic_error("failed to create capability scope");
 
@@ -169,7 +143,7 @@ void SymbolCollector::collect_capability(hir::CapabilityDeclaration &node) {
 
   node.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Capability '{}' (scope {})", node.name.text, scope.index());
+  
 
   collect_generic_parameters(node.generic_parameters);
 
@@ -177,7 +151,7 @@ void SymbolCollector::collect_capability(hir::CapabilityDeclaration &node) {
 }
 
 void SymbolCollector::collect_impl(hir::ImplementationDeclaration &node) {
-  const auto scope = enter_scope(core::ScopeKind::Impl);
+  const auto scope = enter_scope(ScopeKind::Impl);
 
   if (!scope.is_valid()) throw std::logic_error("failed to create implementation scope");
 
@@ -185,7 +159,7 @@ void SymbolCollector::collect_impl(hir::ImplementationDeclaration &node) {
 
   node.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Impl (scope {})", scope.index());
+  
 
   collect_generic_parameters(node.generic_parameters);
 
@@ -197,7 +171,7 @@ void SymbolCollector::collect_type(hir::TypeDeclaration &node) {
 
   if (!node.symbol.is_valid()) return;
 
-  const auto scope = enter_scope(core::ScopeKind::Type);
+  const auto scope = enter_scope(ScopeKind::Type);
 
   if (!scope.is_valid()) throw std::logic_error("failed to create type scope");
 
@@ -205,7 +179,7 @@ void SymbolCollector::collect_type(hir::TypeDeclaration &node) {
 
   node.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Type '{}' (scope {})", node.name.text, scope.index());
+  
 
   collect_generic_parameters(node.generic_parameters);
 }

@@ -275,7 +275,7 @@ private:
 
       return hir_->expressions.add(std::move(result));
     }
-    
+
     case ast::NodeKind::Call: {
       const auto *expression = static_cast<const ast::CallExpressionNode *>(node);
 
@@ -322,6 +322,7 @@ private:
       const auto *expression = static_cast<const ast::IfExpression *>(node);
       return hir_->expressions.add(IfExpression{
           .info = node_info(expression),
+          .keyword_slice = expression->keyword_slice,
           .condition = build_expression(expression->condition),
           .then_branch = build_expression(expression->then_block),
           .else_branch = build_expression(expression->else_block),
@@ -493,7 +494,7 @@ private:
       FunctionDeclaration result{
           .info = node_info(declaration),
           .name = build_declaration_name(declaration->name),
-          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->generic_parameters),
           .return_type = build_type(declaration->return_type),
           .body = build_expression(declaration->body),
           .modifiers = modifiers,
@@ -521,7 +522,7 @@ private:
       StructDeclaration result{
           .info = node_info(declaration),
           .name = build_declaration_name(declaration->name),
-          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->generic_parameters),
           .modifiers = modifiers,
       };
 
@@ -547,7 +548,7 @@ private:
       EnumDeclaration result{
           .info = node_info(declaration),
           .name = build_declaration_name(declaration->name),
-          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->generic_parameters),
           .modifiers = modifiers,
       };
 
@@ -574,7 +575,7 @@ private:
       CapabilityDeclaration result{
           .info = node_info(declaration),
           .name = build_declaration_name(declaration->name),
-          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->generic_parameters),
           .modifiers = modifiers,
       };
 
@@ -636,7 +637,7 @@ private:
       return hir_->declarations.add(TypeDeclaration{
           .info = node_info(declaration),
           .name = build_declaration_name(declaration->name),
-          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->generic_parameters),
           .modifiers = modifiers,
       });
     }

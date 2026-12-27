@@ -22,7 +22,7 @@ private:
 
   SymbolId declare_symbol(std::string_view name, SymbolKind kind, bool exported, SourceSlice slice);
 
-  ScopeId enter_scope(core::ScopeKind kind);
+  ScopeId enter_scope(ScopeKind kind);
 
   void collect_module(hir::ModuleDeclaration &node);
   void collect_declaration(hir::DeclId id);

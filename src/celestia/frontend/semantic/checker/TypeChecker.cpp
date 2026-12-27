@@ -1,13 +1,9 @@
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 
 #include "celestia/compiler/CompilerEnvironment.hpp"
-#include "celestia/frontend/semantic/module/Module.hpp"
-#include "celestia/frontend/semantic/module/ModuleState.hpp"
-#include "celestia/frontend/semantic/symbol/Symbol.hpp"
-#include "celestia/frontend/semantic/types/type.hpp"
+#include "celestia/module/Module.hpp"
 #include "debug/Trace.hpp"
 
-#include <algorithm>
 #include <type_traits>
 #include <variant>
 
@@ -32,18 +28,18 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
         using T = std::decay_t<decltype(node)>;
 
         if constexpr (std::is_same_v<T, hir::ModuleDeclaration>) {
-          debug::Trace::log(debug::Category::TypeChecker, "Checking module '{}'", node.name.text);
+          
           return check_module(node);
         } else if constexpr (std::is_same_v<T, hir::VariableDeclaration>) {
-          debug::Trace::log(debug::Category::TypeChecker, "Checking variable declaration");
+          
           return check_variable(node);
         } else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
           return check_function(node);
         } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
-          debug::Trace::header(debug::Category::TypeChecker, "Struct '{}'", node.name.text);
+          
           return check_struct(node);
         } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
-          debug::Trace::header(debug::Category::TypeChecker, "Enum '{}'", node.name.text);
+          
           return check_enum(node);
         } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
           if (node.body.is_valid()) check_expression(node.body);
@@ -73,7 +69,7 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
 }
 
 TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
-  debug::Trace::header(debug::Category::TypeChecker, "Module '{}': checking declarations", node.name.text);
+  
   // Register nominal types before checking signatures so declarations can refer
   // to structs and enums declared later in the same module.
   for (auto declaration : node.declarations) {
@@ -109,8 +105,8 @@ TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
     if (auto *function = std::get_if<hir::FunctionDeclaration>(&hir_.declarations.get(declaration))) make_function_type(*function);
   }
   for (auto declaration : node.declarations) check_declaration(declaration);
-  if (node.module.is_valid()) context.get_env().modules.get(node.module).add_state(ModuleState::Checked);
-  debug::Trace::log(debug::Category::TypeChecker, "Module '{}' type checking completed", node.name.text);
+  if (node.module.is_valid()) context.get_env().modules.get(node.module).add_state(module::ModuleState::Checked);
+  
   return context.get_env().builtins.void_type;
 }
 

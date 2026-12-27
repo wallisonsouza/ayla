@@ -7,6 +7,11 @@
 
 namespace celestia::hir {
 
+struct GenericInstantiation {
+  semantic::SymbolId function = semantic::SymbolId::invalid();
+  std::vector<semantic::TypeId> arguments;
+};
+
 struct HIR {
   Arena<Expression, ExprId> expressions;
   Arena<Statement, StmtId> statements;
@@ -14,6 +19,7 @@ struct HIR {
   Arena<Pattern, PatternId> patterns;
   Arena<TypeExpression, TypeExprId> types;
   std::vector<DeclId> root_modules;
+  std::vector<GenericInstantiation> generic_instantiations;
 
   std::unordered_set<DeclId> invalid_declarations;
 
