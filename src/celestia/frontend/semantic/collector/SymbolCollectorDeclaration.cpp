@@ -43,85 +43,19 @@ void SymbolCollector::collect_declaration(hir::DeclId id) {
 }
 
 void SymbolCollector::collect_module(hir::ModuleDeclaration &node) {
-  if (node.name.text.empty()) { throw std::logic_error("module declaration has an empty name"); }
 
-  auto &env = context.get_env();
+  if (!node.module.is_valid()) throw std::logic_error("module was not initialized");
 
-  const auto module_id = env.modules.register_module(node.name.text);
+  if (!node.scope.is_valid()) throw std::logic_error("module scope was not initialized");
 
-  if (!module_id.is_valid()) { throw std::logic_error("failed to register module"); }
-
-  auto scope_id = env.semantic_links.get_module_scope(module_id);
-
-  if (!scope_id.is_valid()) {
-    const auto builtin_id = env.builtin_module;
-
-    if (!builtin_id.is_valid()) { throw std::logic_error("builtin module ID is invalid"); }
-
-    const auto builtin_scope = env.semantic_links.get_module_scope(builtin_id);
-
-    if (!builtin_scope.is_valid()) { throw std::logic_error("builtin module has no valid scope"); }
-
-    scope_id = env.scopes.create_scope(ScopeKind::Module, builtin_scope);
-
-    if (!scope_id.is_valid()) { throw std::logic_error("failed to create module scope"); }
-
-    env.semantic_links.link_module_scope(module_id, scope_id);
-  }
-
-  node.module = module_id;
-  node.scope = scope_id;
-
-  context.stack.push(scope_id);
-
-  if (context.stack.current() != scope_id) { throw std::logic_error("failed to enter module scope"); }
+  context.stack.push(node.scope);
 
   ScopeGuard guard([this] { context.stack.pop(); });
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Module '{}' (scope {})", node.name.text, scope_id.index());
+  debug::Trace::log(debug::Category::SymbolCollector, "Module '{}' (scope {})", node.name.text, node.scope.index());
 
-  for (const auto declaration_id : node.declarations) { collect_declaration(declaration_id); }
+  for (const auto declaration_id : node.declarations) collect_declaration(declaration_id);
 }
-
-// void SymbolCollector::collect_module(hir::ModuleDeclaration &node) {
-//   if (node.name.text.empty()) throw std::logic_error("module declaration has an empty name");
-
-//   const auto module_id = context.get_env().modules.register_module(node.name.text);
-
-//   if (!module_id.is_valid()) throw std::logic_error("failed to register module");
-
-//   auto &module = context.get_env().modules.get(module_id);
-//   auto scope_id = module.scope_id();
-
-//   if (!scope_id.is_valid()) {
-//     const auto builtin_id = context.get_env().builtin_module;
-
-//     if (!builtin_id.is_valid()) throw std::logic_error("builtin module ID is invalid");
-
-//     const auto builtin_scope = context.get_env().modules.get(builtin_id).scope_id();
-
-//     if (!builtin_scope.is_valid()) throw std::logic_error("builtin module has no valid scope");
-
-//     scope_id = context.get_env().scopes.create_scope(ScopeKind::Module, builtin_scope);
-
-//     if (!scope_id.is_valid()) throw std::logic_error("failed to create module scope");
-
-//     module.set_scope(scope_id);
-//   }
-
-//   node.module = module_id;
-//   node.scope = scope_id;
-
-//   context.stack.push(scope_id);
-
-//   if (context.stack.current() != scope_id) throw std::logic_error("failed to enter module scope");
-
-//   ScopeGuard guard([this] { context.stack.pop(); });
-
-//   debug::Trace::log(debug::Category::SymbolCollector, "Module '{}' (scope {})", node.name.text, scope_id.index());
-
-//   for (const auto declaration_id : node.declarations) collect_declaration(declaration_id);
-// }
 
 void SymbolCollector::collect_function(hir::FunctionDeclaration &node) {
   node.symbol = declare_symbol(node.name.text, SymbolKind::Function, node.modifiers.has(Modifier::Export), node.name.info.slice);
