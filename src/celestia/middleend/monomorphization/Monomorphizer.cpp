@@ -71,11 +71,15 @@ struct Cloner {
     if (!id.is_valid()) return id;
     if (const auto found = symbol_substitutions.find(id); found != symbol_substitutions.end())
       return found->second;
-    const auto &original = symbols.get(id);
-    const auto replacement = symbols.create_symbol(original.name, original.kind, false);
+    const auto &source = symbols.get(id);
+    const auto name = source.name;
+    const auto kind = source.kind;
+    const auto module = source.module;
+    const auto original_type = source.type;
+    const auto replacement = symbols.create_symbol(name, kind, false);
     auto &created = symbols.get(replacement);
-    created.module = original.module;
-    created.type = type(original.type);
+    created.module = module;
+    created.type = type(original_type);
     symbol_substitutions.emplace(id, replacement);
     (void)fallback;
     return replacement;
@@ -206,14 +210,15 @@ semantic::SymbolId generic_callee(const hir::HIR &program, hir::ExprId id) {
 }
 
 bool find_function(hir::HIR &program, hir::DeclId id, semantic::SymbolId symbol,
-                   hir::FunctionDeclaration &result, hir::ModuleDeclaration *&owner) {
+                   hir::FunctionDeclaration &result, hir::DeclId &owner) {
   auto &declaration = program.declarations.get(id);
   if (auto *module = std::get_if<hir::ModuleDeclaration>(&declaration)) {
-    for (const auto child : module->declarations)
+    for (const auto child : module->declarations) {
       if (find_function(program, child, symbol, result, owner)) {
-        if (!owner) owner = module;
+        if (!owner.is_valid()) owner = id;
         return true;
       }
+    }
   } else if (auto *function = std::get_if<hir::FunctionDeclaration>(&declaration)) {
     if (function->symbol == symbol) {
       result = *function;
@@ -259,7 +264,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
 
   for (auto &instantiation : program.generic_instantiations) {
     hir::FunctionDeclaration original;
-    hir::ModuleDeclaration *owner = nullptr;
+    hir::DeclId owner = hir::DeclId::invalid();
     bool located = false;
     for (const auto root : program.root_modules) {
       if (find_function(program, root, instantiation.function, original, owner)) {
@@ -267,7 +272,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
         break;
       }
     }
-    if (!located || !owner) continue;
+    if (!located || !owner.is_valid()) continue;
 
     TypeMap substitutions;
     for (std::size_t i = 0; i < original.generic_parameters.size() && i < instantiation.arguments.size(); ++i)
@@ -282,14 +287,14 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     const auto return_type = substitute_type(function_type.return_type, substitutions, environment.types);
     const auto concrete_type = environment.types.create_function(std::move(parameter_types), return_type);
 
-    auto &original_symbol = environment.symbols.get(original.symbol);
+    const auto original_module = environment.symbols.get(original.symbol).module;
     std::string specialized_name = original.name.text + "__mono";
     for (const auto argument : instantiation.arguments)
       specialized_name += "_" + std::to_string(argument.index());
     const auto new_symbol = environment.symbols.create_symbol(
         specialized_name, semantic::SymbolKind::Function, false);
     auto &symbol = environment.symbols.get(new_symbol);
-    symbol.module = original_symbol.module;
+    symbol.module = original_module;
     symbol.type = concrete_type;
 
     Cloner cloner{program, environment.types, environment.symbols, substitutions, {}};
@@ -304,7 +309,8 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     clone.body = cloner.clone_expression(original.body);
 
     const auto declaration_id = program.declarations.add(std::move(clone));
-    owner->declarations.push_back(declaration_id);
+    if (auto *owner_module = std::get_if<hir::ModuleDeclaration>(&program.declarations.get(owner)))
+      owner_module->declarations.push_back(declaration_id);
     instantiation.specialized_symbol = new_symbol;
     instantiation.specialized_declaration = declaration_id;
     specialized.emplace(key_for(instantiation.function, instantiation.arguments), new_symbol);
