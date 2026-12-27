@@ -35,6 +35,7 @@ const char *instruction_kind_name(ir::InstructionKind kind) {
   case ir::InstructionKind::Not: return "not";
   case ir::InstructionKind::MakeInterface: return "make_interface";
   case ir::InstructionKind::InterfaceCall: return "interface_call";
+  case ir::InstructionKind::Call: return "call";
   case ir::InstructionKind::Return: return "return";
   }
   return "unknown";
@@ -194,6 +195,8 @@ void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRM
   else
     out << "inst#" << instruction.id.index() << " = ";
   out << instruction_kind_name(instruction.kind);
+  if (instruction.kind == ir::InstructionKind::Call && instruction.callee.is_valid())
+    out << " @" << instruction.callee.index();
 
   for (const auto operand : instruction.operands) out << " %" << operand.index();
 
