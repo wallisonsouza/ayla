@@ -1,5 +1,5 @@
 module game.player {
-   
+   let a: Int = "10"
 }
 
 module game.inventory {
