@@ -2,8 +2,6 @@
 
 #include <type_traits>
 #include <variant>
-#include "debug/Trace.hpp"
-
 namespace celestia::semantic {
 
 void Resolver::resolve_pattern(hir::PatternId id) {
@@ -19,12 +17,12 @@ void Resolver::resolve_pattern(hir::PatternId id) {
           set_owner(node.symbol);
           if (node.symbol.is_valid()) {
             const auto &symbol = context.get_env().symbols.get(node.symbol);
-            debug::Trace::log(debug::Category::Resolver, "Binding '{}' -> symbol {} ({}) in scope {}", node.name.text, node.symbol.index(), symbol.name, stack.current().index());
+            
           }
           resolve_type(node.annotation);
         } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
           node.symbol = require_symbol(node.name, stack.current());
-          if (node.symbol.is_valid()) { debug::Trace::log(debug::Category::Resolver, "Enum variant pattern '{}' -> symbol {}", node.name.text, node.symbol.index()); }
+          if (node.symbol.is_valid()) {  }
           for (const auto argument : node.arguments) resolve_pattern(argument);
         }
       },
