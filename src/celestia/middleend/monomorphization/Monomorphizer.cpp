@@ -87,7 +87,7 @@ struct Cloner {
 
   hir::PatternId clone_pattern(hir::PatternId id) {
     if (!id.is_valid()) return id;
-    const auto &source = hir.patterns.get(id);
+    const auto source = hir.patterns.get(id);
     return std::visit([&](const auto &node) -> hir::PatternId {
       using T = std::decay_t<decltype(node)>;
       auto copy = node;
@@ -105,7 +105,7 @@ struct Cloner {
 
   hir::StmtId clone_statement(hir::StmtId id) {
     if (!id.is_valid()) return id;
-    const auto &source = hir.statements.get(id);
+    const auto source = hir.statements.get(id);
     return std::visit([&](const auto &node) -> hir::StmtId {
       auto copy = node;
       using T = std::decay_t<decltype(node)>;
@@ -119,7 +119,7 @@ struct Cloner {
 
   hir::DeclId clone_declaration(hir::DeclId id) {
     if (!id.is_valid()) return id;
-    const auto &source = hir.declarations.get(id);
+    const auto source = hir.declarations.get(id);
     if (const auto *variable = std::get_if<hir::VariableDeclaration>(&source)) {
       auto copy = *variable;
       copy.pattern = clone_pattern(variable->pattern);
@@ -131,7 +131,7 @@ struct Cloner {
 
   hir::ExprId clone_expression(hir::ExprId id) {
     if (!id.is_valid()) return id;
-    const auto &source = hir.expressions.get(id);
+    const auto source = hir.expressions.get(id);
     return std::visit([&](const auto &node) -> hir::ExprId {
       using T = std::decay_t<decltype(node)>;
       auto copy = node;
@@ -260,7 +260,6 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
   }
 
   std::unordered_map<InstantiationKey, semantic::SymbolId> specialized;
-  std::unordered_map<semantic::SymbolId, hir::ModuleDeclaration *> owners;
 
   for (auto &instantiation : program.generic_instantiations) {
     hir::FunctionDeclaration original;
