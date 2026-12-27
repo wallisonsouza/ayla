@@ -72,6 +72,15 @@ private:
     replace_styled(result, "{operator}", format_binary_operation(operation), TextRole::Normal);
   }
 
+  static void format_argument_impl(StyledText &result, const Expected &expected, const DiagnosticFormatContext &context) {
+    const char *placeholder = expected.position == ExpectedPosition::Before ? "{expected}" : "{found}";
+    replace_styled(result, placeholder, DiagnosticValueFormatter::format(expected, context), TextRole::Normal);
+  }
+
+  static void format_argument_impl(StyledText &result, Token *token, const DiagnosticFormatContext &context) {
+    replace_styled(result, "{found}", DiagnosticValueFormatter::format(token, context), TextRole::Normal);
+  }
+
   static void format_argument_impl(StyledText &result, const BinaryOperandTypes &types, const DiagnosticFormatContext &context) {
     replace_styled(result, "{lhs}", DiagnosticValueFormatter::format(types.lhs, context), TextRole::Type);
     replace_styled(result, "{rhs}", DiagnosticValueFormatter::format(types.rhs, context), TextRole::Type);
