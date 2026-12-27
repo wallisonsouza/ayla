@@ -1,68 +1,37 @@
-// #include "celestia/frontend/ast/expression/BoolLiteral.hpp"
-// #include "celestia/frontend/ast/expression/NumberLiteral.hpp"
-// #include "celestia/frontend/ast/expression/StringLiteral.hpp"
+#include "celestia/middleend/lowering/Lowering.hpp"
+#include <stdexcept>
 
-// #include "celestia/middleend/lowering/Lowering.hpp"
+namespace celestia::lowering {
+ir::ValueId Lowering::lower_number(const hir::NumberLiteral &node) {
+  auto type=lower_type(node.type);
+  if(!type.is_valid()) return ir::ValueId::invalid();
+  const auto &semantic_type=context_.compiler.environment().types.get(node.type);
+  if(semantic_type.kind==semantic::TypeKind::Primitive) {
+    const auto primitive=static_cast<const semantic::PrimitiveType &>(semantic_type).primitive;
+    if(primitive==semantic::PrimitiveKind::F32 || primitive==semantic::PrimitiveKind::F64) {
+      auto value=context_.ir.create_value(type);
+      emit(ir::InstructionKind::Constant,value,{},std::stod(node.value));
+      return value;
+    }
+  }
+  auto value=context_.ir.create_value(type);
+  emit(ir::InstructionKind::Constant,value,{},static_cast<int64_t>(std::stoll(node.value,nullptr,0)));
+  return value;
+}
 
-// #include <stdexcept>
+ir::ValueId Lowering::lower_string(const hir::StringLiteral &node) {
+  auto type=lower_type(node.type);
+  if(!type.is_valid()) return ir::ValueId::invalid();
+  auto value=context_.ir.create_value(type);
+  emit(ir::InstructionKind::Constant,value,{},node.value);
+  return value;
+}
 
-// namespace celestia::lowering {
-
-// ir::ValueId Lowering::lower_number_literal(const ast::NumberLiteral *node) {
-
-//   // if (!node) throw std::logic_error("Internal Compiler Error: null NumberLiteral in lowering");
-
-//   // auto semantic_type = context.unit.semantic.type(node);
-
-//   // if (!semantic_type.is_valid()) throw std::logic_error("Internal Compiler Error: NumberLiteral has no semantic type");
-
-//   // ir::TypeId type = lower_type(semantic_type);
-
-//   // if (!type.is_valid()) throw std::logic_error("Internal Compiler Error: failed to lower NumberLiteral type");
-
-//   // auto value = context.ir.create_constant(type, node->value);
-
-//   // if (!value.is_valid()) throw std::logic_error("Internal Compiler Error: failed to create numeric constant");
-
-//   // return value;
-// }
-
-// ir::ValueId Lowering::lower_string_literal(const ast::StringLiteral *node) {
-
-//   // if (!node) throw std::logic_error("Internal Compiler Error: null StringLiteral in lowering");
-
-//   // auto semantic_type = context.unit.semantic.type(node);
-
-//   // if (!semantic_type.is_valid()) throw std::logic_error("Internal Compiler Error: StringLiteral has no semantic type");
-
-//   // ir::TypeId type = lower_type(semantic_type);
-
-//   // if (!type.is_valid()) throw std::logic_error("Internal Compiler Error: failed to lower StringLiteral type");
-
-//   // auto value = context.ir.create_constant(type, node->value);
-
-//   // if (!value.is_valid()) throw std::logic_error("Internal Compiler Error: failed to create string constant");
-
-//   // return value;
-// }
-
-// ir::ValueId Lowering::lower_bool_literal(const ast::BoolLiteral *node) {
-
-//   // if (!node) throw std::logic_error("Internal Compiler Error: null BoolLiteral in lowering");
-
-//   // auto semantic_type = context.unit.semantic.type(node);
-
-//   // if (!semantic_type.is_valid()) throw std::logic_error("Internal Compiler Error: BoolLiteral has no semantic type");
-
-//   // ir::TypeId type = lower_type(semantic_type);
-
-//   // if (!type.is_valid()) throw std::logic_error("Internal Compiler Error: failed to lower BoolLiteral type");
-
-//   // auto value = context.ir.create_constant(type, node->value);
-
-//   // if (!value.is_valid()) throw std::logic_error("Internal Compiler Error: failed to create boolean constant");
-
-//   // return value;
-// }
-
-// } // namespace celestia::lowering
+ir::ValueId Lowering::lower_boolean(const hir::BooleanLiteral &node) {
+  auto type=lower_type(node.type);
+  if(!type.is_valid()) return ir::ValueId::invalid();
+  auto value=context_.ir.create_value(type);
+  emit(ir::InstructionKind::Constant,value,{},node.value);
+  return value;
+}
+} // namespace celestia::lowering
