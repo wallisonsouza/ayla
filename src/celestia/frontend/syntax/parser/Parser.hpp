@@ -58,19 +58,19 @@ public:
 
   Match<ast::ImportDeclaration *> parse_import_declaration();
 
-  Match<ast::GenericName *> parse_declaration_name();
+  Match<ast::Identifier *> parse_declaration_name();
 
   Match<ast::VariableDeclaration *> parse_variable_declaration(std::vector<ast::DeclarationPrefix *> prefixes);
 
   Match<ast::EnumVariantDeclaration *> parse_enum_variant();
 
-  Match<ast::GenericName *> parse_generic_name();
+  
 
   Match<ast::Type *> parse_impl_target();
   Match<std::vector<ast::FunctionDeclaration *>> parse_impl_members();
   Match<ast::ImplDeclaration *> parse_impl_declaration(prefix prefixes);
 
-  Match<ast::EnumDeclaration *> parse_enum_declaration(ast::GenericName *name, prefix prefixes);
+  Match<ast::EnumDeclaration *> parse_enum_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes);
 
   Match<std::vector<ast::PatternNode *>> parse_function_parameters();
 
@@ -78,15 +78,15 @@ public:
 
   Match<ast::BlockExpression *> parse_function_body(bool required);
 
-  Match<ast::FunctionDeclaration *> parse_function_declaration(ast::GenericName *name, prefix prefixes, bool require_body = true);
+  Match<ast::FunctionDeclaration *> parse_function_declaration(ast::Identifier *name, prefix prefixes, bool require_body = true);
 
   Match<ast::Declaration *> parse_capability_member(prefix prefixes);
 
-  Match<ast::CapabilityDeclaration *> parse_capability_declaration(ast::GenericName *name, prefix prefixes);
+  Match<ast::CapabilityDeclaration *> parse_capability_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes);
 
-  Match<ast::StructDeclaration *> parse_struct_declaration(ast::GenericName *name, prefix prefixes);
+  Match<ast::StructDeclaration *> parse_struct_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes);
 
-  Match<ast::TypeDeclaration *> parse_type_declaration(ast::GenericName *name, prefix prefixes);
+  Match<ast::TypeDeclaration *> parse_type_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes);
 
   Match<ast::Declaration *> named(prefix prefixes);
 
