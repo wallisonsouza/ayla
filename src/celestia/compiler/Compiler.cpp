@@ -70,6 +70,15 @@ void Compiler::require(CompilationUnitId id, StageId target, const CompilationRu
   require(*unit, target, rules);
 }
 
+ir::ModuleId Compiler::get_or_create_ir_module(module::ModuleId module_id, std::string_view name) {
+  if (!module_id.is_valid()) return ir::ModuleId::invalid();
+  if (auto it = ir_modules_.find(module_id.index()); it != ir_modules_.end()) return it->second;
+  auto string_id = ir_program_.get_global().intern_string(std::string(name));
+  auto ir_id = ir_program_.create_module(string_id);
+  ir_modules_.emplace(module_id.index(), ir_id);
+  return ir_id;
+}
+
 CompilerEnvironment &Compiler::environment() {
   return environment_;
 }
