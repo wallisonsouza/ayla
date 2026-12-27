@@ -26,7 +26,7 @@ void AstDumper::dump_capability_declaration(const ast::CapabilityDeclaration *no
   auto object = context.object(ast::node_kind_name(node->kind));
 
   object.field("Name", node->name);
-  object.list("GenericParameters", node->name->parameters);
+  object.list("GenericParameters", node->generic_parameters);
   object.list("Members", node->members);
 }
 
