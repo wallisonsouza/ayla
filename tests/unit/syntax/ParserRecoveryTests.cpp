@@ -46,9 +46,9 @@ void expect_parser_errors(const TestCompilation &compilation, std::size_t count)
   const auto &diagnostics = compilation.diagnostics();
 
   ASSERT_EQ(diagnostics.size(), count);
-  for (const auto &diagnostic : diagnostics) {
-    EXPECT_EQ(diagnostic.severity, diagnostic::Severity::Error);
-    EXPECT_EQ(diagnostic.code, diagnostic::DiagnosticCode::Expected);
+  for (const auto &entry : diagnostics) {
+    EXPECT_EQ(entry.severity, diagnostic::Severity::Error);
+    EXPECT_EQ(entry.code, diagnostic::DiagnosticCode::Expected);
   }
 }
 
