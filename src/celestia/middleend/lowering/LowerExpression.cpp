@@ -18,6 +18,8 @@ ir::ValueId Lowering::lower_expression(hir::ExprId id) {
           return lower_identifier(node);
         else if constexpr (std::is_same_v<T, hir::BinaryExpression>)
           return lower_binary(node);
+        else if constexpr (std::is_same_v<T, hir::CallExpression>)
+          return lower_call(node);
         else if constexpr (std::is_same_v<T, hir::BlockExpression>) {
           lower_block(node);
           return ir::ValueId::invalid();
@@ -30,6 +32,29 @@ ir::ValueId Lowering::lower_expression(hir::ExprId id) {
 ir::ValueId Lowering::lower_identifier(const hir::IdentifierExpression &node) {
   auto it = context_.values.find(node.symbol);
   return it == context_.values.end() ? ir::ValueId::invalid() : it->second;
+}
+
+ir::ValueId Lowering::lower_call(const hir::CallExpression &node) {
+  const auto function = context_.functions.find(node.symbol);
+  if (function == context_.functions.end() || !function->second.is_valid())
+    return ir::ValueId::invalid();
+
+  std::vector<ir::ValueId> arguments;
+  arguments.reserve(node.arguments.size());
+  for (const auto argument : node.arguments) {
+    const auto value = lower_expression(argument);
+    if (!value.is_valid()) return ir::ValueId::invalid();
+    arguments.push_back(value);
+  }
+
+  const auto result_type = lower_type(node.type);
+  if (!result_type.is_valid()) return ir::ValueId::invalid();
+
+  const auto result = context_.ir.create_value(result_type);
+  if (!result.is_valid()) return ir::ValueId::invalid();
+
+  emit(ir::InstructionKind::Call, result, std::move(arguments), {}, function->second);
+  return result;
 }
 
 ir::ValueId Lowering::lower_binary(const hir::BinaryExpression &node) {
