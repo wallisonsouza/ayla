@@ -238,8 +238,6 @@ Parser::ExpressionResult Parser::parse_block_expression() {
 Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
   auto &tokens = context.tokens();
 
-  
-
   std::vector<ast::BlockItem *> items;
 
   while (!tokens.is_end()) {
@@ -249,17 +247,12 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
 
     const auto item_start = tokens.position();
 
-    
-
     ast::BlockItem *item = nullptr;
     auto declaration = parse_declaration();
-
-    
 
     if (declaration.is_ok()) {
       item = declaration.value();
     } else if (declaration.is_error()) {
-      
 
       // Do not let a broken declaration consume the rest of the block.
       // Also guarantee progress if the declaration parser failed without
@@ -274,7 +267,6 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
       if (statement.is_ok()) {
         item = statement.value();
       } else if (statement.is_error()) {
-        
 
         Panic::synchronize_block_item(context);
         continue;
@@ -284,7 +276,6 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
         if (expression.is_ok()) {
           item = expression.value();
         } else {
-          
 
           if (expression.is_no_match()) parser::diagnostics::report_unexpected(context);
 
@@ -303,7 +294,6 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
     if (tokens.check(TokenKind::CLOSE_BRACE) || tokens.check(TokenKind::UNDERSCORE)) break;
 
     if (!tokens.match(TokenKind::NEW_LINE)) {
-      
 
       parser::diagnostics::report_expected(context, TokenKind::NEW_LINE);
       Panic::synchronize_block_item(context);
@@ -317,9 +307,6 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
 }
 
 Match<ast::Expression *> Parser::parse_expression() {
-  auto &tokens = context.tokens();
-
-  
 
   auto lhs_result = parse_unary_expression();
 
@@ -328,8 +315,6 @@ Match<ast::Expression *> Parser::parse_expression() {
   auto *lhs = lhs_result.value();
 
   auto *result = parse_binary_expression(0, lhs);
-
-  
 
   if (!result) { return Match<ast::Expression *>::fail(); }
 
@@ -493,31 +478,18 @@ ast::Expression *Parser::parse_binary_expression(int min_bp, ast::Expression *le
 Parser::ExpressionResult Parser::parse_postfix_expression() {
   auto &tokens = context.tokens();
 
-  
-
   auto primary_result = parse_primary_expression();
 
-  if (!primary_result.is_ok()) {
-    
-
-    return primary_result;
-  }
+  if (!primary_result.is_ok()) { return primary_result; }
 
   auto *expr = primary_result.value();
-
-  
 
   while (true) {
     auto *token = tokens.current();
 
-    if (!token) {
-      
-      break;
-    }
+    if (!token) { break; }
 
     const auto token_kind = token->desc->kind;
-
-    
 
     if (token_kind == TokenKind::LESS) {
       const auto diagnostic_checkpoint = context.diagnostics().checkpoint();
@@ -534,20 +506,14 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
                                   next_kind == TokenKind::CLOSE_PAREN || next_kind == TokenKind::CLOSE_BRACKET || next_kind == TokenKind::CLOSE_BRACE || next_kind == TokenKind::NEW_LINE ||
                                   next_kind == TokenKind::EndOfFile || (operator_info && operator_info->kind == core::OperatorKind::Infix);
 
-        
-
         if (valid_follow) {
           tokens.discard_checkpoint();
           expr = generic;
 
-          
-
           continue;
         }
 
-        
       } else {
-        
       }
 
       tokens.rollback_checkpoint();
@@ -556,19 +522,11 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
 
     auto *info = context.operators().get(token_kind);
 
-    if (!info || info->kind != core::OperatorKind::Postfix) {
-      
-      break;
-    }
+    if (!info || info->kind != core::OperatorKind::Postfix) { break; }
 
-    if (!std::holds_alternative<PostfixOperation>(info->op)) {
-      
-      return ExpressionResult::fail();
-    }
+    if (!std::holds_alternative<PostfixOperation>(info->op)) { return ExpressionResult::fail(); }
 
     auto op = std::get<PostfixOperation>(info->op);
-
-    
 
     switch (op) {
     case PostfixOperation::Call: expr = parse_call(expr); break;
@@ -580,15 +538,8 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
     default: return ExpressionResult::fail();
     }
 
-    if (!expr) {
-      
-      return ExpressionResult::fail();
-    }
-
-    
+    if (!expr) { return ExpressionResult::fail(); }
   }
-
-  
 
   return ExpressionResult::ok(expr);
 }
@@ -601,13 +552,8 @@ ast::Expression *Parser::parse_member_access(ast::Expression *base) {
   assert(base);
 
   auto &tokens = context.tokens();
-  
 
-  if (!tokens.match(TokenKind::DOT)) {
-    
-    return nullptr;
-  }
-  
+  if (!tokens.match(TokenKind::DOT)) { return nullptr; }
 
   auto member_result = parse_identifier();
 
@@ -632,16 +578,11 @@ ast::Expression *Parser::parse_member_access(ast::Expression *base) {
 Parser::ExpressionResult Parser::parse_unary_expression() {
   auto *token = context.tokens().current();
 
-  
-
   if (!token) { return parse_postfix_expression(); }
 
   auto *info = context.operators().get(token->desc->kind);
 
-  if (!info || info->kind != core::OperatorKind::Prefix) {
-    
-    return parse_postfix_expression();
-  }
+  if (!info || info->kind != core::OperatorKind::Prefix) { return parse_postfix_expression(); }
 
   if (!std::holds_alternative<UnaryOperation>(info->op)) { return ExpressionResult::fail(); }
 
@@ -733,37 +674,17 @@ ast::Expression *Parser::parse_generic_application(ast::Expression *expression) 
 
   auto &tokens = context.tokens();
 
-  
-
-  
-
-  
-
   auto arguments = parse_type_arguments();
 
-  
+  if (!arguments) { return nullptr; }
 
-  if (!arguments) {
-    
-
-    return nullptr;
-  }
-
-  
-
-  for (size_t i = 0; i < arguments->size(); ++i) {  }
+  for (size_t i = 0; i < arguments->size(); ++i) {}
 
   auto *node = context.get_ast().alloc<ast::GenericApplicationExpressionNode>(expression, std::move(*arguments));
 
   node->slice = expression->slice;
 
-  if (auto *close = tokens.previous()) {
-    node->slice.extend_to(close->slice);
-
-    
-  }
-
-  
+  if (auto *close = tokens.previous()) { node->slice.extend_to(close->slice); }
 
   return node;
 }
@@ -778,70 +699,34 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee) {
 
   auto &tokens = context.tokens();
 
-  
-
-  
-
-  if (!tokens.match(TokenKind::OPEN_PAREN)) {
-    
-
-    return nullptr;
-  }
-
-  
+  if (!tokens.match(TokenKind::OPEN_PAREN)) { return nullptr; }
 
   std::vector<ast::Expression *> args;
 
   while (!tokens.is_end()) {
 
-    
-
-    if (tokens.match(TokenKind::CLOSE_PAREN)) {
-      
-
-      break;
-    }
+    if (tokens.match(TokenKind::CLOSE_PAREN)) { break; }
 
     auto argument_result = parse_expression();
 
-    if (!argument_result.is_ok()) {
-      
-
-      return nullptr;
-    }
+    if (!argument_result.is_ok()) { return nullptr; }
 
     args.push_back(argument_result.value());
 
-    
+    if (tokens.match(TokenKind::COMMA)) { continue; }
 
-    if (tokens.match(TokenKind::COMMA)) {
-      
-
-      continue;
-    }
-
-    if (tokens.match(TokenKind::CLOSE_PAREN)) {
-      
-
-      break;
-    }
-
-    
+    if (tokens.match(TokenKind::CLOSE_PAREN)) { break; }
 
     return nullptr;
   }
 
   auto *close = tokens.previous();
 
-  
-
   auto *node = context.get_ast().alloc<ast::CallExpressionNode>(callee, std::move(args));
 
   node->slice = callee->slice;
 
   if (close) node->slice.extend_to(close->slice);
-
-  
 
   return node;
 }
