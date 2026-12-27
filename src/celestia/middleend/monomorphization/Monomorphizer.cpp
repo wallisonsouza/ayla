@@ -53,7 +53,6 @@ semantic::TypeId substitute_type(semantic::TypeId id, TypeMap &substitutions,
 
 struct Cloner {
   hir::HIR &hir;
-  semantic::CompilerEnvironment *unused = nullptr;
   semantic::TypeManager &types;
   semantic::SymbolManager &symbols;
   TypeMap &type_substitutions;
@@ -293,7 +292,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     symbol.module = original_symbol.module;
     symbol.type = concrete_type;
 
-    Cloner cloner{program, nullptr, environment.types, environment.symbols, substitutions, {}};
+    Cloner cloner{program, environment.types, environment.symbols, substitutions, {}};
     auto clone = original;
     clone.symbol = new_symbol;
     clone.type = concrete_type;
