@@ -27,7 +27,7 @@ Pipeline normal em `src/celestia/compiler/CompilationRules.cpp`:
 
 ## Semântica de genéricos observada
 
-- Declarações usam sintaxe como `identity<T>: fun(value: T) -> T { ... }`.
+- Declarações usam sintaxe como `identity: fun<T>(value: T) -> T { ... }`.
 - Aplicação explícita: `identity<String>(value)`; a HIR usa `GenericApplicationExpression` envolvendo a expressão chamada.
 - `ResolverExpressions.cpp` resolve a expressão-base e os argumentos de tipo da aplicação genérica.
 - `TypeCheckerExpression.cpp`: `check_generic_application()` resolve argumentos explícitos e substitui os tipos dos parâmetros/retorno, criando um tipo de função especializado.
