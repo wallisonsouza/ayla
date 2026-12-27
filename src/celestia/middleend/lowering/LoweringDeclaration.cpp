@@ -7,8 +7,9 @@ namespace celestia::lowering {
 
 ir::InstructionId Lowering::emit(ir::InstructionKind kind, ir::ValueId result,
                                  std::vector<ir::ValueId> operands,
-                                 std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data) {
-  return context_.ir.append_instruction(context_.block, kind, result, std::move(operands), std::move(data));
+                                 std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data,
+                                 ir::FunctionId callee) {
+  return context_.ir.append_instruction(context_.block, kind, result, std::move(operands), std::move(data), callee);
 }
 
 ir::TypeId Lowering::lower_type(semantic::TypeId id) {
