@@ -59,7 +59,6 @@ TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
         return TypeId::invalid();
       },
       hir_.types.get(id));
-  if (result.is_valid()) 
   return result;
 }
 
