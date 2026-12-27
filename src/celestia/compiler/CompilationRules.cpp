@@ -9,6 +9,7 @@
 #include "celestia/frontend/semantic/module/ModuleSetupStage.hpp"
 #include "celestia/middleend/hir/HirBuilderStage.hpp"
 #include "celestia/middleend/lowering/LoweringStage.hpp"
+#include "celestia/middleend/monomorphization/MonomorphizationStage.hpp"
 
 namespace celestia::compiler {
 
@@ -40,7 +41,9 @@ CompilationRules CompilationRules::normal() {
 
   rules.add<CheckStage>(StageId::Check, {StageId::Resolver});
 
-  rules.add<LoweringStage>(StageId::Lowering, {StageId::Check});
+  rules.add<MonomorphizationStage>(StageId::Monomorphization, {StageId::Check});
+
+  rules.add<LoweringStage>(StageId::Lowering, {StageId::Monomorphization});
 
   rules.add<CTranspileStage>(StageId::Transpile, {StageId::Lowering});
 
