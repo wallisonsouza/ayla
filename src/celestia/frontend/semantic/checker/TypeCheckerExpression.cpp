@@ -136,7 +136,8 @@ TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
             TypeId annotated = resolve_type(node.annotation);
             if (!annotated.is_valid()) return TypeId::invalid();
             if (type.is_valid() && !is_assignable(type, annotated)) {
-              diagnostics::report_type_mismatch(context, node.info.slice, type, annotated, node.info.slice);
+              const SourceSlice annotation_slice = std::visit([](const auto &type_node) { return type_node.info.slice; }, hir_.types.get(node.annotation));
+              diagnostics::report_type_mismatch(context, annotation_slice, type, annotated, expected.slice);
               return TypeId::invalid();
             }
             type = annotated;
