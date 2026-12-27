@@ -1,2 +1,3 @@
 module game
 
+let a: Int = "10"
