@@ -27,14 +27,23 @@ CompilationUnit *Compiler::add_script(const std::string &path) {
 
 void Compiler::require(CompilationUnit &unit, StageId target, const CompilationRules &rules) {
 
-  // Primeiro, preparar o HIR da unidade principal.
+  // Discovery requests must not trigger module loading. ModuleLoader uses
+  // this path to prepare imported files up to HIRBuild.
+  if (target == StageId::Lex || target == StageId::Parser || target == StageId::HIRBuild) {
+    pipeline_.require(unit, target, rules);
+    return;
+  }
+
+  // Prepare the root unit before inspecting its imports.
   pipeline_.require(unit, StageId::HIRBuild, CompilationRules::discovery());
 
-  // Carregar recursivamente os módulos importados.
-  if (!module_loader_.load(*this, unit)) { throw std::runtime_error("Compiler: failed to load module dependencies"); }
+  // Load imported modules only after the root HIR is available.
+  if (!module_loader_.load(*this, unit)) {
+    throw std::runtime_error("Compiler: failed to load module dependencies");
+  }
 
-  // TODO:
-  // Executar as etapas semânticas sobre todas as unidades carregadas.
+  // Run the requested stages using the caller's rules.
+  pipeline_.require(unit, target, rules);
 }
 
 void Compiler::require(CompilationUnitId id, StageId target, const CompilationRules &rules) {
