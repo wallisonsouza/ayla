@@ -23,12 +23,12 @@ set(AYLA_COMPILER_SOURCES
 )
 
 set(AYLA_LOWERING_SOURCES
-
-  
-    # Expressions
     src/celestia/middleend/lowering/LowerExpression.cpp
     src/celestia/middleend/lowering/LowerLiteral.cpp
     src/celestia/middleend/lowering/LoweringDeclaration.cpp
+)
+
+set(AYLA_MONOMORPHIZATION_SOURCES
     src/celestia/middleend/monomorphization/Monomorphizer.cpp
 )
 
@@ -58,6 +58,7 @@ add_library(ayla_core STATIC
     ${AYLA_APPLICATION_SOURCES}
     ${AYLA_COMPILER_SOURCES}
     ${AYLA_LOWERING_SOURCES}
+    ${AYLA_MONOMORPHIZATION_SOURCES}
     ${AYLA_DEBUG_SOURCES}
     ${AYLA_TRANSPILER_SOURCES}
     ${AYLA_INFRASTRUCTURE_SOURCES}
