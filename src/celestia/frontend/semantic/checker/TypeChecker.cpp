@@ -2,11 +2,8 @@
 
 #include "celestia/compiler/CompilerEnvironment.hpp"
 #include "celestia/module/Module.hpp"
-#include "celestia/frontend/semantic/symbol/Symbol.hpp"
-#include "celestia/frontend/semantic/types/type.hpp"
 #include "debug/Trace.hpp"
 
-#include <algorithm>
 #include <type_traits>
 #include <variant>
 

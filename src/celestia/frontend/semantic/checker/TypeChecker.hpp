@@ -3,7 +3,6 @@
 #include "celestia/frontend/semantic/SemanticContext.hpp"
 #include "celestia/middleend/hir/HirProgram.hpp"
 
-#include <string>
 #include <vector>
 
 namespace celestia::semantic {
