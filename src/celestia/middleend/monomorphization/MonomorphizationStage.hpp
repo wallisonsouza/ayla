@@ -12,7 +12,7 @@ public:
     if (!unit.hir) return;
 
     monomorphization::Monomorphizer monomorphizer;
-    monomorphizer.collect(*unit.hir);
+    monomorphizer.run(*unit.hir, compiler.environment());
   }
 };
 
