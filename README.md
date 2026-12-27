@@ -54,7 +54,7 @@ main: fun() {
 Generic declarations use angle brackets. Arrays can be inferred from their elements or annotated with `Array<T>`:
 
 ```ayla
-Box<T>: struct {
+Box: struct<T> {
     value: T
 }
 
