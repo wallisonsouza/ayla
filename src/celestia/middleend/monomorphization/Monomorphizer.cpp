@@ -86,22 +86,79 @@ struct Cloner {
     return replacement;
   }
 
+  hir::TypeExprId concrete_type_expression(semantic::TypeId id) {
+    if (!id.is_valid()) return {};
+
+    const auto &resolved = types.get(id);
+    if (resolved.kind == semantic::TypeKind::Primitive) {
+      const auto &primitive = static_cast<const semantic::PrimitiveType &>(resolved);
+      hir::NamedType named;
+      named.type = id;
+      named.name.text = std::string(semantic::primitive_kind_name(primitive.primitive));
+      return hir.types.add(std::move(named));
+    }
+
+    if (resolved.kind == semantic::TypeKind::Struct ||
+        resolved.kind == semantic::TypeKind::Enum) {
+      const auto symbol_id = resolved.kind == semantic::TypeKind::Struct
+          ? static_cast<const semantic::StructType &>(resolved).symbol
+          : static_cast<const semantic::EnumType &>(resolved).symbol;
+      hir::NamedType named;
+      named.symbol = symbol_id;
+      named.type = id;
+      named.name.text = symbols.get(symbol_id).name;
+      return hir.types.add(std::move(named));
+    }
+
+    if (resolved.kind == semantic::TypeKind::GenericInstance) {
+      const auto &instance = static_cast<const semantic::GenericInstanceType &>(resolved);
+      const auto &constructor = types.get(instance.constructor);
+      if (constructor.kind == semantic::TypeKind::Generic) {
+        const auto constructor_symbol =
+            static_cast<const semantic::GenericDeclarationType &>(constructor).symbol;
+        hir::GenericType generic;
+        generic.symbol = constructor_symbol;
+        generic.type = id;
+        generic.name.text = symbols.get(constructor_symbol).name;
+        generic.arguments.reserve(instance.arguments.size());
+        for (const auto argument : instance.arguments)
+          generic.arguments.push_back(concrete_type_expression(argument));
+        return hir.types.add(std::move(generic));
+      }
+    }
+
+    hir::NamedType fallback;
+    fallback.type = id;
+    fallback.name.text = resolved.to_string();
+    return hir.types.add(std::move(fallback));
+  }
+
   hir::TypeExprId clone_type_expression(hir::TypeExprId id) {
     if (!id.is_valid()) return id;
     const auto source = hir.types.get(id);
     return std::visit([&](const auto &node) -> hir::TypeExprId {
       using T = std::decay_t<decltype(node)>;
-      auto copy = node;
-      copy.type = type(node.type);
-      if constexpr (std::is_same_v<T, hir::GenericType>) {
-        for (auto &argument : copy.arguments)
-          argument = clone_type_expression(argument);
-      } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
-        for (auto &parameter : copy.parameters)
-          parameter = clone_type_expression(parameter);
-        copy.return_type = clone_type_expression(node.return_type);
+      if constexpr (std::is_same_v<T, hir::NamedType>) {
+        const auto replacement = type(node.type);
+        if (replacement != node.type)
+          return concrete_type_expression(replacement);
+
+        auto copy = node;
+        copy.type = replacement;
+        return hir.types.add(std::move(copy));
+      } else {
+        auto copy = node;
+        copy.type = type(node.type);
+        if constexpr (std::is_same_v<T, hir::GenericType>) {
+          for (auto &argument : copy.arguments)
+            argument = clone_type_expression(argument);
+        } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
+          for (auto &parameter : copy.parameters)
+            parameter = clone_type_expression(parameter);
+          copy.return_type = clone_type_expression(node.return_type);
+        }
+        return hir.types.add(std::move(copy));
       }
-      return hir.types.add(std::move(copy));
     }, source);
   }
 
