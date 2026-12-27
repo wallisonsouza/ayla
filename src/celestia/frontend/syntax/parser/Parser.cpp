@@ -128,7 +128,7 @@ void Parser::parse_module_body(ast::ModuleDeclaration *module) {
 
   auto &tokens = context.tokens();
 
-  debug::Trace::header(debug::Category::Parser, "[ModuleBody] begin token={}", static_cast<uint32_t>(tokens.kind()));
+  
 
   ast::BlockExpression *init = nullptr;
 
@@ -142,16 +142,15 @@ void Parser::parse_module_body(ast::ModuleDeclaration *module) {
     // Um novo module inicia outro módulo.
     if (tokens.kind() == TokenKind::MODULE_KEYWORD) break;
 
-    debug::Trace::log(debug::Category::Parser, "[ModuleBody] item token={}", static_cast<uint32_t>(tokens.kind()));
+    
 
     auto declaration = parse_declaration();
 
-    debug::Trace::log(debug::Category::Parser, "[ModuleBody] declaration status={} next={}", declaration.is_ok() ? "ok" : (declaration.is_error() ? "error" : "no-match"),
-                      static_cast<uint32_t>(tokens.kind()));
+    
 
     if (declaration.is_error()) {
 
-      debug::Trace::log(debug::Category::Parser, "[ModuleBody] declaration failed; recovering token={}", static_cast<uint32_t>(tokens.kind()));
+      
 
       const auto failed_position = tokens.position();
 
