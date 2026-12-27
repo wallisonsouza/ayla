@@ -4,7 +4,6 @@
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostic.hpp"
 #include "celestia/frontend/semantic/symbol/Symbol.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
-#include "debug/Trace.hpp"
 namespace celestia::semantic {
 
 TypeId TypeChecker::check_variable(hir::VariableDeclaration &node) {
@@ -27,7 +26,7 @@ TypeId TypeChecker::check_variable(hir::VariableDeclaration &node) {
   // do not check it again, since that would resolve annotations and diagnostics twice.
   bind_pattern(node.pattern, declared);
 
-  debug::Trace::log(debug::Category::TypeChecker, "Variable declaration : {}", diagnostics::describe_type(context, declared));
+  
 
   return context.get_env().builtins.void_type;
 }
@@ -88,7 +87,7 @@ TypeId TypeChecker::make_function_type(hir::FunctionDeclaration &node) {
 }
 
 TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
-  debug::Trace::header(debug::Category::TypeChecker, "Function '{}'", node.name.text);
+  
   TypeId function_id = make_function_type(node);
   if (!function_id.is_valid()) return TypeId::invalid();
 
@@ -113,7 +112,7 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
     diagnostics::report_missing_return(context, node.name.info.slice, incomplete_path_slice, node.symbol);
   }
 
-  debug::Trace::log(debug::Category::TypeChecker, "Function '{}' -> ({}) -> {}", node.name.text, function.params.size(), diagnostics::describe_type(context, function.return_type));
+  
   return function_id;
 }
 
