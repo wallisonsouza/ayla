@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <unordered_map>
 
 namespace celestia::monomorphization {
