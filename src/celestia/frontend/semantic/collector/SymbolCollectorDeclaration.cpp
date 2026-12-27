@@ -2,8 +2,6 @@
 #include "celestia/frontend/semantic/collector/ScopeGuard.hpp"
 #include "celestia/frontend/semantic/collector/SymbolCollector.hpp"
 #include "celestia/frontend/semantic/scope/Scope.hpp"
-#include "debug/Trace.hpp"
-
 namespace celestia::semantic {
 
 void SymbolCollector::collect_declaration(hir::DeclId id) {
@@ -52,7 +50,7 @@ void SymbolCollector::collect_module(hir::ModuleDeclaration &node) {
 
   ScopeGuard guard([this] { context.stack.pop(); });
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Module '{}' (scope {})", node.name.text, node.scope.index());
+  
 
   for (const auto declaration_id : node.declarations) collect_declaration(declaration_id);
 }
@@ -70,7 +68,7 @@ void SymbolCollector::collect_function(hir::FunctionDeclaration &node) {
 
   node.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Function '{}' (scope {})", node.name.text, scope.index());
+  
 
   collect_generic_parameters(node.generic_parameters);
 
@@ -97,14 +95,14 @@ void SymbolCollector::collect_struct(hir::StructDeclaration &node) {
 
   node.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Struct '{}' (scope {})", node.name.text, scope.index());
+  
 
   collect_generic_parameters(node.generic_parameters);
 
   for (auto &field : node.fields) {
     field.symbol = declare_symbol(field.name.text, SymbolKind::Field, false, field.name.info.slice);
 
-    if (field.symbol.is_valid()) { debug::Trace::log(debug::Category::SymbolCollector, "Field '{}' -> symbol {}", field.name.text, field.symbol.index()); }
+    if (field.symbol.is_valid()) {  }
   }
 }
 
@@ -121,14 +119,14 @@ void SymbolCollector::collect_enum(hir::EnumDeclaration &node) {
 
   node.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Enum '{}' (scope {})", node.name.text, scope.index());
+  
 
   collect_generic_parameters(node.generic_parameters);
 
   for (auto &variant : node.variants) {
     variant.symbol = declare_symbol(variant.name.text, SymbolKind::EnumVariant, false, variant.name.info.slice);
 
-    if (variant.symbol.is_valid()) { debug::Trace::log(debug::Category::SymbolCollector, "Variant '{}' -> symbol {}", variant.name.text, variant.symbol.index()); }
+    if (variant.symbol.is_valid()) {  }
   }
 }
 
@@ -145,7 +143,7 @@ void SymbolCollector::collect_capability(hir::CapabilityDeclaration &node) {
 
   node.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Capability '{}' (scope {})", node.name.text, scope.index());
+  
 
   collect_generic_parameters(node.generic_parameters);
 
@@ -161,7 +159,7 @@ void SymbolCollector::collect_impl(hir::ImplementationDeclaration &node) {
 
   node.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Impl (scope {})", scope.index());
+  
 
   collect_generic_parameters(node.generic_parameters);
 
@@ -181,7 +179,7 @@ void SymbolCollector::collect_type(hir::TypeDeclaration &node) {
 
   node.scope = scope;
 
-  debug::Trace::log(debug::Category::SymbolCollector, "Type '{}' (scope {})", node.name.text, scope.index());
+  
 
   collect_generic_parameters(node.generic_parameters);
 }
