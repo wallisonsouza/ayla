@@ -9,6 +9,7 @@
 #include "celestia/middleend/ir/IRProgram.hpp"
 #include "celestia/module/ModuleLoader.hpp"
 #include <unordered_map>
+#include <string_view>
 
 namespace celestia::compiler {
 class Compiler {
@@ -25,11 +26,14 @@ public:
 
   celestia::ir::IRProgram &ir_program() { return ir_program_; }
 
+  celestia::ir::ModuleId get_or_create_ir_module(celestia::module::ModuleId module, std::string_view name);
+
 private:
   CompilerEnvironment environment_;
   CompilationPipeline pipeline_;
 
   celestia::ir::IRProgram ir_program_;
+  std::unordered_map<uint32_t, celestia::ir::ModuleId> ir_modules_;
 
   celestia::module::ModuleLoader module_loader_;
 
