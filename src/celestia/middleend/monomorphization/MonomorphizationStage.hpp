@@ -8,7 +8,7 @@ namespace celestia::compiler {
 
 class MonomorphizationStage : public Stage {
 public:
-  void run(Compiler &, CompilationUnit &unit) override {
+  void run(Compiler &compiler, CompilationUnit &unit) override {
     if (!unit.hir) return;
 
     monomorphization::Monomorphizer monomorphizer;
