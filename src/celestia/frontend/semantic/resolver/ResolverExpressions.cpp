@@ -1,6 +1,4 @@
 #include "celestia/frontend/semantic/resolver/Resolver.hpp"
-#include "debug/Trace.hpp"
-
 namespace celestia::semantic {
 
 void Resolver::resolve_block(hir::BlockExpression &node) {
@@ -36,7 +34,7 @@ void Resolver::resolve_expression(hir::ExprId id) {
 
         if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
           node.symbol = require_symbol(node.name, stack.current());
-          if (node.symbol.is_valid()) { debug::Trace::log(debug::Category::Resolver, "Identifier '{}' -> symbol {}", node.name.text, node.symbol.index()); }
+          if (node.symbol.is_valid()) {  }
         } else if constexpr (std::is_same_v<T, hir::BinaryExpression>) {
           resolve_expression(node.lhs);
           resolve_expression(node.rhs);
