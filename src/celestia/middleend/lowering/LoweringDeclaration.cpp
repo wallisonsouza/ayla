@@ -1,81 +1,155 @@
-// #include "celestia/frontend/ast/NodeCast.hpp"
-// #include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
-// #include "celestia/middleend/lowering/Lowering.hpp"
-// #include <stdexcept>
+#include "celestia/middleend/lowering/Lowering.hpp"
 
-// namespace celestia::lowering {
+#include <stdexcept>
+#include <type_traits>
 
-// void Lowering::lower_declaration(const ast::Declaration *node) {
+namespace celestia::lowering {
 
-//   if (!node) return;
+ir::InstructionId Lowering::emit(ir::InstructionKind kind, ir::ValueId result,
+                                 std::vector<ir::ValueId> operands,
+                                 std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data) {
+  return context_.ir.append_instruction(context_.block, kind, result, std::move(operands), std::move(data));
+}
 
-//   switch (node->kind) {
+ir::TypeId Lowering::lower_type(semantic::TypeId id) {
+  if (!id.is_valid()) return ir::TypeId::invalid();
+  if (auto it=context_.types.find(id); it!=context_.types.end()) return it->second;
 
-//   case ast::NodeKind::VariableDeclaration: lower_variable_declaration(ast::as<ast::VariableDeclaration>(node)); return;
-//   case ast::NodeKind::StructDeclaration: lower_struct_declaration(ast::as<ast::StructDeclaration>(node)); return;
-//   case ast::NodeKind::FunctionDeclaration: lower_function_declaration(ast::as<ast::FunctionDeclaration>(node)); return;
-//   case ast::NodeKind::ModuleDeclaration: lower_module_declaration(ast::as<ast::ModuleDeclaration>(node)); return;
-//   default: return;
-//   }
-// }
+  const auto &type=context_.compiler.environment().types.get(id);
+  ir::TypeId result=ir::TypeId::invalid();
+  auto &global=context_.ir.get_global();
 
+  if (type.kind==semantic::TypeKind::Primitive) {
+    const auto primitive=static_cast<const semantic::PrimitiveType &>(type).primitive;
+    using P=semantic::PrimitiveKind;
+    using I=ir::TypeKind;
+    I kind=I::Void;
+    switch(primitive) {
+      case P::Void: kind=I::Void; break;
+      case P::Bool: kind=I::Bool; break;
+      case P::Char: kind=I::Char; break;
+      case P::Int: kind=I::Int; break;
+      case P::UInt: kind=I::UInt; break;
+      case P::Int8: kind=I::Int8; break;
+      case P::Int16: kind=I::Int16; break;
+      case P::Int32: kind=I::Int32; break;
+      case P::Int64: kind=I::Int64; break;
+      case P::UInt8: kind=I::UInt8; break;
+      case P::UInt16: kind=I::UInt16; break;
+      case P::UInt32: kind=I::UInt32; break;
+      case P::UInt64: kind=I::UInt64; break;
+      case P::F32: kind=I::F32; break;
+      case P::F64: kind=I::F64; break;
+      case P::String: kind=I::String; break;
+    }
+    result=global.create_primitive_type(kind);
+  } else if (type.kind==semantic::TypeKind::Function) {
+    const auto &function=static_cast<const semantic::FunctionType &>(type);
+    std::vector<ir::TypeId> parameters;
+    for (auto parameter:function.params) {
+      auto lowered=lower_type(parameter);
+      if (!lowered.is_valid()) return ir::TypeId::invalid();
+      parameters.push_back(lowered);
+    }
+    auto return_type=lower_type(function.return_type);
+    if (!return_type.is_valid()) return ir::TypeId::invalid();
+    result=global.create_function_type(std::move(parameters),return_type);
+  }
 
-// void Lowering::lower_module_declaration(const ast::ModuleDeclaration *node) {
+  if (result.is_valid()) context_.types.emplace(id,result);
+  return result;
+}
 
-//   if (!node || !node->name) return;
+void Lowering::lower_module(hir::DeclId module_id) {
+  const auto *module=std::get_if<hir::ModuleDeclaration>(&context_.hir.declarations.get(module_id));
+  if (!module) return;
+  for (auto declaration:module->declarations) lower_declaration(declaration);
+  // Declare all function bodies only after their signatures are available.
+  for (auto declaration:module->declarations) {
+    if (const auto *function=std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(declaration)))
+      lower_function_body(*function);
+  }
+}
 
-//   const auto module_id = context.compiler.environment().modules.find(node->name->get_str());
+void Lowering::lower_declaration(hir::DeclId id) {
+  if (!id.is_valid() || context_.hir.is_invalid(id)) return;
+  const auto &declaration=context_.hir.declarations.get(id);
+  if (const auto *function=std::get_if<hir::FunctionDeclaration>(&declaration)) {
+    declare_function(*function);
+  } else if (const auto *nested=std::get_if<hir::ModuleDeclaration>(&declaration)) {
+    (void)nested;
+  } else if (const auto *variable=std::get_if<hir::VariableDeclaration>(&declaration)) {
+    lower_variable(*variable);
+  }
+}
 
-//   if (!module_id.is_valid()) return;
+void Lowering::declare_function(const hir::FunctionDeclaration &node) {
+  if (!node.symbol.is_valid() || !node.type.is_valid()) return;
+  if (context_.functions.contains(node.symbol)) return;
 
-//   // --------------------------------------------------
-//   // Lower imports primeiro
-//   // --------------------------------------------------
+  const auto &semantic_type=context_.compiler.environment().types.get(node.type);
+  if (semantic_type.kind!=semantic::TypeKind::Function) return;
+  const auto &function_type=static_cast<const semantic::FunctionType &>(semantic_type);
+  auto return_type=lower_type(function_type.return_type);
+  if (!return_type.is_valid()) return;
 
-//   // for (auto imported_id : module.imports()) {
+  auto name=context_.ir.get_global().intern_string(node.name.text);
+  auto function_id=context_.ir.create_function(name,return_type);
+  if (!function_id.is_valid()) return;
+  context_.functions.emplace(node.symbol,function_id);
 
-//   //   // if (!imported_id.is_valid()) continue;
+  for (auto parameter_id:node.parameters) {
+    const auto *parameter=std::get_if<hir::NamedPattern>(&context_.hir.patterns.get(parameter_id));
+    if (!parameter || !parameter->symbol.is_valid()) continue;
+    auto type=lower_type(parameter->type);
+    if (!type.is_valid()) continue;
+    auto parameter_name=context_.ir.get_global().intern_string(parameter->name.text);
+    auto value=context_.ir.create_value(type);
+    context_.ir.add_function_parameter(function_id,parameter_name,value);
+    context_.values[parameter->symbol]=value;
+  }
+}
 
-//   //   // auto &imported = context.compiler.environment().modules.get(imported_id);
+void Lowering::lower_function_body(const hir::FunctionDeclaration &node) {
+  auto it=context_.functions.find(node.symbol);
+  if (it==context_.functions.end() || !node.body.is_valid()) return;
+  context_.function=it->second;
+  context_.block=context_.ir.create_block(context_.function);
+  lower_expression(node.body);
+  context_.function=ir::FunctionId::invalid();
+  context_.block=ir::BlockId::invalid();
+}
 
-//   //   // auto *imported_unit = context.compiler.environment().units.get(imported.unit_);
+void Lowering::lower_variable(const hir::VariableDeclaration &node) {
+  if (!node.initializer.is_valid() || !node.pattern.is_valid()) return;
+  auto value=lower_expression(node.initializer);
+  if (!value.is_valid()) return;
+  if (const auto *pattern=std::get_if<hir::NamedPattern>(&context_.hir.patterns.get(node.pattern))) {
+    if (pattern->symbol.is_valid()) context_.values[pattern->symbol]=value;
+  }
+}
 
-//   //   // if (!imported_unit) { throw std::runtime_error("module has no compilation unit: " + std::string(imported.name())); }
+void Lowering::lower_block(const hir::BlockExpression &node) {
+  for (const auto &item:node.items) {
+    std::visit([&](auto id) {
+      using T=decltype(id);
+      if constexpr (std::is_same_v<T,hir::DeclId>) lower_declaration(id);
+      else if constexpr (std::is_same_v<T,hir::StmtId>) lower_statement(id);
+      else if constexpr (std::is_same_v<T,hir::ExprId>) (void)lower_expression(id);
+    },item.value);
+  }
+  if (node.value.is_valid()) (void)lower_expression(node.value);
+}
 
-//   //   // context.compiler.require(*imported_unit, stages::Lowering, CompilationRules::normal());
-//   // }
+void Lowering::lower_statement(hir::StmtId id) {
+  if (!id.is_valid()) return;
+  const auto &statement=context_.hir.statements.get(id);
+  if (const auto *ret=std::get_if<hir::ReturnStatement>(&statement)) {
+    ir::ValueId value=ret->value.is_valid()?lower_expression(ret->value):ir::ValueId::invalid();
+    emit(ir::InstructionKind::Return,ir::ValueId::invalid(),value.is_valid()?std::vector<ir::ValueId>{value}:std::vector<ir::ValueId>{});
+  } else if (const auto *expr=std::get_if<hir::ExpressionStatement>(&statement)) {
+    (void)lower_expression(expr->expression);
+  }
+}
 
-//   // // --------------------------------------------------
-//   // // Registra imports no módulo IR atual
-//   // // --------------------------------------------------
-
-//   // auto &ir_module = context.module();
-
-//   // for (auto imported_id : module.imports()) {
-
-//   //   // if (!imported_id.is_valid()) continue;
-
-//   //   // auto &imported = context.compiler.environment().modules.get(imported_id);
-
-//   //   // auto *imported_unit = context.compiler.environment().units.get(imported.unit_);
-
-//   //   // if (!imported_unit) continue;
-
-//   //   // if (!imported_unit->ir_module.is_valid()) continue;
-
-//   //   // ir_module.imports.push_back(imported_unit->ir_module);
-//   // }
-
-//   // --------------------------------------------------
-//   // Declarações locais
-//   // --------------------------------------------------
-
-//   for (const auto *declaration : node->declarations) {
-
-//     if (!declaration) continue;
-
-//     lower_declaration(declaration);
-//   }
-// }
-
-// } // namespace celestia::lowering
+} // namespace celestia::lowering
