@@ -18,9 +18,7 @@ public:
   explicit CompilationPipeline(Compiler &compiler) : compiler_(compiler) {}
 
   void require(CompilationUnit &unit, StageId target, const CompilationRules &rules) {
-    if (!active_units_.insert(unit.id).second) {
-      throw std::runtime_error("CompilationPipeline: cyclic module dependency");
-    }
+    if (!active_units_.insert(unit.id).second) { throw std::runtime_error("CompilationPipeline: cyclic module dependency"); }
 
     ensure(unit, target, rules);
     active_units_.erase(unit.id);
@@ -30,9 +28,7 @@ public:
   // The stage order is global: every unit completes a stage before the
   // next stage starts. This is required for cross-module symbol collection
   // and name resolution.
-  void require_all(const std::vector<CompilationUnit *> &units,
-                   StageId target,
-                   const CompilationRules &rules) {
+  void require_all(const std::vector<CompilationUnit *> &units, StageId target, const CompilationRules &rules) {
     std::vector<StageId> order;
     std::unordered_set<StageId> visited;
     std::unordered_set<StageId> active;
@@ -47,32 +43,17 @@ public:
   }
 
 private:
-  void collect_stage_order(StageId id,
-                           const CompilationRules &rules,
-                           std::unordered_set<StageId> &visited,
-                           std::unordered_set<StageId> &active,
-                           std::vector<StageId> &order) const {
+  void collect_stage_order(StageId id, const CompilationRules &rules, std::unordered_set<StageId> &visited, std::unordered_set<StageId> &active, std::vector<StageId> &order) const {
     if (visited.contains(id)) return;
 
-    if (!active.insert(id).second) {
-      throw std::runtime_error("CompilationPipeline: cyclic stage dependency: " +
-                               std::string(stage_name(id)));
-    }
+    if (!active.insert(id).second) { throw std::runtime_error("CompilationPipeline: cyclic stage dependency: " + std::string(stage_name(id))); }
 
     const auto *rule = rules.find(id);
-    if (!rule) {
-      throw std::runtime_error("CompilationPipeline: stage not found: " +
-                               std::string(stage_name(id)));
-    }
+    if (!rule) { throw std::runtime_error("CompilationPipeline: stage not found: " + std::string(stage_name(id))); }
 
-    if (!rule->stage) {
-      throw std::runtime_error("CompilationPipeline: stage is null: " +
-                               std::string(stage_name(id)));
-    }
+    if (!rule->stage) { throw std::runtime_error("CompilationPipeline: stage is null: " + std::string(stage_name(id))); }
 
-    for (const auto dependency : rule->dependencies) {
-      collect_stage_order(dependency, rules, visited, active, order);
-    }
+    for (const auto dependency : rule->dependencies) { collect_stage_order(dependency, rules, visited, active, order); }
 
     active.erase(id);
     visited.insert(id);
@@ -85,28 +66,21 @@ private:
 
     if (completed.contains(target)) return;
 
-    if (!active.insert(target).second) {
-      throw std::runtime_error("CompilationPipeline: cyclic stage dependency: " +
-                               std::string(stage_name(target)));
-    }
+    if (!active.insert(target).second) { throw std::runtime_error("CompilationPipeline: cyclic stage dependency: " + std::string(stage_name(target))); }
 
     const StageRule *rule = rules.find(target);
 
     if (!rule) {
       active.erase(target);
-      throw std::runtime_error("CompilationPipeline: stage not found: " +
-                               std::string(stage_name(target)));
+      throw std::runtime_error("CompilationPipeline: stage not found: " + std::string(stage_name(target)));
     }
 
     if (!rule->stage) {
       active.erase(target);
-      throw std::runtime_error("CompilationPipeline: stage is null: " +
-                               std::string(stage_name(target)));
+      throw std::runtime_error("CompilationPipeline: stage is null: " + std::string(stage_name(target)));
     }
 
-    for (const StageId dependency : rule->dependencies) {
-      ensure(unit, dependency, rules);
-    }
+    for (const StageId dependency : rule->dependencies) { ensure(unit, dependency, rules); }
 
     if (!completed.contains(target)) {
       rule->stage->run(compiler_, unit);
