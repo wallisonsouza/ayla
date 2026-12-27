@@ -494,7 +494,7 @@ private:
       FunctionDeclaration result{
           .info = node_info(declaration),
           .name = build_declaration_name(declaration->name),
-          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->generic_parameters),
           .return_type = build_type(declaration->return_type),
           .body = build_expression(declaration->body),
           .modifiers = modifiers,
