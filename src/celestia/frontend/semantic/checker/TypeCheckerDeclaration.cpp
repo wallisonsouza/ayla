@@ -9,8 +9,15 @@ namespace celestia::semantic {
 TypeId TypeChecker::check_variable(hir::VariableDeclaration &node) {
   TypeId declared = check_pattern(node.pattern, ExpectedType::none());
 
+  SourceSlice declared_type_slice = node.info.slice;
+  if (node.pattern.is_valid()) {
+    if (const auto *named = std::get_if<hir::NamedPattern>(&hir_.patterns.get(node.pattern)); named && named->annotation.is_valid()) {
+      declared_type_slice = std::visit([](const auto &type_node) { return type_node.info.slice; }, hir_.types.get(named->annotation));
+    }
+  }
+
   if (node.initializer.is_valid()) {
-    ExpectedType expected = declared.is_valid() ? ExpectedType{declared, node.info.slice} : ExpectedType::none();
+    ExpectedType expected = declared.is_valid() ? ExpectedType{declared, declared_type_slice} : ExpectedType::none();
 
     TypeId actual = check_expression(node.initializer, expected);
     if (!actual.is_valid()) return TypeId::invalid();
