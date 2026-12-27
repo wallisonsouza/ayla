@@ -21,15 +21,17 @@ struct FieldDeclaration : Declaration {
 
 struct StructDeclaration : Declaration {
 
-  GenericName *name;
+  Identifier *name;
+
+  std::vector<GenericParameter *> generic_parameters;
 
   std::vector<Type *> compositions;
 
   std::vector<FieldDeclaration *> fields;
 
-  StructDeclaration(GenericName *name, std::vector<Type *> compositions, std::vector<FieldDeclaration *> fields)
+  StructDeclaration(Identifier *name, std::vector<GenericParameter *> generic_parameters, std::vector<Type *> compositions, std::vector<FieldDeclaration *> fields)
 
-      : Declaration(NodeKind::StructDeclaration), name(name), compositions(std::move(compositions)), fields(std::move(fields)) {}
+      : Declaration(NodeKind::StructDeclaration), name(name), generic_parameters(std::move(generic_parameters)), compositions(std::move(compositions)), fields(std::move(fields)) {}
 };
 
 } // namespace celestia::ast
