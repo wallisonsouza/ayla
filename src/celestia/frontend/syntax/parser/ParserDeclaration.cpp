@@ -19,8 +19,6 @@ Match<ast::Declaration *> Parser::parse_declaration() {
 
   auto prefixes = parse_prefixes();
 
-  
-
   switch (tokens.kind()) {
   case TokenKind::MODULE_KEYWORD: return upcast<ast::Declaration>(parse_module_declaration());
 
@@ -62,7 +60,7 @@ Match<ast::Declaration *> Parser::parse_declaration() {
   tokens.skip_trivia();
 
   switch (tokens.kind()) {
-    
+
   case TokenKind::FUN_KEYWORD: return upcast<ast::Declaration>(parse_function_declaration(name, prefixes));
 
   case TokenKind::CAP_KEYWORD: return upcast<ast::Declaration>(parse_capability_declaration(name, prefixes));
@@ -201,7 +199,6 @@ Match<ast::FieldDeclaration *> Parser::parse_field_declaration() {
 Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix prefixes) {
 
   auto &tokens = context.tokens();
-  
 
   if (!tokens.match(TokenKind::LET_KEYWORD) && !tokens.match(TokenKind::CONST_KEYWORD)) { return Match<ast::VariableDeclaration *>::no_match(); }
 
@@ -210,10 +207,11 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix pref
   auto pattern_result = parse_pattern();
 
   if (pattern_result.is_error() || pattern_result.is_no_match()) {
-    
+
+    parser::diagnostics::report_expected_pattern(context);
+
     return Match<ast::VariableDeclaration *>::fail();
   }
-  
 
   tokens.skip_trivia();
 
@@ -222,18 +220,16 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix pref
   if (tokens.match(TokenKind::ASSIGN)) {
 
     tokens.skip_trivia();
-    
 
     auto initializer_result = parse_expression();
 
     if (!initializer_result.is_ok()) {
-      
+
       parser::diagnostics::report_expected_expression(context);
       return Match<ast::VariableDeclaration *>::fail();
     }
 
     initializer = initializer_result.value();
-    
   }
 
   auto *node = context.get_ast().alloc<ast::VariableDeclaration>(pattern_result.value(), initializer);
@@ -306,8 +302,6 @@ Match<ast::CapabilityDeclaration *> Parser::parse_capability_declaration(ast::Ge
     return Match<ast::CapabilityDeclaration *>::fail();
   }
 
-  
-
   std::vector<ast::Declaration *> members;
 
   tokens.skip_trivia();
@@ -321,8 +315,6 @@ Match<ast::CapabilityDeclaration *> Parser::parse_capability_declaration(ast::Ge
     if (tokens.match(TokenKind::CLOSE_BRACE)) {
 
       closed = true;
-
-      
 
       break;
     }
@@ -347,8 +339,6 @@ Match<ast::CapabilityDeclaration *> Parser::parse_capability_declaration(ast::Ge
 
     return Match<ast::CapabilityDeclaration *>::fail();
   }
-
-  
 
   return Match<ast::CapabilityDeclaration *>::ok(context.get_ast().alloc<ast::CapabilityDeclaration>(name, std::move(members)));
 }

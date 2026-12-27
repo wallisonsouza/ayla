@@ -1,22 +1,5 @@
-module VarDeclValid
+let b: = 10
 
-main: fun() {
-    // Inferência de tipos
-    let a = 10
-    let b = "hello"
-    let c = true
+let : Int = 10
 
-    // Tipos explícitos
-    let d: Int = 20
-    let e: String = "Ayla"
-    let f: Bool = false
-
-    // Expressões
-    let sum: Int = a + d
-    let comparison: Bool = a < d
-
-    // Reutilização de variáveis
-    let result: Int = sum + 10
-
-    return result
-}
+let : = 10
