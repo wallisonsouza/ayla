@@ -30,9 +30,11 @@ private:
   ir::ValueId lower_boolean(const hir::BooleanLiteral &node);
   ir::ValueId lower_identifier(const hir::IdentifierExpression &node);
   ir::ValueId lower_binary(const hir::BinaryExpression &node);
+  ir::ValueId lower_call(const hir::CallExpression &node);
   ir::TypeId lower_type(semantic::TypeId id);
   ir::InstructionId emit(ir::InstructionKind kind, ir::ValueId result,
                          std::vector<ir::ValueId> operands = {},
-                         std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data = {});
+                         std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data = {},
+                         ir::FunctionId callee = ir::FunctionId::invalid());
 };
 } // namespace celestia::lowering
