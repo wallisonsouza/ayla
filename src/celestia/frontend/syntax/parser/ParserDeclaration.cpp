@@ -263,6 +263,7 @@ Match<ast::Declaration *> Parser::parse_capability_member(prefix prefixes) {
   switch (tokens.kind()) {
   case TokenKind::TYPE_KEYWORD: {
     tokens.consume(); tokens.skip_trivia(); auto generics = parse_generic_parameters();
+    if (generics.is_error()) return Match<ast::Declaration *>::fail();
     auto result = parse_type_declaration(name, generics.is_ok() ? std::move(generics.value()) : std::vector<ast::GenericParameter *>{}, prefixes);
 
     if (result.is_error()) { return Match<ast::Declaration *>::fail(); }
