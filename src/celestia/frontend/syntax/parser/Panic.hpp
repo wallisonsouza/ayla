@@ -23,6 +23,16 @@ public:
     }
   }
 
+  // Named declarations use the form: name: kind.
+  // Keep the identifier untouched so parse_declaration() can parse it.
+  static bool is_named_declaration_start(const core::token::TokenStream &tokens) {
+    return tokens.check(TokenKind::IDENTIFIER) && tokens.check(TokenKind::COLON, 1);
+  }
+
+  static bool is_declaration_start(const core::token::TokenStream &tokens) {
+    return is_declaration_start(tokens.kind()) || is_named_declaration_start(tokens);
+  }
+
   static void synchronize_block_item(ParseContext &context) {
     auto &tokens = context.tokens();
 
@@ -39,7 +49,7 @@ public:
 
         // A declaration parser may already have synchronized to the next
         // declaration. Keep that token for the next BlockItems iteration.
-        if (is_declaration_start(kind)) return;
+        if (is_declaration_start(tokens)) return;
 
         if (kind == TokenKind::NEW_LINE) {
           tokens.consume();
@@ -84,7 +94,7 @@ public:
     while (!tokens.is_end()) {
       const auto kind = tokens.kind();
 
-      if (is_declaration_start(kind)) return;
+      if (is_declaration_start(tokens)) return;
 
       if (kind == TokenKind::CLOSE_BRACE) return;
 
