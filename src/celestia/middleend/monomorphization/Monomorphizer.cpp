@@ -85,6 +85,25 @@ struct Cloner {
     return replacement;
   }
 
+  hir::TypeExprId clone_type_expression(hir::TypeExprId id) {
+    if (!id.is_valid()) return id;
+    const auto source = hir.types.get(id);
+    return std::visit([&](const auto &node) -> hir::TypeExprId {
+      using T = std::decay_t<decltype(node)>;
+      auto copy = node;
+      copy.type = type(node.type);
+      if constexpr (std::is_same_v<T, hir::GenericType>) {
+        for (auto &argument : copy.arguments)
+          argument = clone_type_expression(argument);
+      } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
+        for (auto &parameter : copy.parameters)
+          parameter = clone_type_expression(parameter);
+        copy.return_type = clone_type_expression(node.return_type);
+      }
+      return hir.types.add(std::move(copy));
+    }, source);
+  }
+
   hir::PatternId clone_pattern(hir::PatternId id) {
     if (!id.is_valid()) return id;
     const auto source = hir.patterns.get(id);
@@ -94,6 +113,7 @@ struct Cloner {
       if constexpr (std::is_same_v<T, hir::NamedPattern>) {
         copy.type = type(node.type);
         copy.symbol = clone_symbol(node.symbol, semantic::SymbolKind::Variable);
+        copy.annotation = clone_type_expression(node.annotation);
       } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
         copy.type = type(node.type);
         copy.symbol = symbol(node.symbol);
@@ -145,6 +165,8 @@ struct Cloner {
         copy.operand = clone_expression(node.operand);
       } else if constexpr (std::is_same_v<T, hir::GenericApplicationExpression>) {
         copy.expression = clone_expression(node.expression);
+        for (auto &argument : copy.arguments)
+          argument = clone_type_expression(argument);
       } else if constexpr (std::is_same_v<T, hir::CallExpression>) {
         copy.callee = clone_expression(node.callee);
         for (auto &argument : copy.arguments) argument = clone_expression(argument);
@@ -178,6 +200,7 @@ struct Cloner {
           field.key = clone_expression(field.key); field.value = clone_expression(field.value);
         }
       } else if constexpr (std::is_same_v<T, hir::StructLiteral>) {
+        copy.type_expression = clone_type_expression(node.type_expression);
         for (auto &field : copy.fields) {
           field.symbol = symbol(field.symbol); field.value = clone_expression(field.value);
         }
@@ -302,6 +325,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     clone.type = concrete_type;
     clone.name.text = specialized_name;
     clone.generic_parameters.clear();
+    clone.return_type = cloner.clone_type_expression(original.return_type);
     clone.parameters.clear();
     for (const auto parameter : original.parameters)
       clone.parameters.push_back(cloner.clone_pattern(parameter));
