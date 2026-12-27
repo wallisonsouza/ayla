@@ -4,6 +4,10 @@
 #include "celestia/middleend/ir/InstructionKind.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
 #include <string_view>
+#include <cstdint>
+#include <string>
+#include <variant>
+#include <vector>
 
 namespace celestia::lowering {
 class Lowering {
