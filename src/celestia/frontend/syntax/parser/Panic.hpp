@@ -9,15 +9,15 @@ class Panic {
 public:
   static bool is_declaration_start(TokenKind kind) {
     switch (kind) {
-    case TokenKind::FUN_KEYWORD:
-    case TokenKind::STRUCT_KEYWORD:
-    case TokenKind::CAP_KEYWORD:
     case TokenKind::IMPL_KEYWORD:
-    case TokenKind::TYPE_KEYWORD:
     case TokenKind::MODULE_KEYWORD:
     case TokenKind::IMPORT_KEYWORD:
     case TokenKind::LET_KEYWORD:
-    case TokenKind::CONST_KEYWORD: return true;
+    case TokenKind::CONST_KEYWORD:
+    case TokenKind::STATIC_KEYWORD:
+    case TokenKind::EXTERN_KEYWORD:
+    case TokenKind::EXPORT_KEYWORD:
+    case TokenKind::MUT_KEYWORD: return true;
 
     default: return false;
     }
@@ -126,7 +126,7 @@ public:
       if (depth == 0) {
         if (kind == separator) return;
 
-        if (is_declaration_start(kind)) return;
+        if (is_declaration_start(tokens)) return;
       }
 
       tokens.consume();
