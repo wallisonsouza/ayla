@@ -1,58 +1,34 @@
-// #pragma once
+#pragma once
 
-// #include "celestia/frontend/ast/AstDispacher.hpp"
+#include "celestia/middleend/lowering/LoweringContext.hpp"
+#include "celestia/middleend/ir/InstructionKind.hpp"
+#include "celestia/frontend/semantic/types/type.hpp"
+#include <string_view>
 
-// #include "celestia/frontend/ast/declaration/ImplementationDeclaration.hpp"
-// #include "celestia/frontend/ast/declaration/ModuleDeclaration.hpp"
-// #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
+namespace celestia::lowering {
+class Lowering {
+public:
+  explicit Lowering(LoweringContext &context) : context_(context) {}
+  void lower_module(hir::DeclId module_id);
 
-// #include "celestia/frontend/ast/expression/BinaryExpression.hpp"
-// #include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
+private:
+  LoweringContext &context_;
 
-// #include "celestia/middleend/lowering/LoweringContext.hpp"
-
-// namespace celestia::lowering {
-
-// class Lowering {
-// public:
-//   Lowering(LoweringContext &context) : context(context) {}
-
-//   void lower_module_declaration(const ast::ModuleDeclaration *node);
-
-// private:
-//   LoweringContext &context;
-
-//   void lower_variable_declaration(const ast::VariableDeclaration *node);
-
-//   void lower_struct_declaration(const ast::StructDeclaration *node);
-
-//   void lower_capability_declaration(const ast::CapabilityDeclaration *node);
-
-//   void lower_impl_declaration(const ast::ImplDeclaration *node);
-
-//   void lower_function_declaration(const ast::FunctionDeclaration *node);
-//   const semantic::FunctionType &get_function_type(const ast::FunctionDeclaration *node) const;
-//   void lower_function_parameters(const ast::FunctionDeclaration *node, ir::FunctionId function_id);
-
-//   void lower_declaration(const ast::Declaration *node);
-
-//   ir::ValueId lower_expression(const ast::Expression *node);
-
-//   ir::ValueId lower_number_literal(const ast::NumberLiteral *node);
-
-//   ir::ValueId lower_string_literal(const ast::StringLiteral *node);
-
-//   ir::ValueId lower_identifier(const ast::IdentifierExpressionNode *node);
-
-//   ir::ValueId lower_bool_literal(const ast::BoolLiteral *node);
-
-//   ir::ValueId lower_binary_expression(const ast::BinaryExpression *node);
-
-//   void lower_pattern(const ast::PatternNode *node, ir::ValueId value);
-
-//   ir::TypeId lower_type(semantic::TypeId type_id);
-
-//   AstDispatcher<Lowering, const ast::Expression> dispatcher;
-// };
-
-// } // namespace celestia::lowering
+  void lower_declaration(hir::DeclId id);
+  void declare_function(const hir::FunctionDeclaration &node);
+  void lower_function_body(const hir::FunctionDeclaration &node);
+  void lower_variable(const hir::VariableDeclaration &node);
+  void lower_block(const hir::BlockExpression &node);
+  void lower_statement(hir::StmtId id);
+  ir::ValueId lower_expression(hir::ExprId id);
+  ir::ValueId lower_number(const hir::NumberLiteral &node);
+  ir::ValueId lower_string(const hir::StringLiteral &node);
+  ir::ValueId lower_boolean(const hir::BooleanLiteral &node);
+  ir::ValueId lower_identifier(const hir::IdentifierExpression &node);
+  ir::ValueId lower_binary(const hir::BinaryExpression &node);
+  ir::TypeId lower_type(semantic::TypeId id);
+  ir::InstructionId emit(ir::InstructionKind kind, ir::ValueId result,
+                         std::vector<ir::ValueId> operands = {},
+                         std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data = {});
+};
+} // namespace celestia::lowering
