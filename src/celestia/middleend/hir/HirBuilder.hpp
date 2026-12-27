@@ -522,7 +522,7 @@ private:
       StructDeclaration result{
           .info = node_info(declaration),
           .name = build_declaration_name(declaration->name),
-          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->generic_parameters),
           .modifiers = modifiers,
       };
 
@@ -548,7 +548,7 @@ private:
       EnumDeclaration result{
           .info = node_info(declaration),
           .name = build_declaration_name(declaration->name),
-          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->generic_parameters),
           .modifiers = modifiers,
       };
 
@@ -575,7 +575,7 @@ private:
       CapabilityDeclaration result{
           .info = node_info(declaration),
           .name = build_declaration_name(declaration->name),
-          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->generic_parameters),
           .modifiers = modifiers,
       };
 
@@ -637,7 +637,7 @@ private:
       return hir_->declarations.add(TypeDeclaration{
           .info = node_info(declaration),
           .name = build_declaration_name(declaration->name),
-          .generic_parameters = build_generic_parameters(declaration->name ? declaration->name->parameters : std::vector<ast::GenericParameter *>{}),
+          .generic_parameters = build_generic_parameters(declaration->generic_parameters),
           .modifiers = modifiers,
       });
     }
