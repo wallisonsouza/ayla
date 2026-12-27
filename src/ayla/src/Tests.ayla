@@ -1,5 +1,8 @@
-let b: = 10
+identity: fun<T>(value: T) -> T {
+    return value
+}
 
-let : Int = 10
-
-let : = 10
+main: fun() {
+    let a = identity<Int>(10)
+    let b = identity<String>("hello")
+}
