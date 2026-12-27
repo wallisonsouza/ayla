@@ -11,7 +11,7 @@
 
 namespace celestia::compiler {
 
-enum class StageId { Lex, ModuleParser, BuiltinModule, Parser, HIRBuild, ModuleSetup, Resolver, Check, Lowering, Transpile, SymbolCollector };
+enum class StageId { Lex, ModuleParser, BuiltinModule, Parser, HIRBuild, ModuleSetup, Resolver, Check, Monomorphization, Lowering, Transpile, SymbolCollector };
 
 inline std::string_view stage_name(StageId id) {
   switch (id) {
@@ -23,6 +23,7 @@ inline std::string_view stage_name(StageId id) {
   case StageId::ModuleSetup: return "module_setup";
   case StageId::Resolver: return "resolver";
   case StageId::Check: return "check";
+  case StageId::Monomorphization: return "monomorphization";
   case StageId::Lowering: return "lowering";
   case StageId::Transpile: return "transpile";
   case StageId::SymbolCollector: return "symbol_collector";
