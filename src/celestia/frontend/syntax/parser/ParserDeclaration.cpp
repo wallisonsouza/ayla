@@ -34,7 +34,7 @@ Match<ast::Declaration *> Parser::parse_declaration() {
 
   tokens.add_checkpoint();
 
-  auto name_result = parse_generic_name();
+  auto name_result = parse_identifier_name();
 
   if (name_result.is_error()) {
     tokens.discard_checkpoint();
@@ -63,13 +63,13 @@ Match<ast::Declaration *> Parser::parse_declaration() {
 
   case TokenKind::FUN_KEYWORD: return upcast<ast::Declaration>(parse_function_declaration(name, prefixes));
 
-  case TokenKind::CAP_KEYWORD: return upcast<ast::Declaration>(parse_capability_declaration(name, prefixes));
+  case TokenKind::CAP_KEYWORD: { tokens.consume(); tokens.skip_trivia(); auto generics = parse_generic_parameters(); if (generics.is_error()) return Match<ast::Declaration *>::fail(); return upcast<ast::Declaration>(parse_capability_declaration(name, generics.is_ok() ? std::move(generics.value()) : std::vector<ast::GenericParameter *>{}, prefixes)); }
 
-  case TokenKind::STRUCT_KEYWORD: return upcast<ast::Declaration>(parse_struct_declaration(name, prefixes));
+  case TokenKind::STRUCT_KEYWORD: { tokens.consume(); tokens.skip_trivia(); auto generics = parse_generic_parameters(); if (generics.is_error()) return Match<ast::Declaration *>::fail(); return upcast<ast::Declaration>(parse_struct_declaration(name, generics.is_ok() ? std::move(generics.value()) : std::vector<ast::GenericParameter *>{}, prefixes)); }
 
-  case TokenKind::TYPE_KEYWORD: return upcast<ast::Declaration>(parse_type_declaration(name, prefixes));
+  case TokenKind::TYPE_KEYWORD: { tokens.consume(); tokens.skip_trivia(); auto generics = parse_generic_parameters(); if (generics.is_error()) return Match<ast::Declaration *>::fail(); return upcast<ast::Declaration>(parse_type_declaration(name, generics.is_ok() ? std::move(generics.value()) : std::vector<ast::GenericParameter *>{}, prefixes)); }
 
-  case TokenKind::ENUM_KEYWORD: return upcast<ast::Declaration>(parse_enum_declaration(name, prefixes));
+  case TokenKind::ENUM_KEYWORD: { tokens.consume(); tokens.skip_trivia(); auto generics = parse_generic_parameters(); if (generics.is_error()) return Match<ast::Declaration *>::fail(); return upcast<ast::Declaration>(parse_enum_declaration(name, generics.is_ok() ? std::move(generics.value()) : std::vector<ast::GenericParameter *>{}, prefixes)); }
 
   default: Panic::synchronize_declaration(context); return Match<ast::Declaration *>::fail();
   }
@@ -136,12 +136,9 @@ Match<ast::EnumVariantDeclaration *> Parser::parse_enum_variant() {
   return Match<ast::EnumVariantDeclaration *>::ok(context.get_ast().alloc<ast::EnumVariantDeclaration>(name, std::move(arguments)));
 }
 // Enum declaration
-Match<ast::EnumDeclaration *> Parser::parse_enum_declaration(ast::GenericName *name, prefix prefixes) {
+Match<ast::EnumDeclaration *> Parser::parse_enum_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes) {
 
   auto &tokens = context.tokens();
-
-  // enum
-  if (!tokens.match(TokenKind::ENUM_KEYWORD)) { return Match<ast::EnumDeclaration *>::no_match(); }
 
   tokens.skip_trivia();
 
@@ -156,7 +153,7 @@ Match<ast::EnumDeclaration *> Parser::parse_enum_declaration(ast::GenericName *n
     return Match<ast::EnumDeclaration *>::fail();
   }
 
-  return Match<ast::EnumDeclaration *>::ok(context.get_ast().alloc<ast::EnumDeclaration>(name, std::move(variants_result.value())));
+  return Match<ast::EnumDeclaration *>::ok(context.get_ast().alloc<ast::EnumDeclaration>(name, std::move(generic_parameters), std::move(variants_result.value())));
 }
 
 // Field declaration
@@ -246,7 +243,7 @@ Match<ast::Declaration *> Parser::parse_capability_member(prefix prefixes) {
 
   auto &tokens = context.tokens();
 
-  auto name_result = parse_generic_name();
+  auto name_result = parse_identifier_name();
 
   if (name_result.is_error()) { return Match<ast::Declaration *>::fail(); }
 
@@ -265,7 +262,8 @@ Match<ast::Declaration *> Parser::parse_capability_member(prefix prefixes) {
 
   switch (tokens.kind()) {
   case TokenKind::TYPE_KEYWORD: {
-    auto result = parse_type_declaration(name, prefixes);
+    tokens.consume(); tokens.skip_trivia(); auto generics = parse_generic_parameters();
+    auto result = parse_type_declaration(name, generics.is_ok() ? std::move(generics.value()) : std::vector<ast::GenericParameter *>{}, prefixes);
 
     if (result.is_error()) { return Match<ast::Declaration *>::fail(); }
 
@@ -285,12 +283,9 @@ Match<ast::Declaration *> Parser::parse_capability_member(prefix prefixes) {
 }
 
 // Capability declaration
-Match<ast::CapabilityDeclaration *> Parser::parse_capability_declaration(ast::GenericName *name, prefix prefixes) {
+Match<ast::CapabilityDeclaration *> Parser::parse_capability_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes) {
 
   auto &tokens = context.tokens();
-
-  // cap
-  if (!tokens.match(TokenKind::CAP_KEYWORD)) { return Match<ast::CapabilityDeclaration *>::no_match(); }
 
   tokens.skip_trivia();
 
@@ -340,26 +335,21 @@ Match<ast::CapabilityDeclaration *> Parser::parse_capability_declaration(ast::Ge
     return Match<ast::CapabilityDeclaration *>::fail();
   }
 
-  return Match<ast::CapabilityDeclaration *>::ok(context.get_ast().alloc<ast::CapabilityDeclaration>(name, std::move(members)));
+  return Match<ast::CapabilityDeclaration *>::ok(context.get_ast().alloc<ast::CapabilityDeclaration>(name, std::move(generic_parameters), std::move(members)));
 }
 
 // Type declaration
-Match<ast::TypeDeclaration *> Parser::parse_type_declaration(ast::GenericName *name, prefix prefixes) {
+Match<ast::TypeDeclaration *> Parser::parse_type_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes) {
 
   auto &tokens = context.tokens();
 
-  if (!tokens.match(TokenKind::TYPE_KEYWORD)) { return Match<ast::TypeDeclaration *>::no_match(); }
-
-  return Match<ast::TypeDeclaration *>::ok(context.get_ast().alloc<ast::TypeDeclaration>(name));
+  return Match<ast::TypeDeclaration *>::ok(context.get_ast().alloc<ast::TypeDeclaration>(name, std::move(generic_parameters)));
 }
 
 // Struct declaration
-Match<ast::StructDeclaration *> Parser::parse_struct_declaration(ast::GenericName *name, prefix prefixes) {
+Match<ast::StructDeclaration *> Parser::parse_struct_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes) {
 
   auto &tokens = context.tokens();
-
-  // struct
-  if (!tokens.match(TokenKind::STRUCT_KEYWORD)) { return Match<ast::StructDeclaration *>::no_match(); }
 
   tokens.skip_trivia();
 
@@ -452,6 +442,6 @@ Match<ast::StructDeclaration *> Parser::parse_struct_declaration(ast::GenericNam
     return Match<ast::StructDeclaration *>::fail();
   }
 
-  return Match<ast::StructDeclaration *>::ok(context.get_ast().alloc<ast::StructDeclaration>(name, std::move(compositions), std::move(fields)));
+  return Match<ast::StructDeclaration *>::ok(context.get_ast().alloc<ast::StructDeclaration>(name, std::move(generic_parameters), std::move(compositions), std::move(fields)));
 }
 } // namespace celestia::syntax
