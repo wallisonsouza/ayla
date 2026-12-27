@@ -6,6 +6,7 @@
 #include "celestia/frontend/semantic/resolver/ResolverStage.hpp"
 #include "celestia/frontend/syntax/lexer/LexerStage.hpp"
 #include "celestia/frontend/syntax/parser/ParserStage.hpp"
+#include "celestia/frontend/semantic/module/ModuleSetupStage.hpp"
 #include "celestia/middleend/hir/HirBuilderStage.hpp"
 #include "celestia/middleend/lowering/LoweringStage.hpp"
 
@@ -31,7 +32,9 @@ CompilationRules CompilationRules::normal() {
 
   rules.add<HirBuilderStage>(StageId::HIRBuild, {StageId::Parser});
 
-  rules.add<SymbolCollectorStage>(StageId::SymbolCollector, {StageId::HIRBuild});
+  rules.add<ModuleSetupStage>(StageId::ModuleSetup, {StageId::HIRBuild});
+
+  rules.add<SymbolCollectorStage>(StageId::SymbolCollector, {StageId::ModuleSetup});
 
   rules.add<ResolverStage>(StageId::Resolver, {StageId::SymbolCollector});
 
