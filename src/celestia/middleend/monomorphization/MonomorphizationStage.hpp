@@ -1,6 +1,7 @@
 #pragma once
 
 #include "celestia/compiler/CompilationUnit.hpp"
+#include "celestia/compiler/Compiler.hpp"
 #include "celestia/compiler/Stage.hpp"
 #include "celestia/middleend/monomorphization/Monomorphizer.hpp"
 
