@@ -154,6 +154,10 @@ invalid_array_index: fun() {
 // ------------------------------------------------------------
 // Structs and member access
 
+Box: struct<T> {
+    value: T
+}
+
 Player: struct {
     health: Int
     name: String
