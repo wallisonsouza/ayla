@@ -1,7 +1,6 @@
 #include "celestia/compiler/CompilerEnvironment.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
-#include "debug/Trace.hpp"
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostic.hpp"
 #include <type_traits>
 #include <variant>
@@ -145,9 +144,9 @@ TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
           if (type.is_valid()) {
             node.type = type;
             if (node.symbol.is_valid()) context.get_env().symbols.get(node.symbol).type = type;
-            debug::Trace::log(debug::Category::TypeChecker, "Binding '{}' -> {}", node.name.text, diagnostics::describe_type(context, type));
+            
           } else {
-            debug::Trace::log(debug::Category::TypeChecker, "Binding '{}' has no inferred type yet", node.name.text);
+            
           }
           return type;
         } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
@@ -161,7 +160,7 @@ TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
         }
       },
       hir_.patterns.get(id));
-  if (result.is_valid()) debug::Trace::log(debug::Category::TypeChecker, "Pattern type -> {}", diagnostics::describe_type(context, result));
+  if (result.is_valid()) 
   return result;
 }
 
@@ -176,7 +175,7 @@ void TypeChecker::bind_pattern(hir::PatternId id, TypeId type) {
   if (auto *named = std::get_if<hir::NamedPattern>(&hir_.patterns.get(id))) {
     if (named->symbol.is_valid()) context.get_env().symbols.get(named->symbol).type = type;
 
-    debug::Trace::log(debug::Category::TypeChecker, "Binding '{}' -> {}", named->name.text, diagnostics::describe_type(context, type));
+    
   }
 }
 
@@ -198,11 +197,11 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
           return TypeId::invalid();
         } else if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
           if (!node.symbol.is_valid()) {
-            debug::Trace::log(debug::Category::TypeChecker, "Identifier '{}' has no resolved symbol", node.name.text);
+            
             return TypeId::invalid();
           }
           TypeId type = context.get_env().symbols.get(node.symbol).type;
-          debug::Trace::log(debug::Category::TypeChecker, "Identifier '{}' -> symbol {} : {}", node.name.text, node.symbol.index(), diagnostics::describe_type(context, type));
+          
           return type;
         } else if constexpr (std::is_same_v<T, hir::BinaryExpression>)
           return check_binary(node);
@@ -277,10 +276,10 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
   if (result.is_valid()) {
     set_type(id, result);
     TypeId checked = check_expected(result, expected, std::visit([](const auto &node) { return node.info.slice; }, hir_.expressions.get(id)));
-    if (checked.is_valid()) debug::Trace::log(debug::Category::TypeChecker, "Expression inferred as {}", diagnostics::describe_type(context, checked));
+    if (checked.is_valid()) 
     return checked;
   }
-  debug::Trace::log(debug::Category::TypeChecker, "Expression type could not be determined");
+  
   return result;
 }
 
@@ -290,7 +289,7 @@ TypeId TypeChecker::check_binary(hir::BinaryExpression &node) {
 
   if (!lhs.is_valid() || !rhs.is_valid()) return TypeId::invalid();
 
-  debug::Trace::log(debug::Category::TypeChecker, "Binary '{}' : {} and {}", binary_operation_string(node.operation), diagnostics::describe_type(context, lhs), diagnostics::describe_type(context, rhs));
+  
 
   TypeId result = binary_result_type(node.operation, lhs, rhs);
 
@@ -299,7 +298,7 @@ TypeId TypeChecker::check_binary(hir::BinaryExpression &node) {
     const SourceSlice rhs_slice = std::visit([](const auto &expression) { return expression.info.slice; }, hir_.expressions.get(node.rhs));
     diagnostics::report_invalid_binary(context, node.info.slice, lhs_slice, rhs_slice, node.operation, lhs, rhs);
   } else {
-    debug::Trace::log(debug::Category::TypeChecker, "Binary result -> {}", diagnostics::describe_type(context, result));
+    
   }
 
   return result;
@@ -325,7 +324,7 @@ TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::Membe
   for (size_t i = 0; i < node.arguments.size(); ++i) {
     const TypeId expected = variant->payload[i];
 
-    debug::Trace::log(debug::Category::TypeChecker, "Enum variant '{}.{}' argument {} expects {}", diagnostics::describe_type(context, enum_id), variant->name, i, diagnostics::describe_type(context, expected));
+    
 
     const TypeId actual = check_expression(node.arguments[i], ExpectedType{expected, node.info.slice});
     if (!actual.is_valid()) return TypeId::invalid();
@@ -337,12 +336,12 @@ TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::Membe
     }
   }
 
-  debug::Trace::log(debug::Category::TypeChecker, "Enum constructor '{}.{}' -> {}", diagnostics::describe_type(context, enum_id), variant->name, diagnostics::describe_type(context, enum_id));
+  
   return enum_id;
 }
 
 TypeId TypeChecker::check_call(hir::CallExpression &node) {
-  debug::Trace::log(debug::Category::TypeChecker, "Checking call with {} arguments", node.arguments.size());
+  
 
   // Enum constructors are a semantic case of CallExpression, not FunctionTypes.
   auto &callee_expression = hir_.expressions.get(node.callee);
@@ -475,7 +474,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   if (!return_type.is_valid()) return TypeId::invalid();
 
   for (size_t i = 0; i < node.arguments.size(); ++i) {
-    debug::Trace::log(debug::Category::TypeChecker, "Argument {} expects {}", i, diagnostics::describe_type(context, parameter_types[i]));
+    
 
     if (!function.generic_parameters.empty()) {
       if (!is_assignable(parameter_types[i], actual_argument_types[i])) {
@@ -489,7 +488,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
     if (!actual.is_valid() || !is_assignable(parameter_types[i], actual)) return TypeId::invalid();
   }
 
-  debug::Trace::log(debug::Category::TypeChecker, "Call result -> {}", diagnostics::describe_type(context, return_type));
+  
   return return_type;
 }
 
