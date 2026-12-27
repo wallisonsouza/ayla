@@ -206,10 +206,10 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix pref
 
   auto pattern_result = parse_pattern();
 
-  if (pattern_result.is_error() || pattern_result.is_no_match()) {
+  if (pattern_result.is_error()) { return Match<ast::VariableDeclaration *>::fail(); }
 
+  if (pattern_result.is_no_match()) {
     parser::diagnostics::report_expected_pattern(context);
-
     return Match<ast::VariableDeclaration *>::fail();
   }
 
