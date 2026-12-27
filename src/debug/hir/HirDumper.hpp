@@ -179,7 +179,10 @@ private:
       } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
         line(d, "ModuleInit"); dump_expression(p, n.body, d + 1);
       } else if constexpr (std::is_same_v<T, hir::ImportDeclaration>) {
-        line(d, "Import '" + n.path + "'");
+        std::string label = "Import '" + n.name.text + "'";
+        if (n.has_path) label += " from '" + n.path + "'";
+        if (n.has_alias) label += " as '" + n.alias + "'";
+        line(d, label);
       } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
         line(d, "Capability '" + n.name.text + "' [symbol=" + symbol(n.symbol) + "]");
         for (auto child : n.members) dump_declaration(p, child, d + 1);
