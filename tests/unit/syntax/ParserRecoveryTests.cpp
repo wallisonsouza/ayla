@@ -1,10 +1,11 @@
-#include "semantic/TestCompilation.hpp"
+#include "../semantic/TestCompilation.hpp"
 
 #include "celestia/diagnostic/Diagnostic.hpp"
 #include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/ModuleDeclaration.hpp"
 #include "celestia/frontend/ast/expression/BlockExpression.hpp"
 #include "celestia/frontend/ast/expression/IfExpression.hpp"
+#include "celestia/frontend/ast/statements/ExpressionStatementNode.hpp"
 #include "celestia/frontend/ast/RootNode.hpp"
 
 #include <gtest/gtest.h>
@@ -238,7 +239,10 @@ main: fun() {
 
   ASSERT_FALSE(function->body->items.empty());
 
-  auto *conditional = dynamic_cast<ast::IfExpression *>(function->body->items.front());
+  auto *statement = dynamic_cast<ast::ExpressionStatement *>(function->body->items.front());
+  ASSERT_NE(statement, nullptr);
+
+  auto *conditional = dynamic_cast<ast::IfExpression *>(statement->expression);
   ASSERT_NE(conditional, nullptr);
 
   auto *inner_block = dynamic_cast<ast::BlockExpression *>(conditional->then_block);
