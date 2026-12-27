@@ -160,7 +160,6 @@ TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
         }
       },
       hir_.patterns.get(id));
-  if (result.is_valid()) 
   return result;
 }
 
@@ -175,7 +174,6 @@ void TypeChecker::bind_pattern(hir::PatternId id, TypeId type) {
   if (auto *named = std::get_if<hir::NamedPattern>(&hir_.patterns.get(id))) {
     if (named->symbol.is_valid()) context.get_env().symbols.get(named->symbol).type = type;
 
-    
   }
 }
 
@@ -276,7 +274,6 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
   if (result.is_valid()) {
     set_type(id, result);
     TypeId checked = check_expected(result, expected, std::visit([](const auto &node) { return node.info.slice; }, hir_.expressions.get(id)));
-    if (checked.is_valid()) 
     return checked;
   }
   
@@ -288,8 +285,6 @@ TypeId TypeChecker::check_binary(hir::BinaryExpression &node) {
   TypeId rhs = check_expression(node.rhs);
 
   if (!lhs.is_valid() || !rhs.is_valid()) return TypeId::invalid();
-
-  
 
   TypeId result = binary_result_type(node.operation, lhs, rhs);
 
@@ -324,8 +319,6 @@ TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::Membe
   for (size_t i = 0; i < node.arguments.size(); ++i) {
     const TypeId expected = variant->payload[i];
 
-    
-
     const TypeId actual = check_expression(node.arguments[i], ExpectedType{expected, node.info.slice});
     if (!actual.is_valid()) return TypeId::invalid();
 
@@ -336,12 +329,10 @@ TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::Membe
     }
   }
 
-  
   return enum_id;
 }
 
 TypeId TypeChecker::check_call(hir::CallExpression &node) {
-  
 
   // Enum constructors are a semantic case of CallExpression, not FunctionTypes.
   auto &callee_expression = hir_.expressions.get(node.callee);
@@ -474,7 +465,6 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   if (!return_type.is_valid()) return TypeId::invalid();
 
   for (size_t i = 0; i < node.arguments.size(); ++i) {
-    
 
     if (!function.generic_parameters.empty()) {
       if (!is_assignable(parameter_types[i], actual_argument_types[i])) {
@@ -488,7 +478,6 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
     if (!actual.is_valid() || !is_assignable(parameter_types[i], actual)) return TypeId::invalid();
   }
 
-  
   return return_type;
 }
 
