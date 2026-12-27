@@ -26,8 +26,6 @@ TypeId TypeChecker::check_variable(hir::VariableDeclaration &node) {
   // do not check it again, since that would resolve annotations and diagnostics twice.
   bind_pattern(node.pattern, declared);
 
-  
-
   return context.get_env().builtins.void_type;
 }
 
@@ -87,7 +85,7 @@ TypeId TypeChecker::make_function_type(hir::FunctionDeclaration &node) {
 }
 
 TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
-  
+
   TypeId function_id = make_function_type(node);
   if (!function_id.is_valid()) return TypeId::invalid();
 
@@ -106,13 +104,10 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
   }
   if (flow.falls_through && function.return_type.is_valid() && function.return_type != context.get_env().builtins.void_type) {
 
-    const SourceSlice incomplete_path_slice = flow.missing_return_slice.end.offset > flow.missing_return_slice.begin.offset
-                                                   ? flow.missing_return_slice
-                                                   : node.name.info.slice;
+    const SourceSlice incomplete_path_slice = flow.missing_return_slice.end.offset > flow.missing_return_slice.begin.offset ? flow.missing_return_slice : node.name.info.slice;
     diagnostics::report_missing_return(context, node.name.info.slice, incomplete_path_slice, node.symbol);
   }
 
-  
   return function_id;
 }
 

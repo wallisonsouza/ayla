@@ -1,7 +1,7 @@
 #include "celestia/compiler/CompilerEnvironment.hpp"
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
-#include "celestia/frontend/semantic/types/type.hpp"
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostic.hpp"
+#include "celestia/frontend/semantic/types/type.hpp"
 #include <type_traits>
 #include <variant>
 
@@ -41,7 +41,8 @@ TypeId TypeChecker::check_generic_application(hir::GenericApplicationExpression 
 
   const auto &function = static_cast<const FunctionType &>(base);
   if (function.generic_parameters.size() != node.arguments.size()) {
-    diagnostics::report_invalid_type(context, node.info.slice, "wrong number of generic arguments: expected " + std::to_string(function.generic_parameters.size()) + ", found " + std::to_string(node.arguments.size()));
+    diagnostics::report_invalid_type(context, node.info.slice,
+                                     "wrong number of generic arguments: expected " + std::to_string(function.generic_parameters.size()) + ", found " + std::to_string(node.arguments.size()));
     return TypeId::invalid();
   }
   if (function.generic_parameters.empty()) {
@@ -135,7 +136,7 @@ TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
             TypeId annotated = resolve_type(node.annotation);
             if (!annotated.is_valid()) return TypeId::invalid();
             if (type.is_valid() && !is_assignable(type, annotated)) {
-              diagnostics::report_type_mismatch(context,node.info.slice, type, annotated, node.info.slice);
+              diagnostics::report_type_mismatch(context, node.info.slice, type, annotated, node.info.slice);
               return TypeId::invalid();
             }
             type = annotated;
@@ -144,9 +145,8 @@ TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
           if (type.is_valid()) {
             node.type = type;
             if (node.symbol.is_valid()) context.get_env().symbols.get(node.symbol).type = type;
-            
+
           } else {
-            
           }
           return type;
         } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
@@ -173,7 +173,6 @@ void TypeChecker::bind_pattern(hir::PatternId id, TypeId type) {
   // identifies the variant itself, so it must not receive the scrutinee type.
   if (auto *named = std::get_if<hir::NamedPattern>(&hir_.patterns.get(id))) {
     if (named->symbol.is_valid()) context.get_env().symbols.get(named->symbol).type = type;
-
   }
 }
 
@@ -194,12 +193,9 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
           diagnostics::report_invalid_type(context, node.info.slice, "cannot infer the type of null without an expected type");
           return TypeId::invalid();
         } else if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
-          if (!node.symbol.is_valid()) {
-            
-            return TypeId::invalid();
-          }
+          if (!node.symbol.is_valid()) { return TypeId::invalid(); }
           TypeId type = context.get_env().symbols.get(node.symbol).type;
-          
+
           return type;
         } else if constexpr (std::is_same_v<T, hir::BinaryExpression>)
           return check_binary(node);
@@ -208,7 +204,8 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
           if (!operand.is_valid()) return operand;
           if (node.operation == UnaryOperation::Not) {
             if (!is_same_type(operand, context.get_env().builtins.bool_type)) {
-              diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.operand)), context.get_env().builtins.bool_type, operand, node.info.slice);
+              diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.operand)), context.get_env().builtins.bool_type, operand,
+                                                node.info.slice);
               return TypeId::invalid();
             }
             return context.get_env().builtins.bool_type;
@@ -222,7 +219,9 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
           TypeId target = check_expression(node.target);
           TypeId value = check_expression(node.value, ExpectedType{target, node.info.slice});
           if (!target.is_valid() || !value.is_valid() || !is_assignable(target, value)) {
-            if (target.is_valid() && value.is_valid()) diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.value)), target, value, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.target)));
+            if (target.is_valid() && value.is_valid())
+              diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.value)), target, value,
+                                                std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.target)));
             return TypeId::invalid();
           }
           return target;
@@ -276,7 +275,7 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
     TypeId checked = check_expected(result, expected, std::visit([](const auto &node) { return node.info.slice; }, hir_.expressions.get(id)));
     return checked;
   }
-  
+
   return result;
 }
 
@@ -293,7 +292,6 @@ TypeId TypeChecker::check_binary(hir::BinaryExpression &node) {
     const SourceSlice rhs_slice = std::visit([](const auto &expression) { return expression.info.slice; }, hir_.expressions.get(node.rhs));
     diagnostics::report_invalid_binary(context, node.info.slice, lhs_slice, rhs_slice, node.operation, lhs, rhs);
   } else {
-    
   }
 
   return result;
@@ -312,7 +310,8 @@ TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::Membe
   }
 
   if (variant->payload.size() != node.arguments.size()) {
-    diagnostics::report_invalid_type(context, node.info.slice, "enum variant '" + variant->name + "' expects " + std::to_string(variant->payload.size()) + " argument(s), found " + std::to_string(node.arguments.size()));
+    diagnostics::report_invalid_type(context, node.info.slice,
+                                     "enum variant '" + variant->name + "' expects " + std::to_string(variant->payload.size()) + " argument(s), found " + std::to_string(node.arguments.size()));
     return TypeId::invalid();
   }
 
@@ -440,7 +439,8 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
       actual_argument_types.push_back(actual);
 
       if (!infer(infer, function.params[i], actual)) {
-        diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.arguments[i])), function.params[i], actual, expected_type_slices[i]);
+        diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.arguments[i])), function.params[i], actual,
+                                          expected_type_slices[i]);
         return TypeId::invalid();
       }
     }
@@ -468,7 +468,8 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
 
     if (!function.generic_parameters.empty()) {
       if (!is_assignable(parameter_types[i], actual_argument_types[i])) {
-        diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.arguments[i])), parameter_types[i], actual_argument_types[i], expected_type_slices[i]);
+        diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.arguments[i])), parameter_types[i], actual_argument_types[i],
+                                          expected_type_slices[i]);
         return TypeId::invalid();
       }
       continue;
@@ -488,7 +489,8 @@ TypeId TypeChecker::check_if(hir::IfExpression &node, ExpectedType expected) {
   if (!then_type.is_valid()) return TypeId::invalid();
   if (!node.else_branch.is_valid()) {
     if (!is_same_type(then_type, context.get_env().builtins.void_type)) {
-      diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.then_branch)), context.get_env().builtins.void_type, then_type, node.info.slice);
+      diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.then_branch)), context.get_env().builtins.void_type, then_type,
+                                        node.info.slice);
       return TypeId::invalid();
     }
     return context.get_env().builtins.void_type;
@@ -498,7 +500,7 @@ TypeId TypeChecker::check_if(hir::IfExpression &node, ExpectedType expected) {
   if (expected.is_valid()) return expected.type;
   if (is_assignable(then_type, else_type)) return then_type;
   if (is_assignable(else_type, then_type)) return else_type;
-  diagnostics::report_type_mismatch(context,node.info.slice, then_type, else_type, node.info.slice);
+  diagnostics::report_type_mismatch(context, node.info.slice, then_type, else_type, node.info.slice);
   return TypeId::invalid();
 }
 
@@ -626,10 +628,7 @@ FlowResult TypeChecker::analyze_flow_block(hir::BlockExpression &node) {
   auto append = [&flow](FlowResult next) {
     flow.returns |= next.returns;
     flow.diverges |= next.diverges;
-    if (flow.falls_through && next.falls_through &&
-        flow.missing_return_slice.end.offset <= flow.missing_return_slice.begin.offset) {
-      flow.missing_return_slice = next.missing_return_slice;
-    }
+    if (flow.falls_through && next.falls_through && flow.missing_return_slice.end.offset <= flow.missing_return_slice.begin.offset) { flow.missing_return_slice = next.missing_return_slice; }
     flow.falls_through &= next.falls_through;
   };
   for (const auto &item : node.items) {
@@ -675,9 +674,7 @@ FlowResult TypeChecker::analyze_flow_expression(hir::ExprId id) {
   auto &expression = hir_.expressions.get(id);
   if (auto *conditional = std::get_if<hir::IfExpression>(&expression)) {
     FlowResult then_flow = analyze_flow_expression(conditional->then_branch);
-    FlowResult else_flow = conditional->else_branch.is_valid()
-                               ? analyze_flow_expression(conditional->else_branch)
-                               : FlowResult{};
+    FlowResult else_flow = conditional->else_branch.is_valid() ? analyze_flow_expression(conditional->else_branch) : FlowResult{};
 
     FlowResult result{
         .falls_through = then_flow.falls_through || else_flow.falls_through,
@@ -685,25 +682,17 @@ FlowResult TypeChecker::analyze_flow_expression(hir::ExprId id) {
         .diverges = then_flow.diverges || else_flow.diverges,
     };
 
-    auto expression_slice = [this](hir::ExprId branch) {
-      return std::visit([](const auto &node) { return node.info.slice; }, hir_.expressions.get(branch));
-    };
-    auto has_slice = [](SourceSlice slice) {
-      return slice.end.offset > slice.begin.offset;
-    };
+    auto expression_slice = [this](hir::ExprId branch) { return std::visit([](const auto &node) { return node.info.slice; }, hir_.expressions.get(branch)); };
+    auto has_slice = [](SourceSlice slice) { return slice.end.offset > slice.begin.offset; };
 
     if (!conditional->else_branch.is_valid() && result.falls_through) {
       // Without an else branch, the condition-false path always reaches the
       // next statement, even when the then branch returns.
       result.missing_return_slice = conditional->keyword_slice;
     } else if (then_flow.falls_through) {
-      result.missing_return_slice = has_slice(then_flow.missing_return_slice)
-                                        ? then_flow.missing_return_slice
-                                        : expression_slice(conditional->then_branch);
+      result.missing_return_slice = has_slice(then_flow.missing_return_slice) ? then_flow.missing_return_slice : expression_slice(conditional->then_branch);
     } else if (else_flow.falls_through) {
-      result.missing_return_slice = has_slice(else_flow.missing_return_slice)
-                                        ? else_flow.missing_return_slice
-                                        : expression_slice(conditional->else_branch);
+      result.missing_return_slice = has_slice(else_flow.missing_return_slice) ? else_flow.missing_return_slice : expression_slice(conditional->else_branch);
     }
 
     return result;
