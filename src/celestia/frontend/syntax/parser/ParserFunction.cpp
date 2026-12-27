@@ -78,13 +78,18 @@ Match<ast::BlockExpression *> Parser::parse_function_body(bool required) {
   return result.map([](ast::Expression *expression) { return static_cast<ast::BlockExpression *>(expression); });
 }
 // Function declaration
-Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::GenericName *name, prefix prefixes, bool require_body) {
+Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::Identifier *name, prefix prefixes, bool require_body) {
 
   auto &tokens = context.tokens();
 
   
 
   if (!tokens.match(TokenKind::FUN_KEYWORD)) return Match<ast::FunctionDeclaration *>::no_match();
+
+  tokens.skip_trivia();
+
+  auto generic_parameters = parse_generic_parameters();
+  if (generic_parameters.is_error()) return Match<ast::FunctionDeclaration *>::fail();
 
   tokens.skip_trivia();
 
@@ -104,7 +109,7 @@ Match<ast::FunctionDeclaration *> Parser::parse_function_declaration(ast::Generi
 
   auto *body_value = body.is_ok() ? body.value() : nullptr;
 
-  return Match<ast::FunctionDeclaration *>::ok(context.get_ast().alloc<ast::FunctionDeclaration>(name, std::move(parameters.value()), return_type_value, body_value));
+  return Match<ast::FunctionDeclaration *>::ok(context.get_ast().alloc<ast::FunctionDeclaration>(name, generic_parameters.is_ok() ? std::move(generic_parameters.value()) : std::vector<ast::GenericParameter *>{}, std::move(parameters.value()), return_type_value, body_value));
 }
 
 } // namespace celestia::syntax
