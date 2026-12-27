@@ -520,8 +520,7 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
     
 
     if (token_kind == TokenKind::LESS) {
-      
-
+      const auto diagnostic_checkpoint = context.diagnostics().checkpoint();
       tokens.add_checkpoint();
 
       auto *generic = parse_generic_application(expr);
@@ -552,8 +551,7 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
       }
 
       tokens.rollback_checkpoint();
-
-      
+      context.diagnostics().rollback(diagnostic_checkpoint);
     }
 
     auto *info = context.operators().get(token_kind);
