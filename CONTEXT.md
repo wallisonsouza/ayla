@@ -6,7 +6,7 @@
 
 - Repositório: https://github.com/wallisonsouza/ayla
 - Branch de trabalho: `feature/hir-semantic-pipeline`
-- Último commit analisado: `1e5c4fea675f531db14e6049f97ab8608aa37fe8` (`Add control-flow analysis to type checker`, 2026-12-26).
+- Último commit analisado: `e0d05dac1255a787d76ab3c1b55887fb1bb2bff6` (migração dos parâmetros genéricos para o tipo declarado).
 - Ayla é uma linguagem experimental inspirada em C, compilador em C++23.
 - Build: CMake (>= 3.28), ICU e GoogleTest para testes; executar testes com `ctest --test-dir build --output-on-failure`.
 
@@ -24,6 +24,20 @@ Pipeline normal em `src/celestia/compiler/CompilationRules.cpp`:
 - Verificação: `frontend/semantic/checker/TypeChecker.hpp`, dividido em arquivos `TypeChecker*.cpp`.
 - Diagnósticos são acumulados em `CompilationUnit::diagnostics` via `DiagnosticContext::report()`; `all()` retorna o vetor completo.
 - `CheckStage::run()` cria `SemanticContext` e executa `TypeChecker::check_root()`.
+
+## Sintaxe de parâmetros genéricos (2026-12-27)
+
+A sintaxe de declaração foi alterada para manter os nomes name-first e colocar os parâmetros genéricos depois da keyword de tipo:
+
+- Função: `identity: fun<T>(value: T) -> T { ... }`
+- Struct: `Box: struct<T> { value: T }`
+- Enum/capability/type seguem o mesmo padrão: `Name: enum<T>`, `Name: cap<T>`, `Name: type<T>`.
+- Métodos em `impl` e membros de `cap` usam generics depois de `fun`.
+- Parâmetros genéricos agora são campos próprios nas declarações AST; HIR continua armazenando `generic_parameters`, sem depender de `GenericName`.
+- A aplicação explícita continua igual: `identity<String>(value)` e `Array<Int>`.
+- O sincronizador do parser reconhece declarações name-first por `IDENTIFIER COLON`, sem precisar olhar dentro de `<...>`.
+
+A sintaxe antiga `identity<T>: fun` não é mais aceita. Build e testes ainda precisam ser executados localmente após sincronizar a branch.
 
 ## Semântica de genéricos observada
 
