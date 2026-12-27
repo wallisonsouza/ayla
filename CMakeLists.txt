@@ -91,6 +91,7 @@ if(BUILD_TESTING)
 
     add_executable(ayla_unit_tests
         tests/unit/semantic/TypeCheckerTests.cpp
+        tests/unit/syntax/ParserRecoveryTests.cpp
     )
 
     target_link_libraries(ayla_unit_tests PRIVATE
