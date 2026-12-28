@@ -152,8 +152,6 @@ ir::ValueId Lowering::lower_binary(const hir::BinaryExpression &node) {
   emit(kind, result, {lhs, rhs});
   return result;
 }
-} // namespace celestia::lowering
-
 ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
   const auto condition = lower_expression(node.condition);
   if (!condition.is_valid()) return ir::ValueId::invalid();
@@ -189,3 +187,5 @@ ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
   context_.block = merge_block;
   return ir::ValueId::invalid();
 }
+
+} // namespace celestia::lowering
