@@ -258,41 +258,53 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
     const auto item_start = tokens.position();
 
     ast::BlockItem *item = nullptr;
-    auto declaration = parse_declaration();
 
-    if (declaration.is_ok()) {
-      item = declaration.value();
-    } else if (declaration.is_error()) {
-
-      // Do not let a broken declaration consume the rest of the block.
-      // Also guarantee progress if the declaration parser failed without
-      // consuming anything.
-      if (tokens.position() == item_start && !tokens.check(TokenKind::CLOSE_BRACE) && !tokens.check(TokenKind::UNDERSCORE) && !tokens.is_end()) { tokens.consume(); }
-
-      Panic::synchronize_block_item(context);
-      continue;
+    // Dispatch return statements before speculative declaration parsing.
+    // This keeps statement keywords out of the declaration parser entirely.
+    if (tokens.check(TokenKind::RETURN_KEYWORD)) {
+      auto statement = parse_return_statement();
+      if (!statement.is_ok()) {
+        Panic::synchronize_block_item(context);
+        continue;
+      }
+      item = statement.value();
     } else {
-      auto statement = parse_statement();
+      auto declaration = parse_declaration();
 
-      if (statement.is_ok()) {
-        item = statement.value();
-      } else if (statement.is_error()) {
+      if (declaration.is_ok()) {
+        item = declaration.value();
+      } else if (declaration.is_error()) {
+
+        // Do not let a broken declaration consume the rest of the block.
+        // Also guarantee progress if the declaration parser failed without
+        // consuming anything.
+        if (tokens.position() == item_start && !tokens.check(TokenKind::CLOSE_BRACE) && !tokens.check(TokenKind::UNDERSCORE) && !tokens.is_end()) { tokens.consume(); }
 
         Panic::synchronize_block_item(context);
         continue;
       } else {
-        auto expression = parse_expression();
+        auto statement = parse_statement();
 
-        if (expression.is_ok()) {
-          item = expression.value();
-        } else {
-
-          if (expression.is_no_match()) parser::diagnostics::report_unexpected(context);
-
-          if (tokens.position() == item_start && !tokens.check(TokenKind::CLOSE_BRACE) && !tokens.check(TokenKind::UNDERSCORE) && !tokens.is_end()) { tokens.consume(); }
+        if (statement.is_ok()) {
+          item = statement.value();
+        } else if (statement.is_error()) {
 
           Panic::synchronize_block_item(context);
           continue;
+        } else {
+          auto expression = parse_expression();
+
+          if (expression.is_ok()) {
+            item = expression.value();
+          } else {
+
+            if (expression.is_no_match()) parser::diagnostics::report_unexpected(context);
+
+            if (tokens.position() == item_start && !tokens.check(TokenKind::CLOSE_BRACE) && !tokens.check(TokenKind::UNDERSCORE) && !tokens.is_end()) { tokens.consume(); }
+
+            Panic::synchronize_block_item(context);
+            continue;
+          }
         }
       }
     }
