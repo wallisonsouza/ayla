@@ -19,6 +19,7 @@
 #include "celestia/frontend/ast/expression/WhileExpression.hpp"
 
 #include "celestia/frontend/ast/statements/ExpressionStatementNode.hpp"
+#include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
 
 #include "celestia/frontend/syntax/parser/Panic.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
