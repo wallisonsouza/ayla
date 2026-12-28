@@ -1,4 +1,5 @@
 #include "celestia/middleend/monomorphization/Monomorphizer.hpp"
+#include "celestia/diagnostic/Diagnostic.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -13,6 +14,12 @@ namespace {
 
 using TypeMap = std::unordered_map<semantic::TypeId, semantic::TypeId>;
 using SymbolMap = std::unordered_map<semantic::SymbolId, semantic::SymbolId>;
+using InstantiationKey = std::string;
+using InstantiationChainEntry = std::pair<semantic::SymbolId, std::vector<semantic::TypeId>>;
+using InstantiationChain = std::vector<InstantiationChainEntry>;
+using InstantiationAncestry = std::unordered_map<InstantiationKey, InstantiationChain>;
+
+enum class AddInstantiationResult { Ignored, Added, RejectedGrowing };
 
 // Canonical identities include module paths and recursively encoded generic
 // arguments. They are deliberately independent from allocation-order IDs.
@@ -433,8 +440,6 @@ struct Cloner {
   }
 };
 
-using InstantiationKey = std::string;
-
 InstantiationKey key_for(semantic::SymbolId function, const std::vector<semantic::TypeId> &arguments) {
   std::string key = std::to_string(function.index());
   for (const auto argument : arguments) key += ":" + std::to_string(argument.index());
@@ -484,53 +489,94 @@ bool structurally_contains(semantic::TypeId container, semantic::TypeId target,
   return false;
 }
 
-bool add_instantiation(hir::HIR &program, semantic::SymbolId function,
+AddInstantiationResult add_instantiation(hir::HIR &program, semantic::SymbolId function,
                        const std::vector<semantic::TypeId> &arguments,
-                       const semantic::TypeManager &types) {
-  if (!function.is_valid() || arguments.empty()) return false;
+                       const semantic::TypeManager &types,
+                       const InstantiationChain &ancestry,
+                       InstantiationAncestry &ancestries) {
+  if (!function.is_valid() || arguments.empty()) return AddInstantiationResult::Ignored;
   if (!std::all_of(arguments.begin(), arguments.end(),
                    [&](semantic::TypeId argument) { return is_concrete_type(argument, types); }))
-    return false;
+    return AddInstantiationResult::Ignored;
 
   const auto key = key_for(function, arguments);
   const auto found = std::find_if(program.generic_instantiations.begin(), program.generic_instantiations.end(),
                                   [&](const auto &entry) { return key_for(entry.function, entry.arguments) == key; });
-  if (found != program.generic_instantiations.end()) return false;
+  if (found != program.generic_instantiations.end()) return AddInstantiationResult::Ignored;
 
-  // Reject strictly growing self-instantiation chains such as f<Int>() ->
-  // f<Box<Int>> -> f<Box<Box<Int>>>. These can never reach a fixed point.
-  for (const auto &existing : program.generic_instantiations) {
-    if (existing.function != function || existing.arguments.size() != arguments.size()) continue;
+  // Only compare against actual generic-call ancestors. Two independent calls
+  // such as f<Int>() and f<Box<Int>>() are both valid; growth is problematic
+  // only when one specialization recursively requests the larger type.
+  for (const auto &[ancestor_function, ancestor_arguments] : ancestry) {
+    if (ancestor_function != function || ancestor_arguments.size() != arguments.size()) continue;
     bool grows = false;
     for (std::size_t i = 0; i < arguments.size(); ++i) {
-      if (arguments[i] != existing.arguments[i] &&
-          structurally_contains(arguments[i], existing.arguments[i], types)) {
+      if (arguments[i] != ancestor_arguments[i] &&
+          structurally_contains(arguments[i], ancestor_arguments[i], types)) {
         grows = true;
         break;
       }
     }
-    if (grows) return false;
+    if (grows) return AddInstantiationResult::RejectedGrowing;
   }
 
   program.generic_instantiations.push_back({.function = function, .arguments = arguments});
-  return true;
+  ancestries.emplace(key, ancestry);
+  return AddInstantiationResult::Added;
 }
 
 void collect_instantiations(hir::HIR &source, hir::HIR &destination,
                             std::size_t begin, std::size_t end,
-                            const semantic::TypeManager &types) {
+                            const semantic::TypeManager &types,
+                            const InstantiationChain &ancestry,
+                            InstantiationAncestry &ancestries,
+                            compiler::CompilationUnit *source_unit,
+                            const CompilerEnvironment &environment) {
+  auto report_growth = [&](SourceSlice slice, semantic::SymbolId function,
+                           const std::vector<semantic::TypeId> &arguments) {
+    if (!source_unit) return;
+    const auto &symbol = environment.symbols.get(function);
+    std::string chain = symbol.name + "<";
+    for (std::size_t i = 0; i < arguments.size(); ++i) {
+      if (i) chain += ", ";
+      chain += display_type_name(arguments[i], environment);
+    }
+    chain += ">";
+    for (const auto &[ancestor_function, ancestor_arguments] : ancestry) {
+      if (ancestor_function != function || ancestor_arguments.size() != arguments.size()) continue;
+      chain += " grows from " + symbol.name + "<";
+      for (std::size_t i = 0; i < ancestor_arguments.size(); ++i) {
+        if (i) chain += ", ";
+        chain += display_type_name(ancestor_arguments[i], environment);
+      }
+      chain += ">";
+      break;
+    }
+    source_unit->diagnostics.report({
+        .severity = diagnostic::Severity::Error,
+        .code = diagnostic::DiagnosticCode::InvalidType,
+        .primary = core::source::SourceLocation{slice, &source_unit->source},
+        .arguments = {std::string("infinite generic monomorphization: ") + chain},
+        .labels = {diagnostic::label(core::source::SourceLocation{slice, &source_unit->source}, diagnostic::LabelCode::Location)},
+    });
+  };
+
+  auto add = [&](semantic::SymbolId function, const std::vector<semantic::TypeId> &arguments, SourceSlice slice) {
+    const auto result = add_instantiation(destination, function, arguments, types, ancestry, ancestries);
+    if (result == AddInstantiationResult::RejectedGrowing) report_growth(slice, function, arguments);
+  };
   for (std::size_t i = begin; i < end; ++i) {
     const auto &expression = source.expressions.get(hir::ExprId{static_cast<uint32_t>(i)});
     if (const auto *application = std::get_if<hir::GenericApplicationExpression>(&expression)) {
       const auto function = generic_callee(source, application->expression);
       std::vector<semantic::TypeId> arguments;
       for (const auto argument : application->arguments) arguments.push_back(type_of(source, argument));
-      add_instantiation(destination, function, arguments, types);
+      add(function, arguments, application->info.slice);
     } else if (const auto *call = std::get_if<hir::CallExpression>(&expression)) {
       if (call->inferred_generic_arguments.empty()) continue;
       auto function = call->symbol;
       if (!function.is_valid()) function = generic_callee(source, call->callee);
-      add_instantiation(destination, function, call->inferred_generic_arguments, types);
+      add(function, call->inferred_generic_arguments, call->info.slice);
     }
   }
 }
@@ -558,9 +604,21 @@ bool find_function(hir::HIR &program, hir::DeclId id, semantic::SymbolId symbol,
 void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) const {
   program.generic_instantiations.clear();
 
+  // Find the source unit owning this HIR so diagnostics point to the original
+  // source file rather than to a synthetic specialization.
+  compiler::CompilationUnit *program_unit = nullptr;
+  for (const auto &unit : environment.units.all()) {
+    if (unit && unit->hir.get() == &program) {
+      program_unit = unit.get();
+      break;
+    }
+  }
+
   // Collect only fully concrete requests. Calls inside generic templates are
   // revisited after cloning, when their type parameters have been substituted.
-  collect_instantiations(program, program, 0, program.expressions.size(), environment.types);
+  InstantiationAncestry ancestries;
+  collect_instantiations(program, program, 0, program.expressions.size(), environment.types,
+                         {}, ancestries, program_unit, environment);
 
   std::unordered_map<InstantiationKey, semantic::SymbolId> specialized;
 
@@ -570,12 +628,14 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     hir::DeclId owner = hir::DeclId::invalid();
     bool located = false;
     hir::HIR *owner_program = nullptr;
+    compiler::CompilationUnit *owner_unit = nullptr;
     for (const auto &unit : environment.units.all()) {
       if (!unit || !unit->hir) continue;
       for (const auto root : unit->hir->root_modules) {
         if (find_function(*unit->hir, root, instantiation.function, original, owner)) {
           located = true;
           owner_program = unit->hir.get();
+          owner_unit = unit.get();
           break;
         }
       }
@@ -632,6 +692,8 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     clone.body = cloner.clone_expression(original.body);
     const auto cloned_expression_end = owner_program->expressions.size();
     cloner.populate_cloned_scopes();
+    auto child_ancestry = ancestries[key_for(instantiation.function, instantiation.arguments)];
+    child_ancestry.push_back({instantiation.function, instantiation.arguments});
 
     const auto declaration_id = owner_program->declarations.add(std::move(clone));
     if (auto *owner_module = std::get_if<hir::ModuleDeclaration>(&owner_program->declarations.get(owner))) owner_module->declarations.push_back(declaration_id);
@@ -641,7 +703,8 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
 
     // Discover calls only after finishing all uses of the current vector
     // element: appending to the pending queue may reallocate that vector.
-    collect_instantiations(*owner_program, program, cloned_expression_begin, cloned_expression_end, environment.types);
+    collect_instantiations(*owner_program, program, cloned_expression_begin, cloned_expression_end, environment.types,
+                           child_ancestry, ancestries, owner_unit, environment);
   }
 
   // Point each checked generic call at its concrete declaration. The generic
