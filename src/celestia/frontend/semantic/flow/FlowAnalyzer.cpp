@@ -17,6 +17,8 @@ FlowResult FlowAnalyzer::analyze(hir::StmtId id) { return analyze_statement(id);
 void FlowAnalyzer::append(FlowResult &flow, FlowResult next) {
   flow.returns |= next.returns;
   flow.diverges |= next.diverges;
+  flow.breaks |= next.breaks;
+  flow.continues |= next.continues;
 
   if (flow.falls_through && next.falls_through && !has_slice(flow.missing_return_slice)) { flow.missing_return_slice = next.missing_return_slice; }
 
@@ -144,11 +146,27 @@ FlowResult FlowAnalyzer::analyze_expression(hir::ExprId id) {
 
     auto *condition = std::get_if<hir::BooleanLiteral>(&hir_.expressions.get(loop->condition));
 
-    if (condition && !condition->value) { return {}; }
+    // A constant-false loop never executes its body.
+    if (condition && !condition->value) return {};
 
-    if (condition && condition->value) { return {.falls_through = false, .returns = body.returns, .diverges = body.diverges || body.falls_through}; }
+    // Break exits this loop. Continue and ordinary fallthrough start another
+    // iteration; neither escapes the loop.
+    if (condition && condition->value) {
+      const bool loops_again = body.falls_through || body.continues;
+      return {
+          .falls_through = body.breaks,
+          .returns = body.returns,
+          .diverges = body.diverges || loops_again,
+      };
+    }
 
-    return {.falls_through = true, .returns = body.returns, .diverges = body.diverges};
+    // With an unknown condition, the loop may execute zero times. Its own
+    // break/continue effects are consumed here and do not escape outward.
+    return {
+        .falls_through = true,
+        .returns = body.returns,
+        .diverges = body.diverges,
+    };
   }
 
   if (auto *block = std::get_if<hir::BlockExpression>(&expression)) {
