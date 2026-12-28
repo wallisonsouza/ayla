@@ -13,6 +13,7 @@ namespace celestia::lowering {
 class Lowering {
 public:
   explicit Lowering(LoweringContext &context) : context_(context) {}
+  void declare_module_functions(hir::DeclId module_id);
   void lower_module(hir::DeclId module_id);
 
 private:
