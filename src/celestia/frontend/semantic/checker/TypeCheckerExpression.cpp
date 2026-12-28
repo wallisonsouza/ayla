@@ -71,80 +71,73 @@ TypeId TypeChecker::check_generic_application(hir::GenericApplicationExpression 
   return context.get_env().types.create_function(std::move(parameters), return_type);
 }
 
-TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
-  TypeId base_type = check_expression(node.base);
-
-  if (!base_type.is_valid()) return TypeId::invalid();
-
-  const auto &base = context.get_env().types.get(base_type);
-
+TypeId TypeChecker::get_member_type(TypeId type, std::string_view name) {
+  if (!type.is_valid()) return TypeId::invalid();
+  const auto &base = context.get_env().types.get(type);
   switch (base.kind) {
-
+  case TypeKind::Struct:
+    return static_cast<const StructType &>(base).get_member(std::string(name));
+  case TypeKind::Object:
+    return static_cast<const ObjectType &>(base).get_member(std::string(name));
   case TypeKind::GenericInstance: {
     const auto &instance = static_cast<const GenericInstanceType &>(base);
     const auto &constructor = context.get_env().types.get(instance.constructor);
-    if (constructor.kind != TypeKind::Generic) break;
+    if (constructor.kind != TypeKind::Generic) return TypeId::invalid();
     const auto &generic = static_cast<const GenericDeclarationType &>(constructor);
-    for (size_t i = 0; i < generic.members.size(); ++i) {
-      if (generic.members[i].first == node.member.text) {
-        TypeId member_type = substitute_generic_type(generic.members[i].second, generic.parameters, instance.arguments);
-        if (member_type.is_valid()) return member_type;
-        break;
-      }
+    for (const auto &[member_name, member_type] : generic.members) {
+      if (member_name == name)
+        return substitute_generic_type(member_type, generic.parameters, instance.arguments);
     }
-    diagnostics::report_invalid_type(context, node.member.info.slice, "generic struct has no field named '" + node.member.text + "'");
     return TypeId::invalid();
   }
-
-  case TypeKind::Struct: {
-    const auto &structure = static_cast<const StructType &>(base);
-
-    TypeId member = structure.get_member(node.member.text);
-
-    if (!member.is_valid()) {
-      diagnostics::report_invalid_type(context, node.member.info.slice, "struct '" + diagnostics::describe_type(context, base_type) + "' has no field named '" + node.member.text + "'");
-
-      return TypeId::invalid();
-    }
-
-    return member;
+  default:
+    return TypeId::invalid();
   }
+}
 
-  case TypeKind::Enum: {
-    const auto &enum_type = static_cast<const EnumType &>(base);
+const EnumVariant *TypeChecker::get_enum_variant(TypeId type, std::string_view name) const {
+  if (!type.is_valid()) return nullptr;
+  const auto &base = context.get_env().types.get(type);
+  if (base.kind != TypeKind::Enum) return nullptr;
+  return static_cast<const EnumType &>(base).get_variant(std::string(name));
+}
 
-    const EnumVariant *variant = enum_type.get_variant(node.member.text);
+TypeId TypeChecker::get_array_element_type(TypeId type) const {
+  if (!type.is_valid()) return TypeId::invalid();
+  const auto &base = context.get_env().types.get(type);
+  if (base.kind != TypeKind::GenericInstance) return TypeId::invalid();
+  const auto &instance = static_cast<const GenericInstanceType &>(base);
+  if (instance.constructor != context.get_env().constructors.array_constructor || instance.arguments.size() != 1)
+    return TypeId::invalid();
+  return instance.arguments.front();
+}
 
+TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
+  const TypeId base_type = check_expression(node.base);
+  if (!base_type.is_valid()) return TypeId::invalid();
+
+  const auto &base = context.get_env().types.get(base_type);
+  if (base.kind == TypeKind::Enum) {
+    const EnumVariant *variant = get_enum_variant(base_type, node.member.text);
     if (!variant) {
-      diagnostics::report_invalid_type(context, node.member.info.slice, "enum '" + diagnostics::describe_type(context, base_type) + "' has no variant named '" + node.member.text + "'");
-
+      diagnostics::report_invalid_type(context, node.member.info.slice,
+          "enum '" + diagnostics::describe_type(context, base_type) +
+          "' has no variant named '" + node.member.text + "'");
       return TypeId::invalid();
     }
-
-    // Resolve o símbolo da variante.
     node.symbol = variant->symbol;
-
-    // A variante pertence ao próprio tipo do enum.
     return base_type;
   }
 
-  case TypeKind::Object: {
-    const auto &object = static_cast<const ObjectType &>(base);
-
-    TypeId member = object.get_member(node.member.text);
-
-    if (!member.is_valid()) {
-      diagnostics::report_invalid_type(context, node.member.info.slice, "object has no member named '" + node.member.text + "'");
-
-      return TypeId::invalid();
-    }
-
-    return member;
+  const TypeId member_type = get_member_type(base_type, node.member.text);
+  if (!member_type.is_valid()) {
+    diagnostics::report_invalid_type(context, node.member.info.slice,
+        "type '" + diagnostics::describe_type(context, base_type) +
+        "' has no member named '" + node.member.text + "'");
   }
-
-  default: diagnostics::report_invalid_type(context, node.member.info.slice, "type '" + diagnostics::describe_type(context, base_type) + "' does not support member access"); return TypeId::invalid();
-  }
+  return member_type;
 }
+
 TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
   if (!id.is_valid()) return TypeId::invalid();
   TypeId result = std::visit(
@@ -252,11 +245,8 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
           TypeId base = check_expression(node.base);
           TypeId index = check_expression(node.index, ExpectedType{context.get_env().builtins.int_type, node.info.slice});
           if (!base.is_valid() || !index.is_valid()) return TypeId::invalid();
-          const auto &type = context.get_env().types.get(base);
-          if (type.kind == TypeKind::GenericInstance) {
-            const auto &instance = static_cast<const GenericInstanceType &>(type);
-            if (instance.constructor == context.get_env().constructors.array_constructor && instance.arguments.size() == 1) return instance.arguments.front();
-          }
+          const TypeId element_type = get_array_element_type(base);
+          if (element_type.is_valid()) return element_type;
           diagnostics::report_invalid_type(context, node.info.slice, "indexed expression is not an array");
           return TypeId::invalid();
         } else if constexpr (std::is_same_v<T, hir::IfExpression>)
@@ -580,14 +570,7 @@ TypeId TypeChecker::check_block(hir::BlockExpression &node, ExpectedType expecte
 }
 
 TypeId TypeChecker::check_array(hir::ArrayLiteral &node, ExpectedType expected) {
-  TypeId element_type = TypeId::invalid();
-  if (expected.is_valid()) {
-    const auto &base = context.get_env().types.get(expected.type);
-    if (base.kind == TypeKind::GenericInstance) {
-      const auto &instance = static_cast<const GenericInstanceType &>(base);
-      if (instance.constructor == context.get_env().constructors.array_constructor && instance.arguments.size() == 1) element_type = instance.arguments.front();
-    }
-  }
+  TypeId element_type = get_array_element_type(expected.type);
   for (auto element : node.elements) {
     TypeId actual = check_expression(element, element_type.is_valid() ? ExpectedType{element_type, node.info.slice} : ExpectedType::none());
     if (!actual.is_valid()) return TypeId::invalid();
@@ -607,31 +590,22 @@ TypeId TypeChecker::check_array(hir::ArrayLiteral &node, ExpectedType expected) 
 }
 
 TypeId TypeChecker::check_struct_literal(hir::StructLiteral &node, ExpectedType expected) {
-  TypeId structure_type = expected.is_valid() ? expected.type : resolve_type(node.type_expression);
+  const TypeId structure_type = expected.is_valid() ? expected.type : resolve_type(node.type_expression);
   if (!structure_type.is_valid()) return TypeId::invalid();
+
   const auto &base = context.get_env().types.get(structure_type);
+  if (base.kind != TypeKind::Struct && base.kind != TypeKind::GenericInstance) {
+    diagnostics::report_invalid_type(context, node.info.slice, "struct literal requires a struct type");
+    return TypeId::invalid();
+  }
+
   for (const auto &field : node.fields) {
-    TypeId field_type = TypeId::invalid();
-    if (base.kind == TypeKind::Struct) {
-      field_type = static_cast<const StructType &>(base).get_member(field.name.text);
-    } else if (base.kind == TypeKind::GenericInstance) {
-      const auto &instance = static_cast<const GenericInstanceType &>(base);
-      const auto &constructor = context.get_env().types.get(instance.constructor);
-      if (constructor.kind == TypeKind::Generic) {
-        const auto &generic = static_cast<const GenericDeclarationType &>(constructor);
-        for (const auto &member : generic.members) {
-          if (member.first == field.name.text) {
-            field_type = substitute_generic_type(member.second, generic.parameters, instance.arguments);
-            break;
-          }
-        }
-      }
-    }
+    const TypeId field_type = get_member_type(structure_type, field.name.text);
     if (!field_type.is_valid()) {
       diagnostics::report_invalid_type(context, field.info.slice, "struct has no field '" + field.name.text + "'");
       return TypeId::invalid();
     }
-    TypeId actual = check_expression(field.value, ExpectedType{field_type, field.info.slice});
+    const TypeId actual = check_expression(field.value, ExpectedType{field_type, field.info.slice});
     if (!actual.is_valid() || !is_assignable(field_type, actual)) return TypeId::invalid();
   }
   return structure_type;
