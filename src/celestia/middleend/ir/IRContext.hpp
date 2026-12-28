@@ -61,6 +61,22 @@ public:
     if(!name.is_valid()) return StructId::invalid();
     return get_module().structs.create([&](StructId id){return Struct{.id=id,.name=name,.fields={}};});
   }
+
+  // Struct types are lowered by multiple compilation units into the same IR
+  // module. Reuse an existing declaration instead of creating duplicate
+  // StructIds for the same module-local name.
+  std::pair<StructId, bool> get_or_create_struct(StringId name) {
+    if (!name.is_valid()) return {StructId::invalid(), false};
+
+    auto &module = get_module();
+    for (std::size_t i = 0; i < module.structs.size(); ++i) {
+      StructId id{static_cast<uint32_t>(i)};
+      if (module.structs.get(id).name == name) return {id, false};
+    }
+
+    auto id = create_struct(name);
+    return {id, id.is_valid()};
+  }
   void add_struct_field(StructId id,StringId name,TypeId type) {
     if(!id.is_valid()||!name.is_valid()||!type.is_valid()) return;
     get_module().structs.get(id).fields.push_back({.name=name,.type=type});
