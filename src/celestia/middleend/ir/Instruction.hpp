@@ -4,6 +4,7 @@
 #include "celestia/middleend/ir/IRIds.hpp"
 #include <string>
 #include <variant>
+#include <vector>
 
 namespace celestia::ir {
 
