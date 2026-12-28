@@ -445,6 +445,8 @@ struct ImportDeclaration {
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
 
   Path path{};
+  std::string source_path{};
+  bool has_source_path = false;
   std::string alias{};
   bool has_alias = false;
   Modifiers modifiers{};
