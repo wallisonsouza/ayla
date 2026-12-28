@@ -17,3 +17,13 @@ Box: struct<T> {
 identity: fun<T>(value: T) -> T {
     return value
 }
+
+module Tests
+
+main: fun() {
+    let a = math.identity<Int>(10)
+    let b = graphics.identity<Int>(20)
+
+    let x = math.Box<Int> { value: a }
+    let y = graphics.Box<Int> { value: b }
+}
