@@ -31,6 +31,8 @@ private:
   ir::ValueId lower_identifier(const hir::IdentifierExpression &node);
   ir::ValueId lower_binary(const hir::BinaryExpression &node);
   ir::ValueId lower_call(const hir::CallExpression &node);
+  ir::ValueId lower_struct_literal(const hir::StructLiteral &node);
+  ir::ValueId lower_member_access(const hir::MemberAccessExpression &node);
   ir::TypeId lower_type(semantic::TypeId id);
   ir::InstructionId emit(ir::InstructionKind kind, ir::ValueId result,
                          std::vector<ir::ValueId> operands = {},
