@@ -68,6 +68,7 @@ enum class TokenKind : uint8_t {
 
   SEMI_COLON,
   DOT,
+  DOUBLE_COLON,
 
   Alias,
   IDENTIFIER,
@@ -147,6 +148,7 @@ constexpr std::string_view token_kind_name(TokenKind kind) noexcept {
 
   case TokenKind::SEMI_COLON: return "SEMI_COLON";
   case TokenKind::DOT: return "DOT";
+  case TokenKind::DOUBLE_COLON: return "DOUBLE_COLON";
 
   case TokenKind::Alias: return "ALIAS";
 

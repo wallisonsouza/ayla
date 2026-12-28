@@ -43,6 +43,7 @@ void register_tokens(celestia::LanguageDefinition &def) {
    def.tokens.add(TokenKind::UNDERSCORE, "_", TokenGroup::Keyword);
   def.tokens.add(TokenKind::COLON, ":", TokenGroup::Punctuation);
   def.tokens.add(TokenKind::DOT, ".", TokenGroup::Punctuation);
+  def.tokens.add(TokenKind::DOUBLE_COLON, "::", TokenGroup::Punctuation);
   def.tokens.add(TokenKind::CLOSE_PAREN, ")", TokenGroup::Punctuation);
   def.tokens.add(TokenKind::OPEN_BRACE, "{", TokenGroup::Punctuation);
   def.tokens.add(TokenKind::CLOSE_BRACE, "}", TokenGroup::Punctuation);

@@ -13,7 +13,18 @@ void Resolver::resolve_module(hir::ModuleDeclaration &node) {
   stack.push(node.scope);
   debug::Trace::log(debug::Category::Resolver, "Module '{}' -> module {} (scope {})", node.name.text, node.module.index(), node.scope.index());
 
-  for (const auto declaration : node.declarations) resolve_declaration(declaration);
+  // Bind imports first so qualified references do not depend on declaration order.
+  for (const auto declaration : node.declarations) {
+    if (!declaration.is_valid()) continue;
+    auto &item = hir_.declarations.get(declaration);
+    if (auto *import = std::get_if<hir::ImportDeclaration>(&item)) resolve_import(*import);
+  }
+
+  for (const auto declaration : node.declarations) {
+    if (!declaration.is_valid()) continue;
+    auto &item = hir_.declarations.get(declaration);
+    if (!std::holds_alternative<hir::ImportDeclaration>(item)) resolve_declaration(declaration);
+  }
 
   stack.pop();
   current_module = previous_module;

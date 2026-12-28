@@ -6,6 +6,7 @@
 #include "celestia/frontend/ast/expression/Expression.hpp"
 #include "celestia/frontend/ast/expression/GenericApplicationExpression.hpp"
 #include "celestia/frontend/ast/types/GenericType.hpp"
+#include "celestia/frontend/ast/types/NamedType.hpp"
 #include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
 #include "celestia/frontend/ast/expression/IndexAcessExpression.hpp"
 #include "celestia/frontend/ast/expression/MemberAccessExpression.hpp"
@@ -627,16 +628,20 @@ Parser::ExpressionResult Parser::parse_unary_expression() {
 // ------------------------------------------------------------
 
 Parser::ExpressionResult Parser::parse_identifier_expression() {
-  auto identifier_result = parse_identifier();
-  if (!identifier_result.is_ok()) return identifier_result.map([](ast::Identifier *identifier) -> ast::Expression * {
+  auto name_result = parse_name();
+  if (!name_result.is_ok()) return name_result.map([](ast::NameNode *name) -> ast::Expression * {
     return nullptr;
   });
 
-  auto *identifier = identifier_result.value();
-  if (context.tokens().check(TokenKind::OPEN_BRACE)) return parse_struct_literal(identifier);
+  auto *name = name_result.value();
+  if (context.tokens().check(TokenKind::OPEN_BRACE)) {
+    auto *type = context.get_ast().alloc<ast::NamedType>(name);
+    type->slice = name->slice;
+    return parse_struct_literal(static_cast<ast::Type *>(type));
+  }
 
-  auto *node = context.get_ast().alloc<ast::IdentifierExpressionNode>(identifier);
-  node->slice = identifier->slice;
+  auto *node = context.get_ast().alloc<ast::IdentifierExpressionNode>(name);
+  node->slice = name->slice;
   return ExpressionResult::ok(static_cast<ast::Expression *>(node));
 }
 // ------------------------------------------------------------

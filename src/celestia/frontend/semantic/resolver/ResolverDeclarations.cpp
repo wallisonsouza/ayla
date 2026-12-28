@@ -92,7 +92,7 @@ void Resolver::resolve_declaration(hir::DeclId id) {
         } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
           resolve_expression(node.body);
         } else if constexpr (std::is_same_v<T, hir::ImportDeclaration>) {
-          // Import loading/module binding is handled by module discovery.
+          resolve_import(node);
         }
       },
       declaration);

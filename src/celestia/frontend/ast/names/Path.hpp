@@ -15,7 +15,7 @@ struct Path : NameNode {
     std::string key;
 
     for (size_t i = 0; i < parts.size(); i++) {
-      if (i > 0) key += ".";
+      if (i > 0) key += "::";
 
       key += parts[i]->str;
     }

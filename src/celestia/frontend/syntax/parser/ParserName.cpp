@@ -15,12 +15,12 @@ Match<celestia::ast::NameNode *> Parser::parse_name() {
 
   if (first.is_error()) return Match<celestia::ast::NameNode *>::fail();
 
-  if (!tokens.check(TokenKind::DOT)) return Match<celestia::ast::NameNode *>::ok(first.value());
+  if (!tokens.check(TokenKind::DOUBLE_COLON)) return Match<celestia::ast::NameNode *>::ok(first.value());
 
   std::vector<celestia::ast::Identifier *> parts;
   parts.push_back(first.value());
 
-  while (tokens.match(TokenKind::DOT)) {
+  while (tokens.match(TokenKind::DOUBLE_COLON)) {
 
     auto next = parse_identifier();
 
