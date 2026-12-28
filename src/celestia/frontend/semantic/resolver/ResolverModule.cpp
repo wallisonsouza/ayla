@@ -32,42 +32,29 @@ void Resolver::resolve_module(hir::ModuleDeclaration &node) {
 }
 
 void Resolver::resolve_import(hir::ImportDeclaration &node) {
-
-
-  std::cout << "resolving import ..........................";
-
-  if (!current_module.is_valid()) return;
+  if (!current_module.is_valid() || node.path.empty()) return;
 
   auto &env = context.get_env();
-
-  const std::string &module_name = node.has_path ? node.path : node.name.text;
-
-  if (module_name.empty()) return;
-
+  const std::string module_name = node.path.get_str();
   const auto imported_module = env.modules.find(module_name);
 
   if (!imported_module.is_valid()) {
     debug::Trace::log(debug::Category::Resolver, "Import '{}' failed: module not found", module_name);
-
     return;
   }
 
-  const std::string &alias = node.has_alias ? node.alias : node.name.text;
-
+  const std::string alias = node.has_alias ? node.alias : node.path.last().text;
   if (alias.empty()) return;
 
   auto &links = env.semantic_links;
-
   if (links.has_module_alias(current_module, alias)) {
     debug::Trace::log(debug::Category::Resolver, "Import '{}' failed: alias '{}' already exists", module_name, alias);
-
     return;
   }
 
   links.link_module_alias(current_module, alias, imported_module);
-
   env.modules.get(current_module).add_import(imported_module);
-
   debug::Trace::log(debug::Category::Resolver, "Import '{}' as '{}' -> module {}", module_name, alias, imported_module.index());
 }
+
 } // namespace celestia::semantic
