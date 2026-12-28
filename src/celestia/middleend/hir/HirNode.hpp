@@ -197,6 +197,8 @@ struct CallExpression {
 
   ExprId callee{};
   std::vector<ExprId> arguments{};
+  // Concrete generic arguments inferred by the TypeChecker for this call.
+  std::vector<semantic::TypeId> inferred_generic_arguments{};
 };
 
 struct AssignmentExpression {
