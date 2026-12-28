@@ -37,10 +37,10 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
           return check_function(node);
         } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
 
-          return check_struct(node);
+          return node.type;
         } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
 
-          return check_enum(node);
+          return node.type;
         } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
           if (node.body.is_valid()) check_expression(node.body);
           return context.get_env().builtins.void_type;
