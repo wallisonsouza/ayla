@@ -56,8 +56,35 @@ struct Cloner {
   hir::HIR &hir;
   semantic::TypeManager &types;
   semantic::SymbolManager &symbols;
+  semantic::ScopeManager &scopes;
   TypeMap &type_substitutions;
+  semantic::ScopeId root_scope = semantic::ScopeId::invalid();
   SymbolMap symbol_substitutions;
+  std::unordered_map<semantic::ScopeId, semantic::ScopeId> scope_substitutions;
+
+  semantic::ScopeId clone_scope(semantic::ScopeId id) {
+    if (!id.is_valid()) return id;
+    if (const auto found = scope_substitutions.find(id); found != scope_substitutions.end())
+      return found->second;
+
+    const auto &source = scopes.get(id);
+    const auto parent = id == root_scope ? source.parent : clone_scope(source.parent);
+    const auto replacement = scopes.create_scope(source.kind, parent);
+    scope_substitutions.emplace(id, replacement);
+    return replacement;
+  }
+
+  void populate_cloned_scopes() {
+    for (const auto &[source_id, target_id] : scope_substitutions) {
+      const auto &source = scopes.get(source_id);
+      auto &target = scopes.get(target_id);
+      for (const auto &[name, source_symbol] : source.symbols.entries()) {
+        if (const auto found = symbol_substitutions.find(source_symbol);
+            found != symbol_substitutions.end())
+          target.symbols.insert(name, found->second);
+      }
+    }
+  }
 
   semantic::TypeId type(semantic::TypeId id) {
     return substitute_type(id, type_substitutions, types);
@@ -251,6 +278,7 @@ struct Cloner {
           }, item.value);
         }
         copy.value = clone_expression(node.value);
+        copy.scope = clone_scope(node.scope);
       } else if constexpr (std::is_same_v<T, hir::ArrayLiteral>) {
         for (auto &element : copy.elements) element = clone_expression(element);
       } else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
@@ -269,6 +297,7 @@ struct Cloner {
         copy.value = clone_expression(node.value);
         for (auto &arm : copy.arms) {
           arm.pattern = clone_pattern(arm.pattern); arm.body = clone_expression(arm.body);
+          arm.scope = clone_scope(arm.scope);
         }
       }
       return hir.expressions.add(std::move(copy));
@@ -377,10 +406,11 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     symbol.module = original_module;
     symbol.type = concrete_type;
 
-    Cloner cloner{program, environment.types, environment.symbols, substitutions, {}};
+    Cloner cloner{program, environment.types, environment.symbols, environment.scopes, substitutions, original.scope, {}, {}};
     auto clone = original;
     clone.symbol = new_symbol;
     clone.type = concrete_type;
+    clone.scope = cloner.clone_scope(original.scope);
     clone.name.text = specialized_name;
     clone.generic_parameters.clear();
     clone.return_type = cloner.clone_type_expression(original.return_type);
@@ -388,6 +418,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     for (const auto parameter : original.parameters)
       clone.parameters.push_back(cloner.clone_pattern(parameter));
     clone.body = cloner.clone_expression(original.body);
+    cloner.populate_cloned_scopes();
 
     const auto declaration_id = program.declarations.add(std::move(clone));
     if (auto *owner_module = std::get_if<hir::ModuleDeclaration>(&program.declarations.get(owner)))
