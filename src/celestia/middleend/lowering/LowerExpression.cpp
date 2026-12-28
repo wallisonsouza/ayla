@@ -2,6 +2,19 @@
 #include <algorithm>
 #include <type_traits>
 
+namespace {
+bool block_terminated(celestia::ir::IRContext &ir, celestia::ir::BlockId block) {
+  if (!block.is_valid()) return true;
+  const auto &instructions = ir.get_module().blocks.get(block).instructions;
+  if (instructions.empty()) return false;
+  const auto kind = ir.get_module().instructions.get(instructions.back()).kind;
+  return kind == celestia::ir::InstructionKind::Return ||
+         kind == celestia::ir::InstructionKind::Branch ||
+         kind == celestia::ir::InstructionKind::ConditionalBranch;
+}
+}
+
+
 namespace celestia::lowering {
 ir::ValueId Lowering::lower_expression(hir::ExprId id) {
   if (!id.is_valid()) return ir::ValueId::invalid();
@@ -25,6 +38,8 @@ ir::ValueId Lowering::lower_expression(hir::ExprId id) {
           return lower_struct_literal(node);
         else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>)
           return lower_member_access(node);
+        else if constexpr (std::is_same_v<T, hir::IfExpression>)
+          return lower_if(node);
         else if constexpr (std::is_same_v<T, hir::BlockExpression>) {
           lower_block(node);
           return ir::ValueId::invalid();
@@ -138,3 +153,39 @@ ir::ValueId Lowering::lower_binary(const hir::BinaryExpression &node) {
   return result;
 }
 } // namespace celestia::lowering
+
+ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
+  const auto condition = lower_expression(node.condition);
+  if (!condition.is_valid()) return ir::ValueId::invalid();
+
+  const auto then_block = context_.ir.create_block(context_.function);
+  const auto else_block = context_.ir.create_block(context_.function);
+  const auto merge_block = context_.ir.create_block(context_.function);
+  if (!then_block.is_valid() || !else_block.is_valid() || !merge_block.is_valid())
+    return ir::ValueId::invalid();
+
+  context_.ir.append_instruction(context_.block, ir::InstructionKind::ConditionalBranch,
+                                 ir::ValueId::invalid(), {condition}, {},
+                                 ir::FunctionId::invalid(), ir::ModuleId::invalid(),
+                                 then_block, else_block);
+
+  context_.block = then_block;
+  (void)lower_expression(node.then_branch);
+  if (!block_terminated(context_.ir, context_.block))
+    context_.ir.append_instruction(context_.block, ir::InstructionKind::Branch,
+                                   ir::ValueId::invalid(), {}, {},
+                                   ir::FunctionId::invalid(), ir::ModuleId::invalid(),
+                                   merge_block);
+
+  context_.block = else_block;
+  if (node.else_branch.is_valid())
+    (void)lower_expression(node.else_branch);
+  if (!block_terminated(context_.ir, context_.block))
+    context_.ir.append_instruction(context_.block, ir::InstructionKind::Branch,
+                                   ir::ValueId::invalid(), {}, {},
+                                   ir::FunctionId::invalid(), ir::ModuleId::invalid(),
+                                   merge_block);
+
+  context_.block = merge_block;
+  return ir::ValueId::invalid();
+}
