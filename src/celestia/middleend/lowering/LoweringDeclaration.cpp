@@ -165,6 +165,15 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
   return result;
 }
 
+void Lowering::declare_module_functions(hir::DeclId module_id) {
+  const auto *module=std::get_if<hir::ModuleDeclaration>(&context_.hir.declarations.get(module_id));
+  if (!module) return;
+  for (const auto declaration : module->declarations) {
+    if (const auto *function=std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(declaration)))
+      declare_function(*function);
+  }
+}
+
 void Lowering::lower_module(hir::DeclId module_id) {
   const auto *module=std::get_if<hir::ModuleDeclaration>(&context_.hir.declarations.get(module_id));
   if (!module) return;
@@ -189,7 +198,7 @@ void Lowering::lower_declaration(hir::DeclId id) {
 
 void Lowering::declare_function(const hir::FunctionDeclaration &node) {
   if (!node.symbol.is_valid() || !node.type.is_valid()) return;
-  if (context_.functions.contains(node.symbol)) return;
+  if (context_.compiler.find_ir_function(node.symbol).function.is_valid()) return;
   const auto &semantic_type=context_.compiler.environment().types.get(node.type);
   if (semantic_type.kind!=semantic::TypeKind::Function) return;
   const auto &function_type=static_cast<const semantic::FunctionType &>(semantic_type);
@@ -199,26 +208,32 @@ void Lowering::declare_function(const hir::FunctionDeclaration &node) {
   auto function_id=context_.ir.create_function(name,return_type);
   if (!function_id.is_valid()) return;
   context_.compiler.register_ir_function(node.symbol, {context_.ir.module_id, function_id});
-
-  for (size_t i=0;i<node.parameters.size();++i) {
-    const auto *parameter=std::get_if<hir::NamedPattern>(&context_.hir.patterns.get(node.parameters[i]));
-    if (!parameter || !parameter->symbol.is_valid()) continue;
-    semantic::TypeId parameter_type=parameter->type;
-    if (i<function_type.params.size()) parameter_type=function_type.params[i];
-    auto type=lower_type(parameter_type);
-    if (!type.is_valid()) continue;
-    auto parameter_name=context_.ir.get_global().intern_string(parameter->name.text);
-    auto value=context_.ir.create_value(type);
-    context_.ir.add_function_parameter(function_id,parameter_name,value);
-    context_.values[parameter->symbol]=value;
-  }
 }
 
 void Lowering::lower_function_body(const hir::FunctionDeclaration &node) {
-  auto it=context_.functions.find(node.symbol);
-  if (it==context_.functions.end() || !node.body.is_valid()) return;
-  context_.function=it->second;
+  const auto reference=context_.compiler.find_ir_function(node.symbol);
+  if (!reference.function.is_valid() || reference.module!=context_.ir.module_id || !node.body.is_valid()) return;
+
+  context_.function=reference.function;
   context_.block=context_.ir.create_block(context_.function);
+
+  const auto &semantic_type=context_.compiler.environment().types.get(node.type);
+  if (semantic_type.kind==semantic::TypeKind::Function) {
+    const auto &function_type=static_cast<const semantic::FunctionType &>(semantic_type);
+    for (size_t i=0;i<node.parameters.size();++i) {
+      const auto *parameter=std::get_if<hir::NamedPattern>(&context_.hir.patterns.get(node.parameters[i]));
+      if (!parameter || !parameter->symbol.is_valid()) continue;
+      semantic::TypeId parameter_type=parameter->type;
+      if (i<function_type.params.size()) parameter_type=function_type.params[i];
+      auto type=lower_type(parameter_type);
+      if (!type.is_valid()) continue;
+      auto parameter_name=context_.ir.get_global().intern_string(parameter->name.text);
+      auto value=context_.ir.create_value(type);
+      context_.ir.add_function_parameter(context_.function,parameter_name,value);
+      context_.values[parameter->symbol]=value;
+    }
+  }
+
   lower_expression(node.body);
   context_.function=ir::FunctionId::invalid();
   context_.block=ir::BlockId::invalid();
