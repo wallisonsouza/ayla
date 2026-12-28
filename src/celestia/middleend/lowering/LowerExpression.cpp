@@ -1,6 +1,6 @@
 #include "celestia/middleend/lowering/Lowering.hpp"
-#include <type_traits>
 #include <algorithm>
+#include <type_traits>
 
 namespace celestia::lowering {
 ir::ValueId Lowering::lower_expression(hir::ExprId id) {
@@ -9,18 +9,27 @@ ir::ValueId Lowering::lower_expression(hir::ExprId id) {
   return std::visit(
       [&](const auto &node) -> ir::ValueId {
         using T = std::decay_t<decltype(node)>;
-        if constexpr (std::is_same_v<T, hir::NumberLiteral>) return lower_number(node);
-        else if constexpr (std::is_same_v<T, hir::StringLiteral>) return lower_string(node);
-        else if constexpr (std::is_same_v<T, hir::BooleanLiteral>) return lower_boolean(node);
-        else if constexpr (std::is_same_v<T, hir::IdentifierExpression>) return lower_identifier(node);
-        else if constexpr (std::is_same_v<T, hir::BinaryExpression>) return lower_binary(node);
-        else if constexpr (std::is_same_v<T, hir::CallExpression>) return lower_call(node);
-        else if constexpr (std::is_same_v<T, hir::StructLiteral>) return lower_struct_literal(node);
-        else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>) return lower_member_access(node);
+        if constexpr (std::is_same_v<T, hir::NumberLiteral>)
+          return lower_number(node);
+        else if constexpr (std::is_same_v<T, hir::StringLiteral>)
+          return lower_string(node);
+        else if constexpr (std::is_same_v<T, hir::BooleanLiteral>)
+          return lower_boolean(node);
+        else if constexpr (std::is_same_v<T, hir::IdentifierExpression>)
+          return lower_identifier(node);
+        else if constexpr (std::is_same_v<T, hir::BinaryExpression>)
+          return lower_binary(node);
+        else if constexpr (std::is_same_v<T, hir::CallExpression>)
+          return lower_call(node);
+        else if constexpr (std::is_same_v<T, hir::StructLiteral>)
+          return lower_struct_literal(node);
+        else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>)
+          return lower_member_access(node);
         else if constexpr (std::is_same_v<T, hir::BlockExpression>) {
           lower_block(node);
           return ir::ValueId::invalid();
-        } else return ir::ValueId::invalid();
+        } else
+          return ir::ValueId::invalid();
       },
       expression);
 }
@@ -49,57 +58,55 @@ ir::ValueId Lowering::lower_call(const hir::CallExpression &node) {
 }
 
 ir::ValueId Lowering::lower_struct_literal(const hir::StructLiteral &node) {
-  const auto type=lower_type(node.type);
+  const auto type = lower_type(node.type);
   if (!type.is_valid()) return ir::ValueId::invalid();
-  const auto &ir_type=context_.ir.get_global().get_type(type);
-  if (ir_type.kind!=ir::TypeKind::Struct) return ir::ValueId::invalid();
-  const auto &struct_type=static_cast<const ir::StructType &>(ir_type);
-  ir::IRContext structure_context(context_.ir.get_program(),struct_type.module);
-  const auto &structure=structure_context.get_struct(struct_type.id);
+  const auto &ir_type = context_.ir.get_global().get_type(type);
+  if (ir_type.kind != ir::TypeKind::Struct) return ir::ValueId::invalid();
+  const auto &struct_type = static_cast<const ir::StructType &>(ir_type);
+  ir::IRContext structure_context(context_.ir.get_program(), struct_type.module);
+  const auto &structure = structure_context.get_struct(struct_type.id);
 
-  std::vector<ir::ValueId> operands(structure.fields.size(),ir::ValueId::invalid());
-  for (const auto &field:node.fields) {
-    const auto found=std::find_if(structure.fields.begin(),structure.fields.end(),[&](const ir::StructField &candidate) {
-      return context_.ir.get_global().get_string(candidate.name)==field.name.text;
-    });
-    if (found==structure.fields.end()) return ir::ValueId::invalid();
-    const size_t index=static_cast<size_t>(std::distance(structure.fields.begin(),found));
+  std::vector<ir::ValueId> operands(structure.fields.size(), ir::ValueId::invalid());
+  for (const auto &field : node.fields) {
+    const auto found =
+        std::find_if(structure.fields.begin(), structure.fields.end(), [&](const ir::StructField &candidate) { return context_.ir.get_global().get_string(candidate.name) == field.name.text; });
+    if (found == structure.fields.end()) return ir::ValueId::invalid();
+    const size_t index = static_cast<size_t>(std::distance(structure.fields.begin(), found));
     if (operands[index].is_valid()) return ir::ValueId::invalid();
-    operands[index]=lower_expression(field.value);
+    operands[index] = lower_expression(field.value);
     if (!operands[index].is_valid()) return ir::ValueId::invalid();
   }
-  for (const auto value:operands) if (!value.is_valid()) return ir::ValueId::invalid();
+  for (const auto value : operands)
+    if (!value.is_valid()) return ir::ValueId::invalid();
 
-  const auto result=context_.ir.create_value(type);
+  const auto result = context_.ir.create_value(type);
   if (!result.is_valid()) return ir::ValueId::invalid();
-  emit(ir::InstructionKind::MakeStruct,result,std::move(operands));
+  emit(ir::InstructionKind::MakeStruct, result, std::move(operands));
   return result;
 }
 
 ir::ValueId Lowering::lower_member_access(const hir::MemberAccessExpression &node) {
-  const auto base=context_.hir.expressions.get(node.base);
-  const auto base_type=std::visit([](const auto &expression) { return expression.type; },base);
-  const auto lowered_type=lower_type(base_type);
+  const auto base = context_.hir.expressions.get(node.base);
+  const auto base_type = std::visit([](const auto &expression) { return expression.type; }, base);
+  const auto lowered_type = lower_type(base_type);
   if (!lowered_type.is_valid()) return ir::ValueId::invalid();
-  const auto &ir_type=context_.ir.get_global().get_type(lowered_type);
-  if (ir_type.kind!=ir::TypeKind::Struct) return ir::ValueId::invalid();
+  const auto &ir_type = context_.ir.get_global().get_type(lowered_type);
+  if (ir_type.kind != ir::TypeKind::Struct) return ir::ValueId::invalid();
 
-  const auto &struct_type=static_cast<const ir::StructType &>(ir_type);
-  ir::IRContext structure_context(context_.ir.get_program(),struct_type.module);
-  const auto &structure=structure_context.get_struct(struct_type.id);
-  const auto found=std::find_if(structure.fields.begin(),structure.fields.end(),[&](const ir::StructField &field) {
-    return context_.ir.get_global().get_string(field.name)==node.member.text;
-  });
-  if (found==structure.fields.end()) return ir::ValueId::invalid();
+  const auto &struct_type = static_cast<const ir::StructType &>(ir_type);
+  ir::IRContext structure_context(context_.ir.get_program(), struct_type.module);
+  const auto &structure = structure_context.get_struct(struct_type.id);
+  const auto found = std::find_if(structure.fields.begin(), structure.fields.end(), [&](const ir::StructField &field) { return context_.ir.get_global().get_string(field.name) == node.member.text; });
+  if (found == structure.fields.end()) return ir::ValueId::invalid();
 
-  const auto index=static_cast<int64_t>(std::distance(structure.fields.begin(),found));
-  const auto base_value=lower_expression(node.base);
+  const auto index = static_cast<int64_t>(std::distance(structure.fields.begin(), found));
+  const auto base_value = lower_expression(node.base);
   if (!base_value.is_valid()) return ir::ValueId::invalid();
-  const auto result_type=lower_type(node.type);
+  const auto result_type = lower_type(node.type);
   if (!result_type.is_valid()) return ir::ValueId::invalid();
-  const auto result=context_.ir.create_value(result_type);
+  const auto result = context_.ir.create_value(result_type);
   if (!result.is_valid()) return ir::ValueId::invalid();
-  emit(ir::InstructionKind::ExtractField,result,{base_value},index);
+  emit(ir::InstructionKind::ExtractField, result, {base_value}, index);
   return result;
 }
 

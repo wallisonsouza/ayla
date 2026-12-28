@@ -1,12 +1,19 @@
+module math
+
 Box: struct<T> {
     value: T
 }
 
-get: fun<T>(box: Box<T>) -> T {
-    return box.value
+identity: fun<T>(value: T) -> T {
+    return value
 }
 
-main: fun() {
-    let a = get<Int>(Box<Int> { value: 10 })
-    let b = get<String>(Box<String> { value: "hello" })
+module graphics
+
+Box: struct<T> {
+    value: T
+}
+
+identity: fun<T>(value: T) -> T {
+    return value
 }
