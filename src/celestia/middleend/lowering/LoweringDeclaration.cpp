@@ -116,13 +116,36 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
         mapping.emplace(constructor.parameters[i],instance.arguments[i]);
       for (const auto &[member_name,member_type]:constructor.members)
         members.emplace_back(member_name,substitute(substitute,member_type,mapping));
-      for (auto argument:instance.arguments) {
-        const auto &arg_type=context_.compiler.environment().types.get(argument);
-        if (arg_type.kind==semantic::TypeKind::Primitive)
-          name += "_" + std::string(semantic::primitive_kind_name(static_cast<const semantic::PrimitiveType &>(arg_type).primitive));
-        else
-          name += "_" + std::to_string(argument.index());
-      }
+      // Build mangled names from the semantic type structure, never from TypeId.
+      // TypeIds are allocation-order dependent and make names such as Pair_96_97.
+      auto concrete_type_name = [&](auto &&self, semantic::TypeId type_id) -> std::string {
+        const auto &argument_type=context_.compiler.environment().types.get(type_id);
+        if (argument_type.kind==semantic::TypeKind::Primitive) {
+          return std::string(semantic::primitive_kind_name(
+              static_cast<const semantic::PrimitiveType &>(argument_type).primitive));
+        }
+        if (argument_type.kind==semantic::TypeKind::Struct) {
+          const auto &argument_struct=static_cast<const semantic::StructType &>(argument_type);
+          return context_.compiler.environment().symbols.get(argument_struct.symbol).name;
+        }
+        if (argument_type.kind==semantic::TypeKind::GenericInstance) {
+          const auto &nested=static_cast<const semantic::GenericInstanceType &>(argument_type);
+          const auto &nested_constructor_type=context_.compiler.environment().types.get(nested.constructor);
+          if (nested_constructor_type.kind!=semantic::TypeKind::Generic)
+            return "type";
+          const auto &nested_constructor=static_cast<const semantic::GenericDeclarationType &>(nested_constructor_type);
+          std::string nested_name=context_.compiler.environment().symbols.get(nested_constructor.symbol).name;
+          for (auto nested_argument:nested.arguments)
+            nested_name += "_" + self(self,nested_argument);
+          return nested_name;
+        }
+        if (argument_type.kind==semantic::TypeKind::Function)
+          return "function";
+        return "type";
+      };
+
+      for (auto argument:instance.arguments)
+        name += "_" + concrete_type_name(concrete_type_name,argument);
     }
 
     auto struct_name=global.intern_string(name);
