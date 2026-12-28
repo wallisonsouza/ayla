@@ -18,6 +18,31 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
   if (auto it=context_.types.find(id); it!=context_.types.end()) return it->second;
 
   const auto &type=context_.compiler.environment().types.get(id);
+
+  // Generic instances containing unresolved type parameters are templates,
+  // not concrete IR structs. Do not materialize them as empty or ID-named
+  // structs; they will be lowered after monomorphization substitutes arguments.
+  auto has_unresolved_generic = [&](auto &&self, semantic::TypeId candidate) -> bool {
+    if (!candidate.is_valid()) return true;
+    const auto &candidate_type=context_.compiler.environment().types.get(candidate);
+    if (candidate_type.kind==semantic::TypeKind::Generic) return true;
+    if (candidate_type.kind==semantic::TypeKind::GenericInstance) {
+      const auto &instance=static_cast<const semantic::GenericInstanceType &>(candidate_type);
+      for (auto argument:instance.arguments)
+        if (self(self,argument)) return true;
+    } else if (candidate_type.kind==semantic::TypeKind::Function) {
+      const auto &function=static_cast<const semantic::FunctionType &>(candidate_type);
+      for (auto parameter:function.params)
+        if (self(self,parameter)) return true;
+      if (self(self,function.return_type)) return true;
+    }
+    return false;
+  };
+
+  if (type.kind==semantic::TypeKind::Generic ||
+      (type.kind==semantic::TypeKind::GenericInstance && has_unresolved_generic(has_unresolved_generic,id)))
+    return ir::TypeId::invalid();
+
   ir::TypeId result=ir::TypeId::invalid();
   auto &global=context_.ir.get_global();
 
