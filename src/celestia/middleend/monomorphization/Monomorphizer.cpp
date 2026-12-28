@@ -698,31 +698,40 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     collect_instantiations(*owner_program, program, cloned_expression_begin, cloned_expression_end, environment.types, child_ancestry, ancestries, owner_unit, environment);
   }
 
-  // Point each checked generic call at its concrete declaration. The generic
-  // application node remains in HIR for diagnostics and debug output.
-  const auto rewritten_count = program.expressions.size();
-  for (std::size_t i = 0; i < rewritten_count; ++i) {
-    auto &expression = program.expressions.get(hir::ExprId{static_cast<uint32_t>(i)});
-    auto *call = std::get_if<hir::CallExpression>(&expression);
-    if (!call || !call->callee.is_valid()) continue;
+  // Rewrite generic calls in every compilation unit. A specialization can
+  // be declared in one HIR while its call sites (including cloned recursive
+  // calls) live in another. Rewriting only the HIR passed to run() leaves
+  // those calls bound to the unspecialized generic symbol.
+  for (const auto &unit : environment.units.all()) {
+    if (!unit || !unit->hir) continue;
+    auto &call_program = *unit->hir;
+    const auto rewritten_count = call_program.expressions.size();
 
-    const auto *application = std::get_if<hir::GenericApplicationExpression>(&program.expressions.get(call->callee));
-    semantic::SymbolId function = semantic::SymbolId::invalid();
-    std::vector<semantic::TypeId> arguments;
+    for (std::size_t i = 0; i < rewritten_count; ++i) {
+      auto &expression = call_program.expressions.get(hir::ExprId{static_cast<uint32_t>(i)});
+      auto *call = std::get_if<hir::CallExpression>(&expression);
+      if (!call || !call->callee.is_valid()) continue;
 
-    if (application) {
-      function = generic_callee(program, application->expression);
-      for (const auto argument : application->arguments) arguments.push_back(type_of(program, argument));
-    } else if (!call->inferred_generic_arguments.empty()) {
-      function = call->symbol.is_valid() ? call->symbol : generic_callee(program, call->callee);
-      arguments = call->inferred_generic_arguments;
-    } else {
-      continue;
+      const auto *application =
+          std::get_if<hir::GenericApplicationExpression>(&call_program.expressions.get(call->callee));
+      semantic::SymbolId function = semantic::SymbolId::invalid();
+      std::vector<semantic::TypeId> arguments;
+
+      if (application) {
+        function = generic_callee(call_program, application->expression);
+        for (const auto argument : application->arguments)
+          arguments.push_back(type_of(call_program, argument));
+      } else if (!call->inferred_generic_arguments.empty()) {
+        function = call->symbol.is_valid() ? call->symbol : generic_callee(call_program, call->callee);
+        arguments = call->inferred_generic_arguments;
+      } else {
+        continue;
+      }
+
+      if (!function.is_valid()) continue;
+      const auto found = specialized.find(key_for(function, arguments));
+      if (found != specialized.end()) call->symbol = found->second;
     }
-
-    if (!function.is_valid()) continue;
-    const auto found = specialized.find(key_for(function, arguments));
-    if (found != specialized.end()) call->symbol = found->second;
   }
 }
 
