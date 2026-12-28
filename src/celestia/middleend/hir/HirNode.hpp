@@ -15,6 +15,13 @@
 
 namespace celestia::hir {
 
+struct GenericInstantiation {
+  semantic::SymbolId function = semantic::SymbolId::invalid();
+  std::vector<semantic::TypeId> arguments;
+  semantic::SymbolId specialized_symbol = semantic::SymbolId::invalid();
+  DeclId specialized_declaration{};
+};
+
 struct NodeInfo {
   SourceSlice slice{};
 };

@@ -5,13 +5,13 @@
 #include "celestia/frontend/ast/expression/CallExpression.hpp"
 #include "celestia/frontend/ast/expression/Expression.hpp"
 #include "celestia/frontend/ast/expression/GenericApplicationExpression.hpp"
-#include "celestia/frontend/ast/types/GenericType.hpp"
-#include "celestia/frontend/ast/types/NamedType.hpp"
 #include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
 #include "celestia/frontend/ast/expression/IndexAcessExpression.hpp"
 #include "celestia/frontend/ast/expression/MemberAccessExpression.hpp"
 #include "celestia/frontend/ast/expression/NullLiteral.hpp"
 #include "celestia/frontend/ast/expression/UnaryExpression.hpp"
+#include "celestia/frontend/ast/types/GenericType.hpp"
+#include "celestia/frontend/ast/types/NamedType.hpp"
 
 #include "celestia/frontend/ast/expression/BlockExpression.hpp"
 #include "celestia/frontend/ast/expression/IfExpression.hpp"
@@ -440,9 +440,11 @@ ast::Expression *Parser::parse_binary_expression(int min_bp, ast::Expression *le
 
     context.tokens().consume();
 
-    auto *right = parse_unary_expression().value();
+    auto right_result = parse_unary_expression();
 
-    if (!right) return nullptr;
+    if (!right_result.is_ok()) { return nullptr; }
+
+    auto *right = right_result.value();
 
     right = parse_binary_expression(info->rbp, right);
 
@@ -505,8 +507,8 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
         auto *operator_info = next ? context.operators().get(next_kind) : nullptr;
 
         const bool valid_follow = next_kind == TokenKind::OPEN_PAREN || next_kind == TokenKind::DOT || next_kind == TokenKind::OPEN_BRACKET || next_kind == TokenKind::COMMA ||
-                                  next_kind == TokenKind::CLOSE_PAREN || next_kind == TokenKind::CLOSE_BRACKET || next_kind == TokenKind::CLOSE_BRACE || next_kind == TokenKind::OPEN_BRACE || next_kind == TokenKind::NEW_LINE ||
-                                  next_kind == TokenKind::EndOfFile || (operator_info && operator_info->kind == core::OperatorKind::Infix);
+                                  next_kind == TokenKind::CLOSE_PAREN || next_kind == TokenKind::CLOSE_BRACKET || next_kind == TokenKind::CLOSE_BRACE || next_kind == TokenKind::OPEN_BRACE ||
+                                  next_kind == TokenKind::NEW_LINE || next_kind == TokenKind::EndOfFile || (operator_info && operator_info->kind == core::OperatorKind::Infix);
 
         if (valid_follow) {
           tokens.discard_checkpoint();
@@ -629,9 +631,7 @@ Parser::ExpressionResult Parser::parse_unary_expression() {
 
 Parser::ExpressionResult Parser::parse_identifier_expression() {
   auto name_result = parse_name();
-  if (!name_result.is_ok()) return name_result.map([](ast::NameNode *name) -> ast::Expression * {
-    return nullptr;
-  });
+  if (!name_result.is_ok()) return name_result.map([](ast::NameNode *name) -> ast::Expression * { return nullptr; });
 
   auto *name = name_result.value();
   if (context.tokens().check(TokenKind::OPEN_BRACE)) {

@@ -5,12 +5,11 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
-#include <utility>
 #include <unordered_map>
+#include <utility>
 
 namespace celestia::monomorphization {
 namespace {
-
 
 using TypeMap = std::unordered_map<semantic::TypeId, semantic::TypeId>;
 using SymbolMap = std::unordered_map<semantic::SymbolId, semantic::SymbolId>;
@@ -29,49 +28,47 @@ std::string canonical_type_name(semantic::TypeId id, const CompilerEnvironment &
   if (!id.is_valid()) return "invalid";
   const auto &type = environment.types.get(id);
   switch (type.kind) {
-    case semantic::TypeKind::Primitive:
-      return std::string(semantic::primitive_kind_name(
-          static_cast<const semantic::PrimitiveType &>(type).primitive));
-    case semantic::TypeKind::Struct: {
-      const auto symbol_id = static_cast<const semantic::StructType &>(type).symbol;
-      const auto &symbol = environment.symbols.get(symbol_id);
-      return "struct:" + module_path(environment, symbol.module) + "." + symbol.name;
+  case semantic::TypeKind::Primitive: return std::string(semantic::primitive_kind_name(static_cast<const semantic::PrimitiveType &>(type).primitive));
+  case semantic::TypeKind::Struct: {
+    const auto symbol_id = static_cast<const semantic::StructType &>(type).symbol;
+    const auto &symbol = environment.symbols.get(symbol_id);
+    return "struct:" + module_path(environment, symbol.module) + "." + symbol.name;
+  }
+  case semantic::TypeKind::Enum: {
+    const auto symbol_id = static_cast<const semantic::EnumType &>(type).symbol;
+    const auto &symbol = environment.symbols.get(symbol_id);
+    return "enum:" + module_path(environment, symbol.module) + "." + symbol.name;
+  }
+  case semantic::TypeKind::GenericInstance: {
+    const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
+    const auto &constructor_type = environment.types.get(instance.constructor);
+    if (constructor_type.kind != semantic::TypeKind::Generic) return "generic:invalid";
+    const auto symbol_id = static_cast<const semantic::GenericDeclarationType &>(constructor_type).symbol;
+    const auto &symbol = environment.symbols.get(symbol_id);
+    std::string result = "generic:" + module_path(environment, symbol.module) + "." + symbol.name + "<";
+    for (std::size_t i = 0; i < instance.arguments.size(); ++i) {
+      if (i) result += ",";
+      const auto argument = canonical_type_name(instance.arguments[i], environment);
+      result += std::to_string(argument.size()) + ":" + argument;
     }
-    case semantic::TypeKind::Enum: {
-      const auto symbol_id = static_cast<const semantic::EnumType &>(type).symbol;
-      const auto &symbol = environment.symbols.get(symbol_id);
-      return "enum:" + module_path(environment, symbol.module) + "." + symbol.name;
+    return result + ">";
+  }
+  case semantic::TypeKind::Function: {
+    const auto &function = static_cast<const semantic::FunctionType &>(type);
+    std::string result = "fn(";
+    for (std::size_t i = 0; i < function.params.size(); ++i) {
+      if (i) result += ",";
+      const auto parameter = canonical_type_name(function.params[i], environment);
+      result += std::to_string(parameter.size()) + ":" + parameter;
     }
-    case semantic::TypeKind::GenericInstance: {
-      const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
-      const auto &constructor_type = environment.types.get(instance.constructor);
-      if (constructor_type.kind != semantic::TypeKind::Generic) return "generic:invalid";
-      const auto symbol_id = static_cast<const semantic::GenericDeclarationType &>(constructor_type).symbol;
-      const auto &symbol = environment.symbols.get(symbol_id);
-      std::string result = "generic:" + module_path(environment, symbol.module) + "." + symbol.name + "<";
-      for (std::size_t i = 0; i < instance.arguments.size(); ++i) {
-        if (i) result += ",";
-        const auto argument = canonical_type_name(instance.arguments[i], environment);
-        result += std::to_string(argument.size()) + ":" + argument;
-      }
-      return result + ">";
-    }
-    case semantic::TypeKind::Function: {
-      const auto &function = static_cast<const semantic::FunctionType &>(type);
-      std::string result = "fn(";
-      for (std::size_t i = 0; i < function.params.size(); ++i) {
-        if (i) result += ",";
-        const auto parameter = canonical_type_name(function.params[i], environment);
-        result += std::to_string(parameter.size()) + ":" + parameter;
-      }
-      const auto returned = canonical_type_name(function.return_type, environment);
-      return result + ")->" + std::to_string(returned.size()) + ":" + returned;
-    }
-    case semantic::TypeKind::Generic: {
-      const auto &generic = static_cast<const semantic::GenericDeclarationType &>(type);
-      const auto &symbol = environment.symbols.get(generic.symbol);
-      return "parameter:" + module_path(environment, symbol.module) + "." + symbol.name;
-    }
+    const auto returned = canonical_type_name(function.return_type, environment);
+    return result + ")->" + std::to_string(returned.size()) + ":" + returned;
+  }
+  case semantic::TypeKind::Generic: {
+    const auto &generic = static_cast<const semantic::GenericDeclarationType &>(type);
+    const auto &symbol = environment.symbols.get(generic.symbol);
+    return "parameter:" + module_path(environment, symbol.module) + "." + symbol.name;
+  }
   }
   return "unknown";
 }
@@ -79,19 +76,14 @@ std::string canonical_type_name(semantic::TypeId id, const CompilerEnvironment &
 std::string display_type_name(semantic::TypeId id, const CompilerEnvironment &environment) {
   if (!id.is_valid()) return "invalid";
   const auto &type = environment.types.get(id);
-  if (type.kind == semantic::TypeKind::Primitive)
-    return std::string(semantic::primitive_kind_name(
-        static_cast<const semantic::PrimitiveType &>(type).primitive));
-  if (type.kind == semantic::TypeKind::Struct)
-    return environment.symbols.get(static_cast<const semantic::StructType &>(type).symbol).name;
-  if (type.kind == semantic::TypeKind::Enum)
-    return environment.symbols.get(static_cast<const semantic::EnumType &>(type).symbol).name;
+  if (type.kind == semantic::TypeKind::Primitive) return std::string(semantic::primitive_kind_name(static_cast<const semantic::PrimitiveType &>(type).primitive));
+  if (type.kind == semantic::TypeKind::Struct) return environment.symbols.get(static_cast<const semantic::StructType &>(type).symbol).name;
+  if (type.kind == semantic::TypeKind::Enum) return environment.symbols.get(static_cast<const semantic::EnumType &>(type).symbol).name;
   if (type.kind == semantic::TypeKind::GenericInstance) {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
     const auto &constructor_type = environment.types.get(instance.constructor);
     if (constructor_type.kind != semantic::TypeKind::Generic) return "type";
-    const auto &symbol = environment.symbols.get(
-        static_cast<const semantic::GenericDeclarationType &>(constructor_type).symbol);
+    const auto &symbol = environment.symbols.get(static_cast<const semantic::GenericDeclarationType &>(constructor_type).symbol);
     std::string result = symbol.name + "_";
     for (std::size_t i = 0; i < instance.arguments.size(); ++i) {
       if (i) result += "_";
@@ -123,9 +115,7 @@ std::string hex_hash(uint64_t value) {
   return result;
 }
 
-std::string make_specialized_name(const hir::FunctionDeclaration &function,
-                                  const std::vector<semantic::TypeId> &arguments,
-                                  const CompilerEnvironment &environment) {
+std::string make_specialized_name(const hir::FunctionDeclaration &function, const std::vector<semantic::TypeId> &arguments, const CompilerEnvironment &environment) {
   const auto &function_symbol = environment.symbols.get(function.symbol);
   const auto qualified_module = module_path(environment, function_symbol.module);
 
@@ -150,11 +140,9 @@ semantic::TypeId type_of(const hir::HIR &program, hir::TypeExprId id) {
   return std::visit([](const auto &node) { return node.type; }, program.types.get(id));
 }
 
-semantic::TypeId substitute_type(semantic::TypeId id, TypeMap &substitutions,
-                                 semantic::TypeManager &types) {
+semantic::TypeId substitute_type(semantic::TypeId id, TypeMap &substitutions, semantic::TypeManager &types) {
   if (!id.is_valid()) return id;
-  if (const auto found = substitutions.find(id); found != substitutions.end())
-    return found->second;
+  if (const auto found = substitutions.find(id); found != substitutions.end()) return found->second;
 
   const auto &type = types.get(id);
   if (type.kind == semantic::TypeKind::GenericInstance) {
@@ -197,8 +185,7 @@ struct Cloner {
 
   semantic::ScopeId clone_scope(semantic::ScopeId id) {
     if (!id.is_valid()) return id;
-    if (const auto found = scope_substitutions.find(id); found != scope_substitutions.end())
-      return found->second;
+    if (const auto found = scope_substitutions.find(id); found != scope_substitutions.end()) return found->second;
 
     const auto &source = scopes.get(id);
     const auto parent = id == root_scope ? source.parent : clone_scope(source.parent);
@@ -212,16 +199,12 @@ struct Cloner {
       const auto &source = scopes.get(source_id);
       auto &target = scopes.get(target_id);
       for (const auto &[name, source_symbol] : source.symbols.entries()) {
-        if (const auto found = symbol_substitutions.find(source_symbol);
-            found != symbol_substitutions.end())
-          target.symbols.insert(name, found->second);
+        if (const auto found = symbol_substitutions.find(source_symbol); found != symbol_substitutions.end()) target.symbols.insert(name, found->second);
       }
     }
   }
 
-  semantic::TypeId type(semantic::TypeId id) {
-    return substitute_type(id, type_substitutions, types);
-  }
+  semantic::TypeId type(semantic::TypeId id) { return substitute_type(id, type_substitutions, types); }
 
   semantic::SymbolId symbol(semantic::SymbolId id) const {
     const auto found = symbol_substitutions.find(id);
@@ -230,8 +213,7 @@ struct Cloner {
 
   semantic::SymbolId clone_symbol(semantic::SymbolId id, semantic::SymbolKind fallback) {
     if (!id.is_valid()) return id;
-    if (const auto found = symbol_substitutions.find(id); found != symbol_substitutions.end())
-      return found->second;
+    if (const auto found = symbol_substitutions.find(id); found != symbol_substitutions.end()) return found->second;
     const auto &source = symbols.get(id);
     const auto name = source.name;
     const auto kind = source.kind;
@@ -254,16 +236,12 @@ struct Cloner {
       const auto &primitive = static_cast<const semantic::PrimitiveType &>(resolved);
       hir::NamedType named;
       named.type = id;
-      named.path.segments.push_back(
-          hir::Name{.text = std::string(semantic::primitive_kind_name(primitive.primitive))});
+      named.path.segments.push_back(hir::Name{.text = std::string(semantic::primitive_kind_name(primitive.primitive))});
       return hir.types.add(std::move(named));
     }
 
-    if (resolved.kind == semantic::TypeKind::Struct ||
-        resolved.kind == semantic::TypeKind::Enum) {
-      const auto symbol_id = resolved.kind == semantic::TypeKind::Struct
-          ? static_cast<const semantic::StructType &>(resolved).symbol
-          : static_cast<const semantic::EnumType &>(resolved).symbol;
+    if (resolved.kind == semantic::TypeKind::Struct || resolved.kind == semantic::TypeKind::Enum) {
+      const auto symbol_id = resolved.kind == semantic::TypeKind::Struct ? static_cast<const semantic::StructType &>(resolved).symbol : static_cast<const semantic::EnumType &>(resolved).symbol;
       hir::NamedType named;
       named.symbol = symbol_id;
       named.type = id;
@@ -275,15 +253,13 @@ struct Cloner {
       const auto &instance = static_cast<const semantic::GenericInstanceType &>(resolved);
       const auto &constructor = types.get(instance.constructor);
       if (constructor.kind == semantic::TypeKind::Generic) {
-        const auto constructor_symbol =
-            static_cast<const semantic::GenericDeclarationType &>(constructor).symbol;
+        const auto constructor_symbol = static_cast<const semantic::GenericDeclarationType &>(constructor).symbol;
         hir::GenericType generic;
         generic.symbol = constructor_symbol;
         generic.type = id;
         generic.path.segments.push_back(hir::Name{.text = symbols.get(constructor_symbol).name});
         generic.arguments.reserve(instance.arguments.size());
-        for (const auto argument : instance.arguments)
-          generic.arguments.push_back(concrete_type_expression(argument));
+        for (const auto argument : instance.arguments) generic.arguments.push_back(concrete_type_expression(argument));
         return hir.types.add(std::move(generic));
       }
     }
@@ -297,63 +273,66 @@ struct Cloner {
   hir::TypeExprId clone_type_expression(hir::TypeExprId id) {
     if (!id.is_valid()) return id;
     const auto source = hir.types.get(id);
-    return std::visit([&](const auto &node) -> hir::TypeExprId {
-      using T = std::decay_t<decltype(node)>;
-      if constexpr (std::is_same_v<T, hir::NamedType>) {
-        const auto replacement = type(node.type);
-        if (replacement != node.type)
-          return concrete_type_expression(replacement);
+    return std::visit(
+        [&](const auto &node) -> hir::TypeExprId {
+          using T = std::decay_t<decltype(node)>;
+          if constexpr (std::is_same_v<T, hir::NamedType>) {
+            const auto replacement = type(node.type);
+            if (replacement != node.type) return concrete_type_expression(replacement);
 
-        auto copy = node;
-        copy.type = replacement;
-        return hir.types.add(std::move(copy));
-      } else {
-        auto copy = node;
-        copy.type = type(node.type);
-        if constexpr (std::is_same_v<T, hir::GenericType>) {
-          for (auto &argument : copy.arguments)
-            argument = clone_type_expression(argument);
-        } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
-          for (auto &parameter : copy.parameters)
-            parameter = clone_type_expression(parameter);
-          copy.return_type = clone_type_expression(node.return_type);
-        }
-        return hir.types.add(std::move(copy));
-      }
-    }, source);
+            auto copy = node;
+            copy.type = replacement;
+            return hir.types.add(std::move(copy));
+          } else {
+            auto copy = node;
+            copy.type = type(node.type);
+            if constexpr (std::is_same_v<T, hir::GenericType>) {
+              for (auto &argument : copy.arguments) argument = clone_type_expression(argument);
+            } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
+              for (auto &parameter : copy.parameters) parameter = clone_type_expression(parameter);
+              copy.return_type = clone_type_expression(node.return_type);
+            }
+            return hir.types.add(std::move(copy));
+          }
+        },
+        source);
   }
 
   hir::PatternId clone_pattern(hir::PatternId id) {
     if (!id.is_valid()) return id;
     const auto source = hir.patterns.get(id);
-    return std::visit([&](const auto &node) -> hir::PatternId {
-      using T = std::decay_t<decltype(node)>;
-      auto copy = node;
-      if constexpr (std::is_same_v<T, hir::NamedPattern>) {
-        copy.type = type(node.type);
-        copy.symbol = clone_symbol(node.symbol, semantic::SymbolKind::Variable);
-        copy.annotation = clone_type_expression(node.annotation);
-      } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
-        copy.type = type(node.type);
-        copy.symbol = symbol(node.symbol);
-        for (auto &argument : copy.arguments) argument = clone_pattern(argument);
-      }
-      return hir.patterns.add(std::move(copy));
-    }, source);
+    return std::visit(
+        [&](const auto &node) -> hir::PatternId {
+          using T = std::decay_t<decltype(node)>;
+          auto copy = node;
+          if constexpr (std::is_same_v<T, hir::NamedPattern>) {
+            copy.type = type(node.type);
+            copy.symbol = clone_symbol(node.symbol, semantic::SymbolKind::Variable);
+            copy.annotation = clone_type_expression(node.annotation);
+          } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
+            copy.type = type(node.type);
+            copy.symbol = symbol(node.symbol);
+            for (auto &argument : copy.arguments) argument = clone_pattern(argument);
+          }
+          return hir.patterns.add(std::move(copy));
+        },
+        source);
   }
 
   hir::StmtId clone_statement(hir::StmtId id) {
     if (!id.is_valid()) return id;
     const auto source = hir.statements.get(id);
-    return std::visit([&](const auto &node) -> hir::StmtId {
-      auto copy = node;
-      using T = std::decay_t<decltype(node)>;
-      if constexpr (std::is_same_v<T, hir::ExpressionStatement>)
-        copy.expression = clone_expression(node.expression);
-      else if constexpr (std::is_same_v<T, hir::ReturnStatement>)
-        copy.value = clone_expression(node.value);
-      return hir.statements.add(std::move(copy));
-    }, source);
+    return std::visit(
+        [&](const auto &node) -> hir::StmtId {
+          auto copy = node;
+          using T = std::decay_t<decltype(node)>;
+          if constexpr (std::is_same_v<T, hir::ExpressionStatement>)
+            copy.expression = clone_expression(node.expression);
+          else if constexpr (std::is_same_v<T, hir::ReturnStatement>)
+            copy.value = clone_expression(node.value);
+          return hir.statements.add(std::move(copy));
+        },
+        source);
   }
 
   hir::DeclId clone_declaration(hir::DeclId id) {
@@ -371,71 +350,85 @@ struct Cloner {
   hir::ExprId clone_expression(hir::ExprId id) {
     if (!id.is_valid()) return id;
     const auto source = hir.expressions.get(id);
-    return std::visit([&](const auto &node) -> hir::ExprId {
-      using T = std::decay_t<decltype(node)>;
-      auto copy = node;
-      if constexpr (requires { copy.type; }) copy.type = type(node.type);
+    return std::visit(
+        [&](const auto &node) -> hir::ExprId {
+          using T = std::decay_t<decltype(node)>;
+          auto copy = node;
+          if constexpr (requires { copy.type; }) copy.type = type(node.type);
 
-      if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
-        copy.symbol = symbol(node.symbol);
-      } else if constexpr (std::is_same_v<T, hir::BinaryExpression>) {
-        copy.lhs = clone_expression(node.lhs); copy.rhs = clone_expression(node.rhs);
-      } else if constexpr (std::is_same_v<T, hir::UnaryExpression>) {
-        copy.operand = clone_expression(node.operand);
-      } else if constexpr (std::is_same_v<T, hir::GenericApplicationExpression>) {
-        copy.expression = clone_expression(node.expression);
-        for (auto &argument : copy.arguments)
-          argument = clone_type_expression(argument);
-      } else if constexpr (std::is_same_v<T, hir::CallExpression>) {
-        copy.callee = clone_expression(node.callee);
-        for (auto &argument : copy.arguments) argument = clone_expression(argument);
-        copy.symbol = symbol(node.symbol);
-      } else if constexpr (std::is_same_v<T, hir::AssignmentExpression>) {
-        copy.target = clone_expression(node.target); copy.value = clone_expression(node.value);
-      } else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>) {
-        copy.base = clone_expression(node.base); copy.symbol = symbol(node.symbol);
-      } else if constexpr (std::is_same_v<T, hir::IndexAccessExpression>) {
-        copy.base = clone_expression(node.base); copy.index = clone_expression(node.index);
-      } else if constexpr (std::is_same_v<T, hir::IfExpression>) {
-        copy.condition = clone_expression(node.condition);
-        copy.then_branch = clone_expression(node.then_branch);
-        copy.else_branch = clone_expression(node.else_branch);
-      } else if constexpr (std::is_same_v<T, hir::WhileExpression>) {
-        copy.condition = clone_expression(node.condition); copy.body = clone_expression(node.body);
-      } else if constexpr (std::is_same_v<T, hir::BlockExpression>) {
-        for (auto &item : copy.items) {
-          std::visit([&](auto &item_id) {
-            using I = std::decay_t<decltype(item_id)>;
-            if constexpr (std::is_same_v<I, hir::DeclId>) item_id = clone_declaration(item_id);
-            else if constexpr (std::is_same_v<I, hir::StmtId>) item_id = clone_statement(item_id);
-            else item_id = clone_expression(item_id);
-          }, item.value);
-        }
-        copy.value = clone_expression(node.value);
-        copy.scope = clone_scope(node.scope);
-      } else if constexpr (std::is_same_v<T, hir::ArrayLiteral>) {
-        for (auto &element : copy.elements) element = clone_expression(element);
-      } else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
-        for (auto &field : copy.fields) {
-          field.key = clone_expression(field.key); field.value = clone_expression(field.value);
-        }
-      } else if constexpr (std::is_same_v<T, hir::StructLiteral>) {
-        copy.type_expression = clone_type_expression(node.type_expression);
-        for (auto &field : copy.fields) {
-          field.symbol = symbol(field.symbol); field.value = clone_expression(field.value);
-        }
-      } else if constexpr (std::is_same_v<T, hir::EnumVariantExpression>) {
-        copy.symbol = symbol(node.symbol);
-        for (auto &argument : copy.arguments) argument = clone_expression(argument);
-      } else if constexpr (std::is_same_v<T, hir::MatchExpression>) {
-        copy.value = clone_expression(node.value);
-        for (auto &arm : copy.arms) {
-          arm.pattern = clone_pattern(arm.pattern); arm.body = clone_expression(arm.body);
-          arm.scope = clone_scope(arm.scope);
-        }
-      }
-      return hir.expressions.add(std::move(copy));
-    }, source);
+          if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
+            copy.symbol = symbol(node.symbol);
+          } else if constexpr (std::is_same_v<T, hir::BinaryExpression>) {
+            copy.lhs = clone_expression(node.lhs);
+            copy.rhs = clone_expression(node.rhs);
+          } else if constexpr (std::is_same_v<T, hir::UnaryExpression>) {
+            copy.operand = clone_expression(node.operand);
+          } else if constexpr (std::is_same_v<T, hir::GenericApplicationExpression>) {
+            copy.expression = clone_expression(node.expression);
+            for (auto &argument : copy.arguments) argument = clone_type_expression(argument);
+          } else if constexpr (std::is_same_v<T, hir::CallExpression>) {
+            copy.callee = clone_expression(node.callee);
+            for (auto &argument : copy.arguments) argument = clone_expression(argument);
+            copy.symbol = symbol(node.symbol);
+          } else if constexpr (std::is_same_v<T, hir::AssignmentExpression>) {
+            copy.target = clone_expression(node.target);
+            copy.value = clone_expression(node.value);
+          } else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>) {
+            copy.base = clone_expression(node.base);
+            copy.symbol = symbol(node.symbol);
+          } else if constexpr (std::is_same_v<T, hir::IndexAccessExpression>) {
+            copy.base = clone_expression(node.base);
+            copy.index = clone_expression(node.index);
+          } else if constexpr (std::is_same_v<T, hir::IfExpression>) {
+            copy.condition = clone_expression(node.condition);
+            copy.then_branch = clone_expression(node.then_branch);
+            copy.else_branch = clone_expression(node.else_branch);
+          } else if constexpr (std::is_same_v<T, hir::WhileExpression>) {
+            copy.condition = clone_expression(node.condition);
+            copy.body = clone_expression(node.body);
+          } else if constexpr (std::is_same_v<T, hir::BlockExpression>) {
+            for (auto &item : copy.items) {
+              std::visit(
+                  [&](auto &item_id) {
+                    using I = std::decay_t<decltype(item_id)>;
+                    if constexpr (std::is_same_v<I, hir::DeclId>)
+                      item_id = clone_declaration(item_id);
+                    else if constexpr (std::is_same_v<I, hir::StmtId>)
+                      item_id = clone_statement(item_id);
+                    else
+                      item_id = clone_expression(item_id);
+                  },
+                  item.value);
+            }
+            copy.value = clone_expression(node.value);
+            copy.scope = clone_scope(node.scope);
+          } else if constexpr (std::is_same_v<T, hir::ArrayLiteral>) {
+            for (auto &element : copy.elements) element = clone_expression(element);
+          } else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
+            for (auto &field : copy.fields) {
+              field.key = clone_expression(field.key);
+              field.value = clone_expression(field.value);
+            }
+          } else if constexpr (std::is_same_v<T, hir::StructLiteral>) {
+            copy.type_expression = clone_type_expression(node.type_expression);
+            for (auto &field : copy.fields) {
+              field.symbol = symbol(field.symbol);
+              field.value = clone_expression(field.value);
+            }
+          } else if constexpr (std::is_same_v<T, hir::EnumVariantExpression>) {
+            copy.symbol = symbol(node.symbol);
+            for (auto &argument : copy.arguments) argument = clone_expression(argument);
+          } else if constexpr (std::is_same_v<T, hir::MatchExpression>) {
+            copy.value = clone_expression(node.value);
+            for (auto &arm : copy.arms) {
+              arm.pattern = clone_pattern(arm.pattern);
+              arm.body = clone_expression(arm.body);
+              arm.scope = clone_scope(arm.scope);
+            }
+          }
+          return hir.expressions.add(std::move(copy));
+        },
+        source);
   }
 };
 
@@ -453,8 +446,7 @@ semantic::SymbolId generic_callee(const hir::HIR &program, hir::ExprId id) {
   return identifier ? identifier->symbol : semantic::SymbolId::invalid();
 }
 
-bool find_function(hir::HIR &program, hir::DeclId id, semantic::SymbolId symbol,
-                   hir::FunctionDeclaration &result, hir::DeclId &owner) {
+bool find_function(hir::HIR &program, hir::DeclId id, semantic::SymbolId symbol, hir::FunctionDeclaration &result, hir::DeclId &owner) {
   auto &declaration = program.declarations.get(id);
   if (auto *module = std::get_if<hir::ModuleDeclaration>(&declaration)) {
     for (const auto child : module->declarations) {
@@ -490,17 +482,17 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     bool complete = true;
     for (const auto argument : application->arguments) {
       const auto resolved = type_of(program, argument);
-      if (!resolved.is_valid()) { complete = false; break; }
+      if (!resolved.is_valid()) {
+        complete = false;
+        break;
+      }
       arguments.push_back(resolved);
     }
     if (!complete || arguments.empty()) continue;
 
     const auto key = key_for(function, arguments);
-    const auto found = std::find_if(program.generic_instantiations.begin(),
-                                    program.generic_instantiations.end(),
-      [&](const auto &entry) { return key_for(entry.function, entry.arguments) == key; });
-    if (found == program.generic_instantiations.end())
-      program.generic_instantiations.push_back({.function=function, .arguments=std::move(arguments)});
+    const auto found = std::find_if(program.generic_instantiations.begin(), program.generic_instantiations.end(), [&](const auto &entry) { return key_for(entry.function, entry.arguments) == key; });
+    if (found == program.generic_instantiations.end()) program.generic_instantiations.push_back({.function = function, .arguments = std::move(arguments)});
   }
 
   std::unordered_map<InstantiationKey, semantic::SymbolId> specialized;
@@ -524,30 +516,25 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     if (!located || !owner.is_valid() || !owner_program) continue;
 
     TypeMap substitutions;
-    for (std::size_t i = 0; i < original.generic_parameters.size() && i < instantiation.arguments.size(); ++i)
-      substitutions[original.generic_parameters[i].type] = instantiation.arguments[i];
+    for (std::size_t i = 0; i < original.generic_parameters.size() && i < instantiation.arguments.size(); ++i) substitutions[original.generic_parameters[i].type] = instantiation.arguments[i];
 
     const auto &source_type = environment.types.get(original.type);
     if (source_type.kind != semantic::TypeKind::Function) continue;
     const auto &function_type = static_cast<const semantic::FunctionType &>(source_type);
     std::vector<semantic::TypeId> parameter_types;
-    for (const auto parameter : function_type.params)
-      parameter_types.push_back(substitute_type(parameter, substitutions, environment.types));
+    for (const auto parameter : function_type.params) parameter_types.push_back(substitute_type(parameter, substitutions, environment.types));
     const auto return_type = substitute_type(function_type.return_type, substitutions, environment.types);
     const auto concrete_type = environment.types.create_function(std::move(parameter_types), return_type);
 
     const auto original_module = environment.symbols.get(original.symbol).module;
-    const std::string specialized_name =
-        make_specialized_name(original, instantiation.arguments, environment);
+    const std::string specialized_name = make_specialized_name(original, instantiation.arguments, environment);
 
     // Another compilation unit may request the same specialization. Reuse
     // the declaration already materialized in the owning module.
-    if (const auto *owner_module =
-            std::get_if<hir::ModuleDeclaration>(&owner_program->declarations.get(owner))) {
+    if (const auto *owner_module = std::get_if<hir::ModuleDeclaration>(&owner_program->declarations.get(owner))) {
       bool reused = false;
       for (const auto declaration_id : owner_module->declarations) {
-        const auto *existing =
-            std::get_if<hir::FunctionDeclaration>(&owner_program->declarations.get(declaration_id));
+        const auto *existing = std::get_if<hir::FunctionDeclaration>(&owner_program->declarations.get(declaration_id));
         if (!existing || existing->name.text != specialized_name) continue;
         instantiation.specialized_symbol = existing->symbol;
         instantiation.specialized_declaration = declaration_id;
@@ -558,8 +545,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
       if (reused) continue;
     }
 
-    const auto new_symbol = environment.symbols.create_symbol(
-        specialized_name, semantic::SymbolKind::Function, false);
+    const auto new_symbol = environment.symbols.create_symbol(specialized_name, semantic::SymbolKind::Function, false);
     auto &symbol = environment.symbols.get(new_symbol);
     symbol.module = original_module;
     symbol.type = concrete_type;
@@ -573,14 +559,12 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     clone.generic_parameters.clear();
     clone.return_type = cloner.clone_type_expression(original.return_type);
     clone.parameters.clear();
-    for (const auto parameter : original.parameters)
-      clone.parameters.push_back(cloner.clone_pattern(parameter));
+    for (const auto parameter : original.parameters) clone.parameters.push_back(cloner.clone_pattern(parameter));
     clone.body = cloner.clone_expression(original.body);
     cloner.populate_cloned_scopes();
 
     const auto declaration_id = owner_program->declarations.add(std::move(clone));
-    if (auto *owner_module = std::get_if<hir::ModuleDeclaration>(&owner_program->declarations.get(owner)))
-      owner_module->declarations.push_back(declaration_id);
+    if (auto *owner_module = std::get_if<hir::ModuleDeclaration>(&owner_program->declarations.get(owner))) owner_module->declarations.push_back(declaration_id);
     instantiation.specialized_symbol = new_symbol;
     instantiation.specialized_declaration = declaration_id;
     specialized.emplace(key_for(instantiation.function, instantiation.arguments), new_symbol);
@@ -593,14 +577,12 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     auto &expression = program.expressions.get(hir::ExprId{static_cast<uint32_t>(i)});
     auto *call = std::get_if<hir::CallExpression>(&expression);
     if (!call || !call->callee.is_valid()) continue;
-    const auto *application = std::get_if<hir::GenericApplicationExpression>(
-        &program.expressions.get(call->callee));
+    const auto *application = std::get_if<hir::GenericApplicationExpression>(&program.expressions.get(call->callee));
     if (!application) continue;
     const auto function = generic_callee(program, application->expression);
     if (!function.is_valid()) continue;
     std::vector<semantic::TypeId> arguments;
-    for (const auto argument : application->arguments)
-      arguments.push_back(type_of(program, argument));
+    for (const auto argument : application->arguments) arguments.push_back(type_of(program, argument));
     const auto found = specialized.find(key_for(function, arguments));
     if (found != specialized.end()) call->symbol = found->second;
   }

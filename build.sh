@@ -87,7 +87,7 @@ fi
 
 # Se nenhum argumento de execução foi passado, executa o padrão
 if [ ${#RUN_ARGS[@]} -eq 0 ]; then
-    ./ayla run /home/wallison/Documentos/git/ayla/src/ayla/src/Tests.ayla --dump ast
+    ./ayla run /home/wallison/Documentos/git/ayla/src/ayla/src/GenericFunctionTests.ayla --dump ast
 else
     ./ayla "${RUN_ARGS[@]}"
 fi

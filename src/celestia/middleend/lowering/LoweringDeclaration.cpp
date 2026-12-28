@@ -18,192 +18,179 @@ bool block_terminated(celestia::ir::IRContext &ir, celestia::ir::BlockId block) 
 
 namespace celestia::lowering {
 
-ir::InstructionId Lowering::emit(ir::InstructionKind kind, ir::ValueId result,
+ir::InstructionId Lowering::emit(ir::InstructionKind kind,
+                                 ir::ValueId result,
                                  std::vector<ir::ValueId> operands,
-                                 std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data,
-                                 ir::FunctionId callee, ir::ModuleId callee_module) {
+                                 std::variant<std::monostate, bool, char, int64_t, uint64_t, float, double, std::string> data,
+                                 ir::FunctionId callee,
+                                 ir::ModuleId callee_module) {
   return context_.ir.append_instruction(context_.block, kind, result, std::move(operands), std::move(data), callee, callee_module);
 }
 
 ir::TypeId Lowering::lower_type(semantic::TypeId id) {
   if (!id.is_valid()) return ir::TypeId::invalid();
-  if (auto it=context_.types.find(id); it!=context_.types.end()) return it->second;
+  if (auto it = context_.types.find(id); it != context_.types.end()) return it->second;
 
-  const auto &type=context_.compiler.environment().types.get(id);
+  const auto &type = context_.compiler.environment().types.get(id);
 
   // Generic instances containing unresolved type parameters are templates,
   // not concrete IR structs. Do not materialize them as empty or ID-named
   // structs; they will be lowered after monomorphization substitutes arguments.
   auto has_unresolved_generic = [&](auto &&self, semantic::TypeId candidate) -> bool {
     if (!candidate.is_valid()) return true;
-    const auto &candidate_type=context_.compiler.environment().types.get(candidate);
-    if (candidate_type.kind==semantic::TypeKind::Generic) return true;
-    if (candidate_type.kind==semantic::TypeKind::GenericInstance) {
-      const auto &instance=static_cast<const semantic::GenericInstanceType &>(candidate_type);
-      for (auto argument:instance.arguments)
-        if (self(self,argument)) return true;
-    } else if (candidate_type.kind==semantic::TypeKind::Function) {
-      const auto &function=static_cast<const semantic::FunctionType &>(candidate_type);
-      for (auto parameter:function.params)
-        if (self(self,parameter)) return true;
-      if (self(self,function.return_type)) return true;
+    const auto &candidate_type = context_.compiler.environment().types.get(candidate);
+    if (candidate_type.kind == semantic::TypeKind::Generic) return true;
+    if (candidate_type.kind == semantic::TypeKind::GenericInstance) {
+      const auto &instance = static_cast<const semantic::GenericInstanceType &>(candidate_type);
+      for (auto argument : instance.arguments)
+        if (self(self, argument)) return true;
+    } else if (candidate_type.kind == semantic::TypeKind::Function) {
+      const auto &function = static_cast<const semantic::FunctionType &>(candidate_type);
+      for (auto parameter : function.params)
+        if (self(self, parameter)) return true;
+      if (self(self, function.return_type)) return true;
     }
     return false;
   };
 
-  if (type.kind==semantic::TypeKind::Generic ||
-      (type.kind==semantic::TypeKind::GenericInstance && has_unresolved_generic(has_unresolved_generic,id)))
-    return ir::TypeId::invalid();
+  if (type.kind == semantic::TypeKind::Generic || (type.kind == semantic::TypeKind::GenericInstance && has_unresolved_generic(has_unresolved_generic, id))) return ir::TypeId::invalid();
 
-  ir::TypeId result=ir::TypeId::invalid();
-  auto &global=context_.ir.get_global();
+  ir::TypeId result = ir::TypeId::invalid();
+  auto &global = context_.ir.get_global();
 
-  if (type.kind==semantic::TypeKind::Primitive) {
-    const auto primitive=static_cast<const semantic::PrimitiveType &>(type).primitive;
-    using P=semantic::PrimitiveKind;
-    using I=ir::TypeKind;
-    I kind=I::Void;
-    switch(primitive) {
-      case P::Void: kind=I::Void; break;
-      case P::Bool: kind=I::Bool; break;
-      case P::Char: kind=I::Char; break;
-      case P::Int: kind=I::Int; break;
-      case P::UInt: kind=I::UInt; break;
-      case P::Int8: kind=I::Int8; break;
-      case P::Int16: kind=I::Int16; break;
-      case P::Int32: kind=I::Int32; break;
-      case P::Int64: kind=I::Int64; break;
-      case P::UInt8: kind=I::UInt8; break;
-      case P::UInt16: kind=I::UInt16; break;
-      case P::UInt32: kind=I::UInt32; break;
-      case P::UInt64: kind=I::UInt64; break;
-      case P::F32: kind=I::F32; break;
-      case P::F64: kind=I::F64; break;
-      case P::String: kind=I::String; break;
+  if (type.kind == semantic::TypeKind::Primitive) {
+    const auto primitive = static_cast<const semantic::PrimitiveType &>(type).primitive;
+    using P = semantic::PrimitiveKind;
+    using I = ir::TypeKind;
+    I kind = I::Void;
+    switch (primitive) {
+    case P::Void: kind = I::Void; break;
+    case P::Bool: kind = I::Bool; break;
+    case P::Char: kind = I::Char; break;
+    case P::Int: kind = I::Int; break;
+    case P::UInt: kind = I::UInt; break;
+    case P::Int8: kind = I::Int8; break;
+    case P::Int16: kind = I::Int16; break;
+    case P::Int32: kind = I::Int32; break;
+    case P::Int64: kind = I::Int64; break;
+    case P::UInt8: kind = I::UInt8; break;
+    case P::UInt16: kind = I::UInt16; break;
+    case P::UInt32: kind = I::UInt32; break;
+    case P::UInt64: kind = I::UInt64; break;
+    case P::F32: kind = I::F32; break;
+    case P::F64: kind = I::F64; break;
+    case P::String: kind = I::String; break;
     }
-    result=global.create_primitive_type(kind);
-  } else if (type.kind==semantic::TypeKind::Function) {
-    const auto &function=static_cast<const semantic::FunctionType &>(type);
+    result = global.create_primitive_type(kind);
+  } else if (type.kind == semantic::TypeKind::Function) {
+    const auto &function = static_cast<const semantic::FunctionType &>(type);
     std::vector<ir::TypeId> parameters;
-    for (auto parameter:function.params) {
-      auto lowered=lower_type(parameter);
+    for (auto parameter : function.params) {
+      auto lowered = lower_type(parameter);
       if (!lowered.is_valid()) return ir::TypeId::invalid();
       parameters.push_back(lowered);
     }
-    auto return_type=lower_type(function.return_type);
+    auto return_type = lower_type(function.return_type);
     if (!return_type.is_valid()) return ir::TypeId::invalid();
-    result=global.create_function_type(std::move(parameters),return_type);
-  } else if (type.kind==semantic::TypeKind::Struct ||
-             type.kind==semantic::TypeKind::GenericInstance) {
+    result = global.create_function_type(std::move(parameters), return_type);
+  } else if (type.kind == semantic::TypeKind::Struct || type.kind == semantic::TypeKind::GenericInstance) {
     std::vector<std::pair<std::string, semantic::TypeId>> members;
     std::string name;
 
-    auto substitute = [&](auto &&self, semantic::TypeId source,
-                          const std::unordered_map<semantic::TypeId, semantic::TypeId> &mapping) -> semantic::TypeId {
+    auto substitute = [&](auto &&self, semantic::TypeId source, const std::unordered_map<semantic::TypeId, semantic::TypeId> &mapping) -> semantic::TypeId {
       if (!source.is_valid()) return semantic::TypeId::invalid();
-      if (auto found=mapping.find(source); found!=mapping.end()) return found->second;
-      const auto &source_type=context_.compiler.environment().types.get(source);
-      if (source_type.kind!=semantic::TypeKind::GenericInstance) return source;
-      const auto &instance=static_cast<const semantic::GenericInstanceType &>(source_type);
+      if (auto found = mapping.find(source); found != mapping.end()) return found->second;
+      const auto &source_type = context_.compiler.environment().types.get(source);
+      if (source_type.kind != semantic::TypeKind::GenericInstance) return source;
+      const auto &instance = static_cast<const semantic::GenericInstanceType &>(source_type);
       std::vector<semantic::TypeId> args;
-      for (auto arg:instance.arguments) args.push_back(self(self,arg,mapping));
-      return context_.compiler.environment().types.get_or_create_generic_instance(instance.constructor,std::move(args));
+      for (auto arg : instance.arguments) args.push_back(self(self, arg, mapping));
+      return context_.compiler.environment().types.get_or_create_generic_instance(instance.constructor, std::move(args));
     };
 
-    if (type.kind==semantic::TypeKind::Struct) {
-      const auto &structure=static_cast<const semantic::StructType &>(type);
-      const auto &symbol=context_.compiler.environment().symbols.get(structure.symbol);
-      name=symbol.name;
-      for (const auto &member:structure.members) members.emplace_back(member.name,member.type);
+    if (type.kind == semantic::TypeKind::Struct) {
+      const auto &structure = static_cast<const semantic::StructType &>(type);
+      const auto &symbol = context_.compiler.environment().symbols.get(structure.symbol);
+      name = symbol.name;
+      for (const auto &member : structure.members) members.emplace_back(member.name, member.type);
     } else {
-      const auto &instance=static_cast<const semantic::GenericInstanceType &>(type);
-      const auto &constructor_type=context_.compiler.environment().types.get(instance.constructor);
-      if (constructor_type.kind!=semantic::TypeKind::Generic) return ir::TypeId::invalid();
-      const auto &constructor=static_cast<const semantic::GenericDeclarationType &>(constructor_type);
-      const auto &symbol=context_.compiler.environment().symbols.get(constructor.symbol);
-      name=symbol.name;
-      std::unordered_map<semantic::TypeId,semantic::TypeId> mapping;
-      if (constructor.parameters.size()!=instance.arguments.size()) return ir::TypeId::invalid();
-      for (size_t i=0;i<constructor.parameters.size();++i)
-        mapping.emplace(constructor.parameters[i],instance.arguments[i]);
-      for (const auto &[member_name,member_type]:constructor.members)
-        members.emplace_back(member_name,substitute(substitute,member_type,mapping));
+      const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
+      const auto &constructor_type = context_.compiler.environment().types.get(instance.constructor);
+      if (constructor_type.kind != semantic::TypeKind::Generic) return ir::TypeId::invalid();
+      const auto &constructor = static_cast<const semantic::GenericDeclarationType &>(constructor_type);
+      const auto &symbol = context_.compiler.environment().symbols.get(constructor.symbol);
+      name = symbol.name;
+      std::unordered_map<semantic::TypeId, semantic::TypeId> mapping;
+      if (constructor.parameters.size() != instance.arguments.size()) return ir::TypeId::invalid();
+      for (size_t i = 0; i < constructor.parameters.size(); ++i) mapping.emplace(constructor.parameters[i], instance.arguments[i]);
+      for (const auto &[member_name, member_type] : constructor.members) members.emplace_back(member_name, substitute(substitute, member_type, mapping));
       // Build mangled names from the semantic type structure, never from TypeId.
       // TypeIds are allocation-order dependent and make names such as Pair_96_97.
       auto concrete_type_name = [&](auto &&self, semantic::TypeId type_id) -> std::string {
-        const auto &argument_type=context_.compiler.environment().types.get(type_id);
-        if (argument_type.kind==semantic::TypeKind::Primitive) {
-          return std::string(semantic::primitive_kind_name(
-              static_cast<const semantic::PrimitiveType &>(argument_type).primitive));
-        }
-        if (argument_type.kind==semantic::TypeKind::Struct) {
-          const auto &argument_struct=static_cast<const semantic::StructType &>(argument_type);
+        const auto &argument_type = context_.compiler.environment().types.get(type_id);
+        if (argument_type.kind == semantic::TypeKind::Primitive) { return std::string(semantic::primitive_kind_name(static_cast<const semantic::PrimitiveType &>(argument_type).primitive)); }
+        if (argument_type.kind == semantic::TypeKind::Struct) {
+          const auto &argument_struct = static_cast<const semantic::StructType &>(argument_type);
           return context_.compiler.environment().symbols.get(argument_struct.symbol).name;
         }
-        if (argument_type.kind==semantic::TypeKind::GenericInstance) {
-          const auto &nested=static_cast<const semantic::GenericInstanceType &>(argument_type);
-          const auto &nested_constructor_type=context_.compiler.environment().types.get(nested.constructor);
-          if (nested_constructor_type.kind!=semantic::TypeKind::Generic)
-            return "type";
-          const auto &nested_constructor=static_cast<const semantic::GenericDeclarationType &>(nested_constructor_type);
-          std::string nested_name=context_.compiler.environment().symbols.get(nested_constructor.symbol).name;
-          for (auto nested_argument:nested.arguments)
-            nested_name += "_" + self(self,nested_argument);
+        if (argument_type.kind == semantic::TypeKind::GenericInstance) {
+          const auto &nested = static_cast<const semantic::GenericInstanceType &>(argument_type);
+          const auto &nested_constructor_type = context_.compiler.environment().types.get(nested.constructor);
+          if (nested_constructor_type.kind != semantic::TypeKind::Generic) return "type";
+          const auto &nested_constructor = static_cast<const semantic::GenericDeclarationType &>(nested_constructor_type);
+          std::string nested_name = context_.compiler.environment().symbols.get(nested_constructor.symbol).name;
+          for (auto nested_argument : nested.arguments) nested_name += "_" + self(self, nested_argument);
           return nested_name;
         }
-        if (argument_type.kind==semantic::TypeKind::Function)
-          return "function";
+        if (argument_type.kind == semantic::TypeKind::Function) return "function";
         return "type";
       };
 
-      for (auto argument:instance.arguments)
-        name += "_" + concrete_type_name(concrete_type_name,argument);
+      for (auto argument : instance.arguments) name += "_" + concrete_type_name(concrete_type_name, argument);
     }
 
-    auto struct_name=global.intern_string(name);
-    auto struct_id=context_.ir.create_struct(struct_name);
+    auto struct_name = global.intern_string(name);
+    auto struct_id = context_.ir.create_struct(struct_name);
     if (!struct_id.is_valid()) return ir::TypeId::invalid();
-    result=global.create_struct_type(context_.ir.module_id,struct_id);
+    result = global.create_struct_type(context_.ir.module_id, struct_id);
     if (!result.is_valid()) return result;
-    context_.types.emplace(id,result);
-    for (const auto &[member_name,member_type]:members) {
-      auto lowered=lower_type(member_type);
+    context_.types.emplace(id, result);
+    for (const auto &[member_name, member_type] : members) {
+      auto lowered = lower_type(member_type);
       if (!lowered.is_valid()) return ir::TypeId::invalid();
-      context_.ir.add_struct_field(struct_id,global.intern_string(member_name),lowered);
+      context_.ir.add_struct_field(struct_id, global.intern_string(member_name), lowered);
     }
   }
 
-  if (result.is_valid()) context_.types.emplace(id,result);
+  if (result.is_valid()) context_.types.emplace(id, result);
   return result;
 }
 
 void Lowering::declare_module_functions(hir::DeclId module_id) {
-  const auto *module=std::get_if<hir::ModuleDeclaration>(&context_.hir.declarations.get(module_id));
+  const auto *module = std::get_if<hir::ModuleDeclaration>(&context_.hir.declarations.get(module_id));
   if (!module) return;
   for (const auto declaration : module->declarations) {
-    if (const auto *function=std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(declaration)))
-      declare_function(*function);
+    if (const auto *function = std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(declaration))) declare_function(*function);
   }
 }
 
 void Lowering::lower_module(hir::DeclId module_id) {
-  const auto *module=std::get_if<hir::ModuleDeclaration>(&context_.hir.declarations.get(module_id));
+  const auto *module = std::get_if<hir::ModuleDeclaration>(&context_.hir.declarations.get(module_id));
   if (!module) return;
-  for (auto declaration:module->declarations) lower_declaration(declaration);
-  for (auto declaration:module->declarations) {
-    if (const auto *function=std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(declaration)))
-      lower_function_body(*function);
+  for (auto declaration : module->declarations) lower_declaration(declaration);
+  for (auto declaration : module->declarations) {
+    if (const auto *function = std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(declaration))) lower_function_body(*function);
   }
 }
 
 void Lowering::lower_declaration(hir::DeclId id) {
   if (!id.is_valid() || context_.hir.is_invalid(id)) return;
-  const auto &declaration=context_.hir.declarations.get(id);
-  if (const auto *function=std::get_if<hir::FunctionDeclaration>(&declaration)) {
+  const auto &declaration = context_.hir.declarations.get(id);
+  if (const auto *function = std::get_if<hir::FunctionDeclaration>(&declaration)) {
     declare_function(*function);
-  } else if (const auto *nested=std::get_if<hir::ModuleDeclaration>(&declaration)) {
+  } else if (const auto *nested = std::get_if<hir::ModuleDeclaration>(&declaration)) {
     (void)nested;
-  } else if (const auto *variable=std::get_if<hir::VariableDeclaration>(&declaration)) {
+  } else if (const auto *variable = std::get_if<hir::VariableDeclaration>(&declaration)) {
     lower_variable(*variable);
   }
 }
@@ -211,77 +198,81 @@ void Lowering::lower_declaration(hir::DeclId id) {
 void Lowering::declare_function(const hir::FunctionDeclaration &node) {
   if (!node.symbol.is_valid() || !node.type.is_valid()) return;
   if (context_.compiler.find_ir_function(node.symbol).function.is_valid()) return;
-  const auto &semantic_type=context_.compiler.environment().types.get(node.type);
-  if (semantic_type.kind!=semantic::TypeKind::Function) return;
-  const auto &function_type=static_cast<const semantic::FunctionType &>(semantic_type);
-  auto return_type=lower_type(function_type.return_type);
+  const auto &semantic_type = context_.compiler.environment().types.get(node.type);
+  if (semantic_type.kind != semantic::TypeKind::Function) return;
+  const auto &function_type = static_cast<const semantic::FunctionType &>(semantic_type);
+  auto return_type = lower_type(function_type.return_type);
   if (!return_type.is_valid()) return;
-  auto name=context_.ir.get_global().intern_string(node.name.text);
-  auto function_id=context_.ir.create_function(name,return_type);
+  auto name = context_.ir.get_global().intern_string(node.name.text);
+  auto function_id = context_.ir.create_function(name, return_type);
   if (!function_id.is_valid()) return;
   context_.compiler.register_ir_function(node.symbol, {context_.ir.module_id, function_id});
 }
 
 void Lowering::lower_function_body(const hir::FunctionDeclaration &node) {
-  const auto reference=context_.compiler.find_ir_function(node.symbol);
-  if (!reference.function.is_valid() || reference.module!=context_.ir.module_id || !node.body.is_valid()) return;
+  const auto reference = context_.compiler.find_ir_function(node.symbol);
+  if (!reference.function.is_valid() || reference.module != context_.ir.module_id || !node.body.is_valid()) return;
 
-  context_.function=reference.function;
-  context_.block=context_.ir.create_block(context_.function);
+  context_.function = reference.function;
+  context_.block = context_.ir.create_block(context_.function);
 
-  const auto &semantic_type=context_.compiler.environment().types.get(node.type);
-  if (semantic_type.kind==semantic::TypeKind::Function) {
-    const auto &function_type=static_cast<const semantic::FunctionType &>(semantic_type);
-    for (size_t i=0;i<node.parameters.size();++i) {
-      const auto *parameter=std::get_if<hir::NamedPattern>(&context_.hir.patterns.get(node.parameters[i]));
+  const auto &semantic_type = context_.compiler.environment().types.get(node.type);
+  if (semantic_type.kind == semantic::TypeKind::Function) {
+    const auto &function_type = static_cast<const semantic::FunctionType &>(semantic_type);
+    for (size_t i = 0; i < node.parameters.size(); ++i) {
+      const auto *parameter = std::get_if<hir::NamedPattern>(&context_.hir.patterns.get(node.parameters[i]));
       if (!parameter || !parameter->symbol.is_valid()) continue;
-      semantic::TypeId parameter_type=parameter->type;
-      if (i<function_type.params.size()) parameter_type=function_type.params[i];
-      auto type=lower_type(parameter_type);
+      semantic::TypeId parameter_type = parameter->type;
+      if (i < function_type.params.size()) parameter_type = function_type.params[i];
+      auto type = lower_type(parameter_type);
       if (!type.is_valid()) continue;
-      auto parameter_name=context_.ir.get_global().intern_string(parameter->name.text);
-      auto value=context_.ir.create_value(type);
-      context_.ir.add_function_parameter(context_.function,parameter_name,value);
-      context_.values[parameter->symbol]=value;
+      auto parameter_name = context_.ir.get_global().intern_string(parameter->name.text);
+      auto value = context_.ir.create_value(type);
+      context_.ir.add_function_parameter(context_.function, parameter_name, value);
+      context_.values[parameter->symbol] = value;
     }
   }
 
   lower_expression(node.body);
-  context_.function=ir::FunctionId::invalid();
-  context_.block=ir::BlockId::invalid();
+  context_.function = ir::FunctionId::invalid();
+  context_.block = ir::BlockId::invalid();
 }
 
 void Lowering::lower_variable(const hir::VariableDeclaration &node) {
   if (!node.initializer.is_valid() || !node.pattern.is_valid()) return;
-  auto value=lower_expression(node.initializer);
+  auto value = lower_expression(node.initializer);
   if (!value.is_valid()) return;
-  if (const auto *pattern=std::get_if<hir::NamedPattern>(&context_.hir.patterns.get(node.pattern))) {
-    if (pattern->symbol.is_valid()) context_.values[pattern->symbol]=value;
+  if (const auto *pattern = std::get_if<hir::NamedPattern>(&context_.hir.patterns.get(node.pattern))) {
+    if (pattern->symbol.is_valid()) context_.values[pattern->symbol] = value;
   }
 }
 
 void Lowering::lower_block(const hir::BlockExpression &node) {
-  for (const auto &item:node.items) {
+  for (const auto &item : node.items) {
     // Do not emit unreachable instructions after a terminator (return/branch).
     if (block_terminated(context_.ir, context_.block)) break;
-    std::visit([&](auto id) {
-      using T=decltype(id);
-      if constexpr (std::is_same_v<T,hir::DeclId>) lower_declaration(id);
-      else if constexpr (std::is_same_v<T,hir::StmtId>) lower_statement(id);
-      else if constexpr (std::is_same_v<T,hir::ExprId>) (void)lower_expression(id);
-    },item.value);
+    std::visit(
+        [&](auto id) {
+          using T = decltype(id);
+          if constexpr (std::is_same_v<T, hir::DeclId>)
+            lower_declaration(id);
+          else if constexpr (std::is_same_v<T, hir::StmtId>)
+            lower_statement(id);
+          else if constexpr (std::is_same_v<T, hir::ExprId>)
+            (void)lower_expression(id);
+        },
+        item.value);
   }
-  if (node.value.is_valid() && !block_terminated(context_.ir, context_.block))
-    (void)lower_expression(node.value);
+  if (node.value.is_valid() && !block_terminated(context_.ir, context_.block)) (void)lower_expression(node.value);
 }
 
 void Lowering::lower_statement(hir::StmtId id) {
   if (!id.is_valid()) return;
-  const auto &statement=context_.hir.statements.get(id);
-  if (const auto *ret=std::get_if<hir::ReturnStatement>(&statement)) {
-    ir::ValueId value=ret->value.is_valid()?lower_expression(ret->value):ir::ValueId::invalid();
-    emit(ir::InstructionKind::Return,ir::ValueId::invalid(),value.is_valid()?std::vector<ir::ValueId>{value}:std::vector<ir::ValueId>{});
-  } else if (const auto *expr=std::get_if<hir::ExpressionStatement>(&statement)) {
+  const auto &statement = context_.hir.statements.get(id);
+  if (const auto *ret = std::get_if<hir::ReturnStatement>(&statement)) {
+    ir::ValueId value = ret->value.is_valid() ? lower_expression(ret->value) : ir::ValueId::invalid();
+    emit(ir::InstructionKind::Return, ir::ValueId::invalid(), value.is_valid() ? std::vector<ir::ValueId>{value} : std::vector<ir::ValueId>{});
+  } else if (const auto *expr = std::get_if<hir::ExpressionStatement>(&statement)) {
     (void)lower_expression(expr->expression);
   }
 }

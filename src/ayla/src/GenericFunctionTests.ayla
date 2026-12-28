@@ -1,0 +1,24 @@
+
+module GenericLoweringTests
+
+identity: fun<T>(value: T) -> T {
+    return value
+}
+
+apply: fun<T>(value: T) -> T {
+    return identity<T>(value)
+}
+
+recursive: fun<T>(value: T, count: Int) -> T {
+    if count == 0 {
+        return value
+    } else {
+        return recursive<T>(value, count - 1)
+    }
+}
+
+main: fun() {
+    let a = identity<Int>(10)
+    let b = apply<Int>(20)
+    let c = recursive<Int>(30, 3)
+}

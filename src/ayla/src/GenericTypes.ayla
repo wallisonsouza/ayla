@@ -1,0 +1,29 @@
+
+module generic::types
+
+identity: fun<T>(value: T) -> T {
+    return value
+}
+
+first: fun<T, U>(a: T, b: U) -> T {
+    return a
+}
+
+second: fun<T, U>(a: T, b: U) -> U {
+    return b
+}
+
+Pair: struct<T, U> {
+    first: T,
+    second: U
+}
+
+Box: struct<T> {
+    value: T
+}
+
+nested: fun<T>(value: T) -> Box<T> {
+    return Box<T> {
+        value: value
+    }
+}

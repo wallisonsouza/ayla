@@ -1,6 +1,0 @@
-
-import math::test
-
-main: fun() {
-    let a = math::test::identity<Int>(10)
-}
