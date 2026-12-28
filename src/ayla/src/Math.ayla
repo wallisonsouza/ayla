@@ -1,5 +1,5 @@
 module math::test
 
-a: fun<T>(value: T) -> T {
+identity: fun<T>(value: T) -> T {
     return value
 }

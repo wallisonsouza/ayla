@@ -23,13 +23,12 @@ public:
 
 private:
   bool load_unit(compiler::Compiler &compiler, compiler::CompilationUnit &unit);
-  bool load_module(compiler::Compiler &compiler, ModuleId module_id);
+  bool load_module(compiler::Compiler &compiler, ModuleId module);
   bool load_file(compiler::Compiler &compiler, const std::filesystem::path &file);
 
-private:
   std::unordered_set<std::string> loaded_files_;
   std::unordered_set<std::string> loading_files_;
   std::vector<compiler::CompilationUnitId> loaded_units_;
 };
 
-} // namespace celestia::module
+}

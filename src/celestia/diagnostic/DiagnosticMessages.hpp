@@ -81,7 +81,7 @@ inline const std::unordered_map<DiagnosticCode, DiagnosticMessage> messages = {
      {
          .origin = "RESOLVER",
          .title = "unknown module",
-         .text = "unknown module '{name}'",
+         .text = "failed to import '{message}'",
      }},
     {DiagnosticCode::UndefinedSymbol,
      {
