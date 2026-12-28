@@ -254,7 +254,8 @@ struct Cloner {
       const auto &primitive = static_cast<const semantic::PrimitiveType &>(resolved);
       hir::NamedType named;
       named.type = id;
-      named.name.text = std::string(semantic::primitive_kind_name(primitive.primitive));
+      named.path.segments.push_back(
+          hir::Name{.text = std::string(semantic::primitive_kind_name(primitive.primitive))});
       return hir.types.add(std::move(named));
     }
 
@@ -266,7 +267,7 @@ struct Cloner {
       hir::NamedType named;
       named.symbol = symbol_id;
       named.type = id;
-      named.name.text = symbols.get(symbol_id).name;
+      named.path.segments.push_back(hir::Name{.text = symbols.get(symbol_id).name});
       return hir.types.add(std::move(named));
     }
 
@@ -279,7 +280,7 @@ struct Cloner {
         hir::GenericType generic;
         generic.symbol = constructor_symbol;
         generic.type = id;
-        generic.name.text = symbols.get(constructor_symbol).name;
+        generic.path.segments.push_back(hir::Name{.text = symbols.get(constructor_symbol).name});
         generic.arguments.reserve(instance.arguments.size());
         for (const auto argument : instance.arguments)
           generic.arguments.push_back(concrete_type_expression(argument));
@@ -289,7 +290,7 @@ struct Cloner {
 
     hir::NamedType fallback;
     fallback.type = id;
-    fallback.name.text = resolved.to_string();
+    fallback.path.segments.push_back(hir::Name{.text = resolved.to_string()});
     return hir.types.add(std::move(fallback));
   }
 
