@@ -78,7 +78,13 @@ FlowResult FlowAnalyzer::analyze_statement(hir::StmtId id) {
         using T = std::decay_t<decltype(node)>;
 
         if constexpr (std::is_same_v<T, hir::ReturnStatement>) {
-          return {.falls_through = false, .returns = true, .diverges = false};
+          return {.falls_through = false, .returns = true};
+
+        } else if constexpr (std::is_same_v<T, hir::BreakStatement>) {
+          return {.falls_through = false, .breaks = true};
+
+        } else if constexpr (std::is_same_v<T, hir::ContinueStatement>) {
+          return {.falls_through = false, .continues = true};
 
         } else if constexpr (std::is_same_v<T, hir::ExpressionStatement>) {
           return analyze_expression(node.expression);
@@ -172,7 +178,6 @@ FlowResult FlowAnalyzer::analyze_expression(hir::ExprId id) {
   }
 
   if (auto *block = std::get_if<hir::BlockExpression>(&expression)) {
-    //
     return analyze_block(*block);
   }
 
