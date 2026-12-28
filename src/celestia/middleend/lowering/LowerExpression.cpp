@@ -158,8 +158,7 @@ ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
 
   const auto then_block = context_.ir.create_block(context_.function);
   const auto else_block = context_.ir.create_block(context_.function);
-  const auto merge_block = context_.ir.create_block(context_.function);
-  if (!then_block.is_valid() || !else_block.is_valid() || !merge_block.is_valid())
+  if (!then_block.is_valid() || !else_block.is_valid())
     return ir::ValueId::invalid();
 
   context_.ir.append_instruction(context_.block, ir::InstructionKind::ConditionalBranch,
@@ -169,20 +168,39 @@ ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
 
   context_.block = then_block;
   (void)lower_expression(node.then_branch);
-  if (!block_terminated(context_.ir, context_.block))
-    context_.ir.append_instruction(context_.block, ir::InstructionKind::Branch,
-                                   ir::ValueId::invalid(), {}, {},
-                                   ir::FunctionId::invalid(), ir::ModuleId::invalid(),
-                                   merge_block);
+  const auto then_end = context_.block;
+  const bool then_terminated = block_terminated(context_.ir, then_end);
 
   context_.block = else_block;
   if (node.else_branch.is_valid())
     (void)lower_expression(node.else_branch);
-  if (!block_terminated(context_.ir, context_.block))
-    context_.ir.append_instruction(context_.block, ir::InstructionKind::Branch,
+  const auto else_end = context_.block;
+  const bool else_terminated = block_terminated(context_.ir, else_end);
+
+  // A merge block is only needed when at least one branch can continue.
+  if (then_terminated && else_terminated) {
+    // Keep the current insertion point on a terminated block. The enclosing
+    // block lowering will stop emitting instructions after this if.
+    context_.block = else_end;
+    return ir::ValueId::invalid();
+  }
+
+  const auto merge_block = context_.ir.create_block(context_.function);
+  if (!merge_block.is_valid()) return ir::ValueId::invalid();
+
+  if (!then_terminated) {
+    context_.ir.append_instruction(then_end, ir::InstructionKind::Branch,
                                    ir::ValueId::invalid(), {}, {},
                                    ir::FunctionId::invalid(), ir::ModuleId::invalid(),
                                    merge_block);
+  }
+
+  if (!else_terminated) {
+    context_.ir.append_instruction(else_end, ir::InstructionKind::Branch,
+                                   ir::ValueId::invalid(), {}, {},
+                                   ir::FunctionId::invalid(), ir::ModuleId::invalid(),
+                                   merge_block);
+  }
 
   context_.block = merge_block;
   return ir::ValueId::invalid();
