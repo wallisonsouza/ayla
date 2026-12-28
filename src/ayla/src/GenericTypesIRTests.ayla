@@ -1,33 +1,17 @@
+module EnumResolverTests
 
-module verifier_test
-
-add: fun(a: Int, b: Int) -> Int {
-    return a + b
-}
-
-identity: fun<T>(value: T) -> T {
-    return value
-}
-
-Pair: struct<T, U> {
-    first: T,
-    second: U
+Token: enum {
+    Identifier(String),
+    Number(Int),
+    Plus,
+    Minus,
+    EndOfFile
 }
 
 main: fun() {
-    let a = add(10, 20)
-    let b = identity(a)
-
-    let pair = Pair<Int, String> {
-        first: b,
-        second: "hello"
-    }
-
-    if b > 10 {
-        let result = add(b, 5)
-    } else {
-        let result = add(b, 1)
-    }
-
-    return
+    let a = Token.Identifier("hello")
+    let b = Token.Number(123)
+    let c = Token.Plus
+    let d = Token.Minus
+    let e = Token.EndOfFile
 }
