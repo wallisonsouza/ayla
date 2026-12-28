@@ -447,6 +447,59 @@ semantic::SymbolId generic_callee(const hir::HIR &program, hir::ExprId id) {
   return identifier ? identifier->symbol : semantic::SymbolId::invalid();
 }
 
+bool is_concrete_type(semantic::TypeId id, const semantic::TypeManager &types) {
+  if (!id.is_valid()) return false;
+  const auto &type = types.get(id);
+  if (type.kind == semantic::TypeKind::Generic) return false;
+  if (type.kind == semantic::TypeKind::GenericInstance) {
+    const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
+    return std::all_of(instance.arguments.begin(), instance.arguments.end(),
+                       [&](semantic::TypeId argument) { return is_concrete_type(argument, types); });
+  }
+  if (type.kind == semantic::TypeKind::Function) {
+    const auto &function = static_cast<const semantic::FunctionType &>(type);
+    if (!is_concrete_type(function.return_type, types)) return false;
+    return std::all_of(function.params.begin(), function.params.end(),
+                       [&](semantic::TypeId parameter) { return is_concrete_type(parameter, types); });
+  }
+  return true;
+}
+
+bool add_instantiation(hir::HIR &program, semantic::SymbolId function,
+                       const std::vector<semantic::TypeId> &arguments,
+                       const semantic::TypeManager &types) {
+  if (!function.is_valid() || arguments.empty()) return false;
+  if (!std::all_of(arguments.begin(), arguments.end(),
+                   [&](semantic::TypeId argument) { return is_concrete_type(argument, types); }))
+    return false;
+
+  const auto key = key_for(function, arguments);
+  const auto found = std::find_if(program.generic_instantiations.begin(), program.generic_instantiations.end(),
+                                  [&](const auto &entry) { return key_for(entry.function, entry.arguments) == key; });
+  if (found != program.generic_instantiations.end()) return false;
+  program.generic_instantiations.push_back({.function = function, .arguments = arguments});
+  return true;
+}
+
+void collect_instantiations(hir::HIR &source, hir::HIR &destination,
+                            std::size_t begin, std::size_t end,
+                            const semantic::TypeManager &types) {
+  for (std::size_t i = begin; i < end; ++i) {
+    const auto &expression = source.expressions.get(hir::ExprId{static_cast<uint32_t>(i)});
+    if (const auto *application = std::get_if<hir::GenericApplicationExpression>(&expression)) {
+      const auto function = generic_callee(source, application->expression);
+      std::vector<semantic::TypeId> arguments;
+      for (const auto argument : application->arguments) arguments.push_back(type_of(source, argument));
+      add_instantiation(destination, function, arguments, types);
+    } else if (const auto *call = std::get_if<hir::CallExpression>(&expression)) {
+      if (call->inferred_generic_arguments.empty()) continue;
+      auto function = call->symbol;
+      if (!function.is_valid()) function = generic_callee(source, call->callee);
+      add_instantiation(destination, function, call->inferred_generic_arguments, types);
+    }
+  }
+}
+
 bool find_function(hir::HIR &program, hir::DeclId id, semantic::SymbolId symbol, hir::FunctionDeclaration &result, hir::DeclId &owner) {
   auto &declaration = program.declarations.get(id);
   if (auto *module = std::get_if<hir::ModuleDeclaration>(&declaration)) {
@@ -470,54 +523,14 @@ bool find_function(hir::HIR &program, hir::DeclId id, semantic::SymbolId symbol,
 void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) const {
   program.generic_instantiations.clear();
 
-  // Index generic applications before adding cloned expressions to the arenas.
-  const auto expression_count = program.expressions.size();
-  for (std::size_t i = 0; i < expression_count; ++i) {
-    const auto &expression = program.expressions.get(hir::ExprId{static_cast<uint32_t>(i)});
-    const auto *application = std::get_if<hir::GenericApplicationExpression>(&expression);
-    if (!application) continue;
-    const auto function = generic_callee(program, application->expression);
-    if (!function.is_valid()) continue;
-
-    std::vector<semantic::TypeId> arguments;
-    bool complete = true;
-    for (const auto argument : application->arguments) {
-      const auto resolved = type_of(program, argument);
-      if (!resolved.is_valid()) {
-        complete = false;
-        break;
-      }
-      arguments.push_back(resolved);
-    }
-    if (!complete || arguments.empty()) continue;
-
-    const auto key = key_for(function, arguments);
-    const auto found = std::find_if(program.generic_instantiations.begin(), program.generic_instantiations.end(), [&](const auto &entry) { return key_for(entry.function, entry.arguments) == key; });
-    if (found == program.generic_instantiations.end()) program.generic_instantiations.push_back({.function = function, .arguments = std::move(arguments)});
-  }
-
-  // Inferred calls have no GenericApplicationExpression. Their concrete type
-  // arguments were recorded by the TypeChecker directly on CallExpression.
-  for (std::size_t i = 0; i < expression_count; ++i) {
-    const auto &expression = program.expressions.get(hir::ExprId{static_cast<uint32_t>(i)});
-    const auto *call = std::get_if<hir::CallExpression>(&expression);
-    if (!call || call->inferred_generic_arguments.empty()) continue;
-
-    auto function = call->symbol;
-    if (!function.is_valid()) function = generic_callee(program, call->callee);
-    if (!function.is_valid()) continue;
-
-    const auto key = key_for(function, call->inferred_generic_arguments);
-    const auto found = std::find_if(program.generic_instantiations.begin(), program.generic_instantiations.end(),
-                                    [&](const auto &entry) { return key_for(entry.function, entry.arguments) == key; });
-    if (found == program.generic_instantiations.end()) {
-      program.generic_instantiations.push_back({.function = function, .arguments = call->inferred_generic_arguments});
-    }
-  }
+  // Collect only fully concrete requests. Calls inside generic templates are
+  // revisited after cloning, when their type parameters have been substituted.
+  collect_instantiations(program, program, 0, program.expressions.size(), environment.types);
 
   std::unordered_map<InstantiationKey, semantic::SymbolId> specialized;
 
-  for (auto &instantiation : program.generic_instantiations) {
+  for (std::size_t pending = 0; pending < program.generic_instantiations.size(); ++pending) {
+    auto &instantiation = program.generic_instantiations[pending];
     hir::FunctionDeclaration original;
     hir::DeclId owner = hir::DeclId::invalid();
     bool located = false;
@@ -580,8 +593,15 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     clone.return_type = cloner.clone_type_expression(original.return_type);
     clone.parameters.clear();
     for (const auto parameter : original.parameters) clone.parameters.push_back(cloner.clone_pattern(parameter));
+    const auto cloned_expression_begin = owner_program->expressions.size();
     clone.body = cloner.clone_expression(original.body);
+    const auto cloned_expression_end = owner_program->expressions.size();
     cloner.populate_cloned_scopes();
+
+    // Discover generic calls produced by substitution in this specialized body.
+    // Newly discovered requests extend the pending queue and are processed by
+    // the same loop, while add_instantiation prevents duplicate work.
+    collect_instantiations(*owner_program, program, cloned_expression_begin, cloned_expression_end, environment.types);
 
     const auto declaration_id = owner_program->declarations.add(std::move(clone));
     if (auto *owner_module = std::get_if<hir::ModuleDeclaration>(&owner_program->declarations.get(owner))) owner_module->declarations.push_back(declaration_id);
