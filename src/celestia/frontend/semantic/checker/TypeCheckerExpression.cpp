@@ -79,6 +79,21 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
   const auto &base = context.get_env().types.get(base_type);
 
   switch (base.kind) {
+  case TypeKind::GenericInstance: {
+    const auto &instance = static_cast<const GenericInstanceType &>(base);
+    const auto &constructor = context.get_env().types.get(instance.constructor);
+    if (constructor.kind != TypeKind::Generic) break;
+    const auto &generic = static_cast<const GenericDeclarationType &>(constructor);
+    for (size_t i = 0; i < generic.members.size(); ++i) {
+      if (generic.members[i].first == node.member.text) {
+        TypeId member_type = substitute_generic_type(generic.members[i].second, generic.parameters, instance.arguments);
+        if (member_type.is_valid()) return member_type;
+        break;
+      }
+    }
+    diagnostics::report_invalid_type(context, node.member.info.slice, "generic struct has no field named '" + node.member.text + "'");
+    return TypeId::invalid();
+  }
   case TypeKind::Struct: {
     const auto &structure = static_cast<const StructType &>(base);
 
@@ -555,13 +570,23 @@ TypeId TypeChecker::check_struct_literal(hir::StructLiteral &node, ExpectedType 
   TypeId structure_type = expected.is_valid() ? expected.type : resolve_type(node.type_expression);
   if (!structure_type.is_valid()) return TypeId::invalid();
   const auto &base = context.get_env().types.get(structure_type);
-  if (base.kind != TypeKind::Struct) {
-    diagnostics::report_invalid_type(context, node.info.slice, "struct literal requires a struct type");
-    return TypeId::invalid();
-  }
-  const auto &structure = static_cast<const StructType &>(base);
   for (const auto &field : node.fields) {
-    TypeId field_type = structure.get_member(field.name.text);
+    TypeId field_type = TypeId::invalid();
+    if (base.kind == TypeKind::Struct) {
+      field_type = static_cast<const StructType &>(base).get_member(field.name.text);
+    } else if (base.kind == TypeKind::GenericInstance) {
+      const auto &instance = static_cast<const GenericInstanceType &>(base);
+      const auto &constructor = context.get_env().types.get(instance.constructor);
+      if (constructor.kind == TypeKind::Generic) {
+        const auto &generic = static_cast<const GenericDeclarationType &>(constructor);
+        for (const auto &member : generic.members) {
+          if (member.first == field.name.text) {
+            field_type = substitute_generic_type(member.second, generic.parameters, instance.arguments);
+            break;
+          }
+        }
+      }
+    }
     if (!field_type.is_valid()) {
       diagnostics::report_invalid_type(context, field.info.slice, "struct has no field '" + field.name.text + "'");
       return TypeId::invalid();
