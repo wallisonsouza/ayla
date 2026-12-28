@@ -247,7 +247,7 @@ void Lowering::lower_variable(const hir::VariableDeclaration &node) {
   }
 }
 
-void Lowering::lower_block(const hir::BlockExpression &node) {
+ir::ValueId Lowering::lower_block(const hir::BlockExpression &node) {
   for (const auto &item : node.items) {
     // Do not emit unreachable instructions after a terminator (return/branch).
     if (block_terminated(context_.ir, context_.block)) break;
@@ -263,7 +263,11 @@ void Lowering::lower_block(const hir::BlockExpression &node) {
         },
         item.value);
   }
-  if (node.value.is_valid() && !block_terminated(context_.ir, context_.block)) (void)lower_expression(node.value);
+
+  if (node.value.is_valid() && !block_terminated(context_.ir, context_.block))
+    return lower_expression(node.value);
+
+  return ir::ValueId::invalid();
 }
 
 void Lowering::lower_statement(hir::StmtId id) {
