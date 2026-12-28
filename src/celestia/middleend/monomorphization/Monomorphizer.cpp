@@ -509,13 +509,19 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     hir::FunctionDeclaration original;
     hir::DeclId owner = hir::DeclId::invalid();
     bool located = false;
-    for (const auto root : program.root_modules) {
-      if (find_function(program, root, instantiation.function, original, owner)) {
-        located = true;
-        break;
+    hir::HIR *owner_program = nullptr;
+    for (const auto &unit : environment.units.all()) {
+      if (!unit || !unit->hir) continue;
+      for (const auto root : unit->hir->root_modules) {
+        if (find_function(*unit->hir, root, instantiation.function, original, owner)) {
+          located = true;
+          owner_program = unit->hir.get();
+          break;
+        }
       }
+      if (located) break;
     }
-    if (!located || !owner.is_valid()) continue;
+    if (!located || !owner.is_valid() || !owner_program) continue;
 
     TypeMap substitutions;
     for (std::size_t i = 0; i < original.generic_parameters.size() && i < instantiation.arguments.size(); ++i)
