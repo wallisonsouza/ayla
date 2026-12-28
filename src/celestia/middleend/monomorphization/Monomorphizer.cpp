@@ -545,7 +545,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     symbol.module = original_module;
     symbol.type = concrete_type;
 
-    Cloner cloner{program, environment.types, environment.symbols, environment.scopes, substitutions, original.scope, {}, {}};
+    Cloner cloner{*owner_program, environment.types, environment.symbols, environment.scopes, substitutions, original.scope, {}, {}};
     auto clone = original;
     clone.symbol = new_symbol;
     clone.type = concrete_type;
