@@ -14,7 +14,6 @@ struct LoweringContext {
   ir::FunctionId function = ir::FunctionId::invalid();
   ir::BlockId block = ir::BlockId::invalid();
   std::unordered_map<semantic::SymbolId, ir::ValueId> values;
-  std::unordered_map<semantic::SymbolId, ir::FunctionId> functions;
   std::unordered_map<semantic::TypeId, ir::TypeId> types;
 
   LoweringContext(ir::IRContext &ir_context, compiler::Compiler &compiler_ref,
