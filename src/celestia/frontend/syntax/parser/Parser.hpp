@@ -2,6 +2,7 @@
 
 #include "celestia/frontend/ast/ASTFwd.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
+#include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
 #include "celestia/frontend/ast/statements/StatementNode.hpp"
 #include "celestia/frontend/ast/types/Type.hpp"
 #include "celestia/frontend/syntax/parser/Match.hpp"
@@ -94,6 +95,8 @@ public:
   Match<ast::Statement *> parse_statement();
   Match<ast::ReturnStatement *> parse_return_statement();
   Match<ast::ExpressionStatement *> parse_expression_statement();
+  Match<ast::BreakStatement *> parse_break_statement();
+  Match<ast::ContinueStatement *> parse_continue_statement();
 
   // patterns
   Match<ast::PatternNode *> parse_pattern();

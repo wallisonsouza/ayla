@@ -15,6 +15,8 @@ void register_tokens(celestia::LanguageDefinition &def) {
   def.tokens.add(TokenKind::ELSE_KEYWORD, "else", TokenGroup::Keyword);
   def.tokens.add(TokenKind::WHILE_KEYWORD, "while", TokenGroup::Keyword);
   def.tokens.add(TokenKind::RETURN_KEYWORD, "return", TokenGroup::Keyword);
+  def.tokens.add(TokenKind::CONTINUE_KEYWORD, "continue", TokenGroup::Keyword);
+  def.tokens.add(TokenKind::BREAK_KEYWORD, "break", TokenGroup::Keyword);
 
   // decl
   def.tokens.add(TokenKind::FUN_KEYWORD, "fun", TokenGroup::Keyword);
@@ -40,7 +42,7 @@ void register_tokens(celestia::LanguageDefinition &def) {
 
   // punctuaction
   def.tokens.add(TokenKind::OPEN_PAREN, "(", TokenGroup::Punctuation);
-   def.tokens.add(TokenKind::UNDERSCORE, "_", TokenGroup::Keyword);
+  def.tokens.add(TokenKind::UNDERSCORE, "_", TokenGroup::Keyword);
   def.tokens.add(TokenKind::COLON, ":", TokenGroup::Punctuation);
   def.tokens.add(TokenKind::DOT, ".", TokenGroup::Punctuation);
   def.tokens.add(TokenKind::DOUBLE_COLON, "::", TokenGroup::Punctuation);
@@ -80,6 +82,5 @@ void register_tokens(celestia::LanguageDefinition &def) {
 
   def.tokens.add(TokenKind::NOT, "!", TokenGroup::Operator);
 }
-
 
 } // namespace ayla::language
