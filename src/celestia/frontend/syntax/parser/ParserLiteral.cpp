@@ -68,6 +68,11 @@ Parser::ExpressionResult Parser::parse_bool_literal() {
 }
 
 Parser::ExpressionResult Parser::parse_struct_literal(ast::Identifier *name) {
+  auto *type = context.get_ast().alloc<ast::NamedType>(name);
+  return parse_struct_literal(static_cast<ast::Type *>(type));
+}
+
+Parser::ExpressionResult Parser::parse_struct_literal(ast::Type *type) {
 
   auto &tokens = context.tokens();
 
@@ -119,8 +124,6 @@ Parser::ExpressionResult Parser::parse_struct_literal(ast::Identifier *name) {
   auto *close = tokens.match(TokenKind::CLOSE_BRACE);
 
   if (!close) return ExpressionResult::fail();
-
-  auto *type = context.get_ast().alloc<ast::NamedType>(name);
 
   auto *node = context.get_ast().alloc<ast::StructLiteral>(type, std::move(fields));
 
