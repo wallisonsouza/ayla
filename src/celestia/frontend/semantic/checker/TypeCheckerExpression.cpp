@@ -501,21 +501,36 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
 TypeId TypeChecker::check_if(hir::IfExpression &node, ExpectedType expected) {
   TypeId condition = check_expression(node.condition, ExpectedType{context.get_env().builtins.bool_type, node.info.slice});
   if (!condition.is_valid()) return TypeId::invalid();
+
   TypeId then_type = check_expression(node.then_branch, expected);
   if (!then_type.is_valid()) return TypeId::invalid();
+
+  const FlowResult then_flow = analyze_flow_expression(node.then_branch);
+
   if (!node.else_branch.is_valid()) {
-    if (!is_same_type(then_type, context.get_env().builtins.void_type)) {
-      diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.then_branch)), context.get_env().builtins.void_type, then_type,
-                                        node.info.slice);
+    // An if without else always has a path that continues after the expression.
+    if (then_flow.falls_through && !is_same_type(then_type, context.get_env().builtins.void_type)) {
+      diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.then_branch)),
+                                        context.get_env().builtins.void_type, then_type, node.info.slice);
       return TypeId::invalid();
     }
     return context.get_env().builtins.void_type;
   }
+
   TypeId else_type = check_expression(node.else_branch, expected);
   if (!else_type.is_valid()) return TypeId::invalid();
+
+  const FlowResult else_flow = analyze_flow_expression(node.else_branch);
+
+  // A branch that cannot reach the merge point does not contribute a value type.
+  if (!then_flow.falls_through && !else_flow.falls_through) return context.get_env().builtins.never_type;
+  if (!then_flow.falls_through) return else_type;
+  if (!else_flow.falls_through) return then_type;
+
   if (expected.is_valid()) return expected.type;
   if (is_assignable(then_type, else_type)) return then_type;
   if (is_assignable(else_type, then_type)) return else_type;
+
   diagnostics::report_type_mismatch(context, node.info.slice, then_type, else_type, node.info.slice);
   return TypeId::invalid();
 }
