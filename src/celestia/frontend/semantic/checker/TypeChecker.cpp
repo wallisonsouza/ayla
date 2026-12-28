@@ -79,7 +79,15 @@ TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
           using T = std::decay_t<decltype(decl)>;
           if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
             if (decl.symbol.is_valid()) {
-              decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Struct);
+              if (!decl.generic_parameters.empty()) {
+                register_generic_parameters(decl.generic_parameters);
+                decl.type = context.get_env().types.get_or_create_generic(decl.symbol, decl.generic_parameters.size());
+                auto &generic = static_cast<GenericDeclarationType &>(context.get_env().types.get(decl.type));
+                generic.parameters.clear();
+                for (const auto &parameter : decl.generic_parameters) generic.parameters.push_back(parameter.type);
+              } else {
+                decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Struct);
+              }
               context.get_env().symbols.get(decl.symbol).type = decl.type;
             }
           } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
