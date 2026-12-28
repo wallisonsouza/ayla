@@ -24,7 +24,6 @@
 #include "celestia/frontend/syntax/parser/Panic.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 #include "celestia/frontend/syntax/parser/ParserContext.hpp"
-#include <iostream>
 namespace celestia::syntax {
 
 Parser::ExpressionResult Parser::parse_match_expression() {
@@ -137,51 +136,11 @@ Parser::ExpressionResult Parser::parse_if_expression() {
 
   tokens.skip_trivia();
 
-  // Debug: token inicial da condição.
-  auto *condition_start = tokens.current();
-
-  std::cerr << "[Parser] IF condition begins at: ";
-
-  if (condition_start) {
-    std::cerr << token_kind_name(condition_start->kind());
-  } else {
-    std::cerr << "EOF";
-  }
-
-  std::cerr << '\n';
-
   auto condition_result = parse_expression();
 
-  if (!condition_result.is_ok()) {
-    auto *token = tokens.current();
-
-    std::cerr << "[Parser] Failed to parse if condition at token: ";
-
-    if (token) {
-      std::cerr << token_kind_name(token->kind());
-    } else {
-      std::cerr << "EOF";
-    }
-
-    std::cerr << '\n';
-
-    return ExpressionResult::fail();
-  }
+  if (!condition_result.is_ok()) { return ExpressionResult::fail(); }
 
   auto *condition = condition_result.value();
-
-  // Debug: token após a condição.
-  auto *next_token = tokens.current();
-
-  std::cerr << "[Parser] IF condition parsed. Next token: ";
-
-  if (next_token) {
-    std::cerr << token_kind_name(next_token->kind());
-  } else {
-    std::cerr << "EOF";
-  }
-
-  std::cerr << '\n';
 
   if (condition->kind == ast::NodeKind::Assignment) { return ExpressionResult::fail(); }
 
@@ -189,10 +148,7 @@ Parser::ExpressionResult Parser::parse_if_expression() {
 
   auto then_result = parse_block_expression();
 
-  if (!then_result.is_ok()) {
-    std::cerr << "[Parser] Failed to parse IF then block\n";
-    return ExpressionResult::fail();
-  }
+  if (!then_result.is_ok()) { return ExpressionResult::fail(); }
 
   auto *then_block = then_result.value();
 
@@ -207,10 +163,7 @@ Parser::ExpressionResult Parser::parse_if_expression() {
 
     auto else_result = tokens.check(TokenKind::IF_KEYWORD) ? parse_if_expression() : parse_block_expression();
 
-    if (!else_result.is_ok()) {
-      std::cerr << "[Parser] Failed to parse IF else block\n";
-      return ExpressionResult::fail();
-    }
+    if (!else_result.is_ok()) { return ExpressionResult::fail(); }
 
     else_block = else_result.value();
   } else {
@@ -368,29 +321,15 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
 }
 
 Match<ast::Expression *> Parser::parse_expression() {
-  auto *start = context.tokens().current();
-
-  std::cerr << "[Expression] Begin: " << (start ? token_kind_name(start->kind()) : "EOF") << '\n';
-
   auto lhs_result = parse_unary_expression();
 
-  if (!lhs_result.is_ok()) {
-    std::cerr << "[Expression] Unary failed\n";
-    return lhs_result;
-  }
+  if (!lhs_result.is_ok()) { return lhs_result; }
 
   auto *lhs = lhs_result.value();
 
   auto *result = parse_binary_expression(0, lhs);
 
-  if (!result) {
-    std::cerr << "[Expression] Binary failed\n";
-    return Match<ast::Expression *>::fail();
-  }
-
-  auto *next = context.tokens().current();
-
-  std::cerr << "[Expression] Success. Next token: " << (next ? token_kind_name(next->kind()) : "EOF") << '\n';
+  if (!result) { return Match<ast::Expression *>::fail(); }
 
   return Match<ast::Expression *>::ok(result);
 }
@@ -432,8 +371,6 @@ Parser::ExpressionResult Parser::parse_grouped_expression() {
 Parser::ExpressionResult Parser::parse_primary_expression() {
   auto *token = context.tokens().current();
 
-  std::cerr << "[Primary] token: " << (token ? token_kind_name(token->kind()) : "EOF") << '\n';
-
   if (!token) return ExpressionResult::no_match();
 
   switch (token->desc->kind) {
@@ -460,7 +397,7 @@ Parser::ExpressionResult Parser::parse_primary_expression() {
 
   case TokenKind::MATCH: return parse_match_expression();
 
-  default: std::cerr << "[Primary] No matching expression\n"; return ExpressionResult::no_match();
+  default: return ExpressionResult::no_match();
   }
 }
 
@@ -556,26 +493,11 @@ ast::Expression *Parser::parse_binary_expression(int min_bp, ast::Expression *le
 Parser::ExpressionResult Parser::parse_postfix_expression() {
   auto &tokens = context.tokens();
 
-  std::cerr << "[Postfix] Begin\n";
-
   auto primary_result = parse_primary_expression();
 
-  if (!primary_result.is_ok()) {
-    std::cerr << "[Postfix] Primary failed. Result: ";
-
-    if (primary_result.is_no_match()) {
-      std::cerr << "NoMatch";
-    } else {
-      std::cerr << "Error";
-    }
-
-    std::cerr << '\n';
-    return primary_result;
-  }
+  if (!primary_result.is_ok()) { return primary_result; }
 
   auto *expr = primary_result.value();
-
-  std::cerr << "[Postfix] Primary succeeded\n";
 
   while (true) {
     auto *token = tokens.current();
@@ -614,10 +536,7 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
 
               auto literal = parse_struct_literal(static_cast<ast::Type *>(type));
 
-              if (!literal.is_ok()) {
-                std::cerr << "[Postfix] Generic struct literal failed\n";
-                return ExpressionResult::fail();
-              }
+              if (!literal.is_ok()) { return ExpressionResult::fail(); }
 
               expr = literal.value();
               continue;
@@ -637,10 +556,7 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
 
     if (!info || info->kind != core::OperatorKind::Postfix) break;
 
-    if (!std::holds_alternative<PostfixOperation>(info->op)) {
-      std::cerr << "[Postfix] Invalid postfix operation\n";
-      return ExpressionResult::fail();
-    }
+    if (!std::holds_alternative<PostfixOperation>(info->op)) { return ExpressionResult::fail(); }
 
     auto op = std::get<PostfixOperation>(info->op);
 
@@ -654,13 +570,8 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
     default: return ExpressionResult::fail();
     }
 
-    if (!expr) {
-      std::cerr << "[Postfix] Postfix operation failed\n";
-      return ExpressionResult::fail();
-    }
+    if (!expr) { return ExpressionResult::fail(); }
   }
-
-  std::cerr << "[Postfix] Success\n";
 
   return ExpressionResult::ok(expr);
 }
