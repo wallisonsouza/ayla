@@ -43,7 +43,7 @@ void Resolver::resolve_import(hir::ImportDeclaration &node) {
   auto &env = context.get_env();
   const auto imported_module = env.modules.find(module_name);
 
-  if (!imported_module.is_valid()) {
+  if (!imported_module.is_valid() || env.index.files(imported_module).empty()) {
     debug::Trace::log(debug::Category::Resolver, "Import '{}' failed: module not found", module_name);
     resolver::diagnostics::report_unknown_module(context, node.path);
     return;
