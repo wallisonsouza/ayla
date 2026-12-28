@@ -4,6 +4,18 @@
 #include <type_traits>
 #include <unordered_map>
 
+namespace {
+bool block_terminated(celestia::ir::IRContext &ir, celestia::ir::BlockId block) {
+  if (!block.is_valid()) return true;
+  const auto &instructions = ir.get_module().blocks.get(block).instructions;
+  if (instructions.empty()) return false;
+  const auto kind = ir.get_module().instructions.get(instructions.back()).kind;
+  return kind == celestia::ir::InstructionKind::Return ||
+         kind == celestia::ir::InstructionKind::Branch ||
+         kind == celestia::ir::InstructionKind::ConditionalBranch;
+}
+}
+
 namespace celestia::lowering {
 
 ir::InstructionId Lowering::emit(ir::InstructionKind kind, ir::ValueId result,
