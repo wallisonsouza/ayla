@@ -354,7 +354,15 @@ struct ReturnStatement {
   ExprId value{};
 };
 
-using Statement = std::variant<ExpressionStatement, ReturnStatement>;
+struct BreakStatement {
+  NodeInfo info{};
+};
+
+struct ContinueStatement {
+  NodeInfo info{};
+};
+
+using Statement = std::variant<ExpressionStatement, ReturnStatement, BreakStatement, ContinueStatement>;
 
 // ============================================================
 // Declarations
