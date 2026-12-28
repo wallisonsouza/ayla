@@ -7,27 +7,15 @@
 #include <vector>
 
 namespace celestia::ir {
-
 struct Instruction {
   InstructionId id;
   InstructionKind kind;
   ModuleId callee_module = ModuleId::invalid();
   FunctionId callee = FunctionId::invalid();
-
   ValueId result = ValueId::invalid();
-
   std::vector<ValueId> operands;
-
-  std::variant<
-      std::monostate,
-      bool,
-      char,
-      int64_t,
-      uint64_t,
-      float,
-      double,
-      std::string
-  > data;
+  BlockId true_target = BlockId::invalid();
+  BlockId false_target = BlockId::invalid();
+  std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data;
 };
-
 } // namespace celestia::ir
