@@ -40,10 +40,8 @@ ir::ValueId Lowering::lower_expression(hir::ExprId id) {
           return lower_member_access(node);
         else if constexpr (std::is_same_v<T, hir::IfExpression>)
           return lower_if(node);
-        else if constexpr (std::is_same_v<T, hir::BlockExpression>) {
-          lower_block(node);
-          return ir::ValueId::invalid();
-        } else
+        else if constexpr (std::is_same_v<T, hir::BlockExpression>)
+          return lower_block(node); else
           return ir::ValueId::invalid();
       },
       expression);
@@ -167,20 +165,19 @@ ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
                                  then_block, else_block);
 
   context_.block = then_block;
-  (void)lower_expression(node.then_branch);
+  const auto then_value = lower_expression(node.then_branch);
   const auto then_end = context_.block;
   const bool then_terminated = block_terminated(context_.ir, then_end);
 
   context_.block = else_block;
-  if (node.else_branch.is_valid())
-    (void)lower_expression(node.else_branch);
+  const auto else_value = node.else_branch.is_valid()
+                              ? lower_expression(node.else_branch)
+                              : ir::ValueId::invalid();
   const auto else_end = context_.block;
   const bool else_terminated = block_terminated(context_.ir, else_end);
 
-  // A merge block is only needed when at least one branch can continue.
+  // Both branches terminate: the if-expression has no continuation.
   if (then_terminated && else_terminated) {
-    // Keep the current insertion point on a terminated block. The enclosing
-    // block lowering will stop emitting instructions after this if.
     context_.block = else_end;
     return ir::ValueId::invalid();
   }
@@ -203,7 +200,26 @@ ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
   }
 
   context_.block = merge_block;
-  return ir::ValueId::invalid();
+
+  // A value-producing if needs a phi when both control-flow paths reach
+  // the merge. If one path returns, the surviving path already determines
+  // the expression value.
+  if (then_terminated) return else_value;
+  if (else_terminated) return then_value;
+  if (!then_value.is_valid() || !else_value.is_valid())
+    return ir::ValueId::invalid();
+
+  const auto result_type = lower_type(node.type);
+  if (!result_type.is_valid()) return ir::ValueId::invalid();
+
+  const auto result = context_.ir.create_value(result_type);
+  if (!result.is_valid()) return ir::ValueId::invalid();
+
+  context_.ir.append_instruction(context_.block, ir::InstructionKind::Phi,
+                                 result, {then_value, else_value}, {},
+                                 ir::FunctionId::invalid(), ir::ModuleId::invalid(),
+                                 then_end, else_end);
+  return result;
 }
 
 } // namespace celestia::lowering
