@@ -38,9 +38,9 @@ bool ModuleLoader::load_unit(compiler::Compiler &compiler, compiler::Compilation
       auto *import = std::get_if<hir::ImportDeclaration>(&child);
       if (!import) continue;
 
-      if (import->name.text.empty()) return false;
+      if (import->path.empty()) return false;
 
-      const auto imported_module = env.modules.find(import->name.text);
+      const auto imported_module = env.modules.find(import->path.get_str());
       if (!imported_module.is_valid()) return false;
 
       if (!load_module(compiler, imported_module)) return false;
