@@ -123,12 +123,14 @@ fi
 
 # Verifica os compiladores armazenados no cache
 if [[ -f CMakeCache.txt ]]; then
+    # CMake may store compiler entries as FILEPATH or STRING,
+    # depending on how the cache was initially created.
     CACHED_C_COMPILER="$(
-        sed -n 's/^CMAKE_C_COMPILER:FILEPATH=//p' CMakeCache.txt
+        sed -n 's/^CMAKE_C_COMPILER:[^=]*=//p' CMakeCache.txt | head -n 1
     )"
 
     CACHED_CXX_COMPILER="$(
-        sed -n 's/^CMAKE_CXX_COMPILER:FILEPATH=//p' CMakeCache.txt
+        sed -n 's/^CMAKE_CXX_COMPILER:[^=]*=//p' CMakeCache.txt | head -n 1
     )"
 
     if [[ "$CACHED_C_COMPILER" != "$CC_COMPILER" ||
