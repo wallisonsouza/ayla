@@ -113,6 +113,8 @@ constexpr std::string_view node_kind_name(NodeKind kind) noexcept {
   case NodeKind::WhileExpression: return "WhileExpression";
   case NodeKind::ForStatement: return "ForStatement";
   case NodeKind::ReturnStatement: return "ReturnStatement";
+  case NodeKind::BreakStatement: return "BreakStatement";
+  case NodeKind::ContinueStatement: return "ContinueStatement";
   case NodeKind::ExpressionStatement: return "ExpressionStatement";
 
   case NodeKind::ImportDeclaration: return "ImportDeclaration";
