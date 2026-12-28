@@ -9,8 +9,8 @@ namespace celestia::lowering {
 ir::InstructionId Lowering::emit(ir::InstructionKind kind, ir::ValueId result,
                                  std::vector<ir::ValueId> operands,
                                  std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data,
-                                 ir::FunctionId callee) {
-  return context_.ir.append_instruction(context_.block, kind, result, std::move(operands), std::move(data), callee);
+                                 ir::FunctionId callee, ir::ModuleId callee_module) {
+  return context_.ir.append_instruction(context_.block, kind, result, std::move(operands), std::move(data), callee, callee_module);
 }
 
 ir::TypeId Lowering::lower_type(semantic::TypeId id) {
@@ -198,7 +198,7 @@ void Lowering::declare_function(const hir::FunctionDeclaration &node) {
   auto name=context_.ir.get_global().intern_string(node.name.text);
   auto function_id=context_.ir.create_function(name,return_type);
   if (!function_id.is_valid()) return;
-  context_.functions.emplace(node.symbol,function_id);
+  context_.compiler.register_ir_function(node.symbol, {context_.ir.module_id, function_id});
 
   for (size_t i=0;i<node.parameters.size();++i) {
     const auto *parameter=std::get_if<hir::NamedPattern>(&context_.hir.patterns.get(node.parameters[i]));
