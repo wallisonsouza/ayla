@@ -559,8 +559,8 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     clone.body = cloner.clone_expression(original.body);
     cloner.populate_cloned_scopes();
 
-    const auto declaration_id = program.declarations.add(std::move(clone));
-    if (auto *owner_module = std::get_if<hir::ModuleDeclaration>(&program.declarations.get(owner)))
+    const auto declaration_id = owner_program->declarations.add(std::move(clone));
+    if (auto *owner_module = std::get_if<hir::ModuleDeclaration>(&owner_program->declarations.get(owner)))
       owner_module->declarations.push_back(declaration_id);
     instantiation.specialized_symbol = new_symbol;
     instantiation.specialized_declaration = declaration_id;
