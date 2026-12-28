@@ -47,7 +47,7 @@ int AylaApplication::run(const CommandLine &cmd) {
 
   const auto &ir_errors = compiler.ir_verification_errors();
   if (!ir_errors.empty()) {
-    std::cerr << "error: generated IR is invalid; backend execution was stopped\\n";
+    std::cerr << "error: generated IR is invalid; backend execution was stopped\n";
     return 1;
   }
 
