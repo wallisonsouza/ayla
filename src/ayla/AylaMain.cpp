@@ -38,8 +38,8 @@ int AylaApplication::run(const CommandLine &cmd) {
 
   for (auto &unit : compiler.environment().units.all()) {
 
-    celestia::debug::AstDumper ast_dump;
-    ast_dump.dump(unit->root);
+    // celestia::debug::AstDumper ast_dump;
+    // ast_dump.dump(unit->root);
 
     //  celestia::debug::HirDumper hir_dump;
     // celestia::debug::TokenDumper token_dump;
