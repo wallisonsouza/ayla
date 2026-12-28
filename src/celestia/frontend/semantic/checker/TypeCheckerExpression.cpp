@@ -257,8 +257,14 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
         } else if constexpr (std::is_same_v<T, hir::IfExpression>)
           return check_if(node, expected);
         else if constexpr (std::is_same_v<T, hir::WhileExpression>) {
-          check_expression(node.condition, ExpectedType{context.get_env().builtins.bool_type, node.info.slice});
-          check_expression(node.body);
+          TypeId condition = check_expression(node.condition, ExpectedType{context.get_env().builtins.bool_type, node.info.slice});
+          if (!condition.is_valid()) return TypeId::invalid();
+
+          ++loop_depth;
+          TypeId body = check_expression(node.body);
+          --loop_depth;
+
+          if (!body.is_valid()) return TypeId::invalid();
           return context.get_env().builtins.void_type;
         } else if constexpr (std::is_same_v<T, hir::BlockExpression>)
           return check_block(node, expected);
@@ -621,8 +627,14 @@ TypeId TypeChecker::check_statement(hir::StmtId id) {
           return check_expression(node.expression);
         else if constexpr (std::is_same_v<T, hir::ReturnStatement>)
           return check_return(node);
-        else if constexpr (std::is_same_v<T, hir::BreakStatement> || std::is_same_v<T, hir::ContinueStatement>)
+        else if constexpr (std::is_same_v<T, hir::BreakStatement> || std::is_same_v<T, hir::ContinueStatement>) {
+          if (loop_depth == 0) {
+            const char *name = std::is_same_v<T, hir::BreakStatement> ? "break" : "continue";
+            diagnostics::report_invalid_type(context, node.info.slice, std::string("'") + name + "' outside loop");
+            return TypeId::invalid();
+          }
           return context.get_env().builtins.never_type;
+        }
         return TypeId::invalid();
       },
       hir_.statements.get(id));
