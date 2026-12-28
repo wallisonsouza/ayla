@@ -3,6 +3,7 @@
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostic.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
 
+#include <functional>
 #include <type_traits>
 #include <variant>
 
@@ -11,6 +12,83 @@ namespace celestia::semantic {
 FlowAnalyzer::FlowAnalyzer(SemanticContext &context) : context(context), hir_(*context.unit.hir) {}
 
 FlowResult FlowAnalyzer::analyze(hir::ExprId id) { return analyze_expression(id); }
+
+bool FlowAnalyzer::has_value_return(hir::ExprId root) const {
+  std::function<bool(hir::ExprId)> expression;
+  std::function<bool(hir::StmtId)> statement;
+
+  statement = [&](hir::StmtId id) {
+    if (!id.is_valid()) return false;
+    return std::visit(
+        [&](const auto &node) -> bool {
+          using T = std::decay_t<decltype(node)>;
+          if constexpr (std::is_same_v<T, hir::ReturnStatement>) {
+            return node.value.is_valid();
+          } else if constexpr (std::is_same_v<T, hir::ExpressionStatement>) {
+            return expression(node.expression);
+          }
+          return false;
+        },
+        hir_.statements.get(id));
+  };
+
+  expression = [&](hir::ExprId id) {
+    if (!id.is_valid()) return false;
+    return std::visit(
+        [&](const auto &node) -> bool {
+          using T = std::decay_t<decltype(node)>;
+          if constexpr (std::is_same_v<T, hir::EnumVariantExpression>) {
+            for (auto argument : node.arguments) if (expression(argument)) return true;
+          } else if constexpr (std::is_same_v<T, hir::BinaryExpression>) {
+            return expression(node.lhs) || expression(node.rhs);
+          } else if constexpr (std::is_same_v<T, hir::UnaryExpression>) {
+            return expression(node.operand);
+          } else if constexpr (std::is_same_v<T, hir::GenericApplicationExpression>) {
+            return expression(node.expression);
+          } else if constexpr (std::is_same_v<T, hir::CallExpression>) {
+            if (expression(node.callee)) return true;
+            for (auto argument : node.arguments) if (expression(argument)) return true;
+          } else if constexpr (std::is_same_v<T, hir::AssignmentExpression>) {
+            return expression(node.target) || expression(node.value);
+          } else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>) {
+            return expression(node.base);
+          } else if constexpr (std::is_same_v<T, hir::IndexAccessExpression>) {
+            return expression(node.base) || expression(node.index);
+          } else if constexpr (std::is_same_v<T, hir::IfExpression>) {
+            return expression(node.condition) || expression(node.then_branch) || expression(node.else_branch);
+          } else if constexpr (std::is_same_v<T, hir::WhileExpression>) {
+            return expression(node.condition) || expression(node.body);
+          } else if constexpr (std::is_same_v<T, hir::BlockExpression>) {
+            for (const auto &item : node.items) {
+              const bool found = std::visit(
+                  [&](auto item_id) -> bool {
+                    using I = decltype(item_id);
+                    if constexpr (std::is_same_v<I, hir::StmtId>) return statement(item_id);
+                    else if constexpr (std::is_same_v<I, hir::ExprId>) return expression(item_id);
+                    // Nested function declarations own an independent return context.
+                    else return false;
+                  },
+                  item.value);
+              if (found) return true;
+            }
+            return expression(node.value);
+          } else if constexpr (std::is_same_v<T, hir::ArrayLiteral>) {
+            for (auto element : node.elements) if (expression(element)) return true;
+          } else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
+            for (const auto &field : node.fields) if (expression(field.key) || expression(field.value)) return true;
+          } else if constexpr (std::is_same_v<T, hir::StructLiteral>) {
+            for (const auto &field : node.fields) if (expression(field.value)) return true;
+          } else if constexpr (std::is_same_v<T, hir::MatchExpression>) {
+            if (expression(node.value)) return true;
+            for (const auto &arm : node.arms) if (expression(arm.body)) return true;
+          }
+          return false;
+        },
+        hir_.expressions.get(id));
+  };
+
+  return expression(root);
+}
 
 FlowResult FlowAnalyzer::analyze(hir::StmtId id) { return analyze_statement(id); }
 
