@@ -643,6 +643,11 @@ private:
           .modifiers = modifiers,
       };
 
+      if (declaration->path) {
+        result.source_path = *declaration->path;
+        result.has_source_path = true;
+      }
+
       if (declaration->alias) {
         result.alias = *declaration->alias;
         result.has_alias = true;
