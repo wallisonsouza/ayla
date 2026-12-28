@@ -95,11 +95,25 @@ TypeId TypeChecker::get_member_type(TypeId type, std::string_view name) {
   }
 }
 
-const EnumVariant *TypeChecker::get_enum_variant(TypeId type, std::string_view name) const {
+const EnumVariant *TypeChecker::resolve_enum_variant(
+    TypeId type, std::string_view name, SourceSlice slice, SymbolId &symbol) {
   if (!type.is_valid()) return nullptr;
+
   const auto &base = context.get_env().types.get(type);
   if (base.kind != TypeKind::Enum) return nullptr;
-  return static_cast<const EnumType &>(base).get_variant(std::string(name));
+
+  const auto &enum_type = static_cast<const EnumType &>(base);
+  const EnumVariant *variant = enum_type.get_variant(std::string(name));
+  if (!variant) {
+    diagnostics::report_invalid_type(
+        context, slice,
+        "enum '" + diagnostics::describe_type(context, type) +
+        "' has no variant named '" + std::string(name) + "'");
+    return nullptr;
+  }
+
+  symbol = variant->symbol;
+  return variant;
 }
 
 TypeId TypeChecker::get_array_element_type(TypeId type) const {
@@ -118,14 +132,9 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
 
   const auto &base = context.get_env().types.get(base_type);
   if (base.kind == TypeKind::Enum) {
-    const EnumVariant *variant = get_enum_variant(base_type, node.member.text);
-    if (!variant) {
-      diagnostics::report_invalid_type(context, node.member.info.slice,
-          "enum '" + diagnostics::describe_type(context, base_type) +
-          "' has no variant named '" + node.member.text + "'");
+    if (!resolve_enum_variant(base_type, node.member.text,
+                              node.member.info.slice, node.symbol))
       return TypeId::invalid();
-    }
-    node.symbol = variant->symbol;
     return base_type;
   }
 
@@ -315,19 +324,9 @@ TypeId TypeChecker::check_binary(hir::BinaryExpression &node) {
 }
 
 TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::MemberAccessExpression &member, TypeId enum_id) {
-  const auto &base = context.get_env().types.get(enum_id);
-  if (base.kind != TypeKind::Enum) return TypeId::invalid();
-
-  const auto &enum_type = static_cast<const EnumType &>(base);
-  const EnumVariant *variant = enum_type.get_variant(member.member.text);
-
-  if (!variant) {
-    diagnostics::report_invalid_type(context, member.member.info.slice, "enum '" + diagnostics::describe_type(context, enum_id) + "' has no variant named '" + member.member.text + "'");
-    return TypeId::invalid();
-  }
-
-  // Resolve the enum variant symbol for payload constructors as well.
-  member.symbol = variant->symbol;
+  const EnumVariant *variant = resolve_enum_variant(
+      enum_id, member.member.text, member.member.info.slice, member.symbol);
+  if (!variant) return TypeId::invalid();
 
   if (variant->payload.size() != node.arguments.size()) {
     diagnostics::report_invalid_type(context, node.info.slice,
