@@ -39,10 +39,11 @@ public:
 
   InstructionId append_instruction(BlockId block_id, InstructionKind kind, ValueId result=ValueId::invalid(),
                                     std::vector<ValueId> operands={}, std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data={},
-                                    FunctionId callee=FunctionId::invalid()) {
+                                    FunctionId callee=FunctionId::invalid(),
+                                    ModuleId callee_module=ModuleId::invalid()) {
     if (!block_id.is_valid()) return InstructionId::invalid();
     auto id=get_module().instructions.create([&](InstructionId instruction_id) {
-      return Instruction{.id=instruction_id,.kind=kind,.callee=callee,.result=result,.operands=std::move(operands),.data=std::move(data)};
+      return Instruction{.id=instruction_id,.kind=kind,.callee_module=callee_module,.callee=callee,.result=result,.operands=std::move(operands),.data=std::move(data)};
     });
     get_module().blocks.get(block_id).instructions.push_back(id);
     return id;
