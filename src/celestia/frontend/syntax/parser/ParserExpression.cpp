@@ -211,6 +211,11 @@ Parser::ExpressionResult Parser::parse_block_expression() {
     if (auto *expr = dynamic_cast<ast::Expression *>(parsed.back())) {
       value = expr;
       parsed.pop_back();
+    } else if (auto *statement = dynamic_cast<ast::ExpressionStatement *>(parsed.back())) {
+      // parse_statement() wraps a trailing expression in ExpressionStatement.
+      // Unwrap it here so the block retains its value for type checking and lowering.
+      value = statement->expression;
+      parsed.pop_back();
     }
   }
 
