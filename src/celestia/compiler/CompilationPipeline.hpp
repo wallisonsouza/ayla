@@ -3,6 +3,7 @@
 #include "celestia/compiler/CompilationRules.hpp"
 #include "celestia/compiler/CompilationUnit.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
