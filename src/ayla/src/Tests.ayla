@@ -1,29 +1,7 @@
-module math
-
-Box: struct<T> {
-    value: T
-}
-
-identity: fun<T>(value: T) -> T {
-    return value
-}
-
-module graphics
-
-Box: struct<T> {
-    value: T
-}
-
-identity: fun<T>(value: T) -> T {
-    return value
-}
-
 module Tests
+
+import math
 
 main: fun() {
     let a = math.identity<Int>(10)
-    let b = graphics.identity<Int>(20)
-
-    let x = math.Box<Int> { value: a }
-    let y = graphics.Box<Int> { value: b }
 }

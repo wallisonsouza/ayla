@@ -1,0 +1,5 @@
+module math
+
+identity: fun<T>(value: T) -> T {
+    return value
+}
