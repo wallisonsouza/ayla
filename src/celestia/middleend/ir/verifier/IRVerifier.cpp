@@ -193,8 +193,8 @@ struct FunctionVerifier {
             module.values.get(argument).type != callee.parameters[i].type)
           error(where + " argument " + std::to_string(i) + " has an incompatible type");
       }
-      if (!instruction.result.is_valid()) {
-        error(where + " call has no result value");
+      if (!valid_value(instruction.result)) {
+        error(where + " call has no valid result value");
       } else if (valid_type(callee.return_type) &&
                  module.values.get(instruction.result).type != callee.return_type) {
         error(where + " call result type differs from the callee return type");
@@ -221,8 +221,8 @@ struct FunctionVerifier {
     }
 
     case InstructionKind::MakeStruct: {
-      if (!instruction.result.is_valid()) {
-        error(where + " make_struct has no result");
+      if (!valid_value(instruction.result)) {
+        error(where + " make_struct has no valid result");
         break;
       }
       const auto result_type = module.values.get(instruction.result).type;
