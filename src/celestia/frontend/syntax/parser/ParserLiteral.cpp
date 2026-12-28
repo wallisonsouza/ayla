@@ -4,7 +4,6 @@
 #include "celestia/frontend/ast/expression/NumberLiteral.hpp"
 #include "celestia/frontend/ast/expression/StringLiteral.hpp"
 #include "celestia/frontend/ast/expression/StructLiteral.hpp"
-#include "celestia/frontend/ast/types/NamedType.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 
 namespace celestia::syntax {
@@ -133,7 +132,10 @@ Parser::ExpressionResult Parser::parse_struct_literal(ast::Type *type) {
   return ExpressionResult::ok(node);
 }
 
-Parser::ExpressionResult Parser::parse_object_literal(ast::Type *type) { return ExpressionResult::fail(); }
+Parser::ExpressionResult Parser::parse_object_literal(ast::Type *type) {
+  // not implemented
+  return ExpressionResult::fail();
+}
 
 Parser::ExpressionResult Parser::parse_array_literal() {
 
