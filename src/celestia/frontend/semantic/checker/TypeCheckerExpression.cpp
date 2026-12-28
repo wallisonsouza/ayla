@@ -336,6 +336,9 @@ TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::Membe
     return TypeId::invalid();
   }
 
+  // Resolve the enum variant symbol for payload constructors as well.
+  member.symbol = variant->symbol;
+
   if (variant->payload.size() != node.arguments.size()) {
     diagnostics::report_invalid_type(context, node.info.slice,
                                      "enum variant '" + variant->name + "' expects " + std::to_string(variant->payload.size()) + " argument(s), found " + std::to_string(node.arguments.size()));
