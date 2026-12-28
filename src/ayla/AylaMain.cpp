@@ -31,7 +31,7 @@ int AylaApplication::run(const CommandLine &cmd) {
     return 1;
   }
 
-  compiler.require(*user, celestia::compiler::StageId::Lowering, celestia::compiler::CompilationRules::normal());
+  compiler.require(*user, celestia::compiler::StageId::IRVerify, celestia::compiler::CompilationRules::normal());
 
   bool has_errors = false;
   for (auto &unit : compiler.environment().units.all()) {
@@ -44,6 +44,12 @@ int AylaApplication::run(const CommandLine &cmd) {
 
   // Do not print or expose a partial IR when any compilation unit failed.
   if (has_errors) return 1;
+
+  const auto &ir_errors = compiler.ir_verification_errors();
+  if (!ir_errors.empty()) {
+    std::cerr << "error: generated IR is invalid; backend execution was stopped\\n";
+    return 1;
+  }
 
   celestia::debug::IRDumper ir_dump(std::cout);
   ir_dump.dump(compiler.ir_program());
