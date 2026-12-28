@@ -31,7 +31,7 @@
 #include "celestia/frontend/ast/expression/WhileExpression.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
 #include "celestia/frontend/ast/names/Name.hpp"
-#include "celestia/frontend/ast/names/Qualified.hpp"
+#include "celestia/frontend/ast/names/Path.hpp"
 #include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
 #include "celestia/frontend/ast/statements/ExpressionStatementNode.hpp"
 #include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
@@ -82,7 +82,7 @@ private:
     if (!node) return {};
     if (node->kind == ast::NodeKind::GenericName) {
       const auto *generic = static_cast<const ast::GenericName *>(node);
-      return build_name(generic->identifier);
+      return build_name(generic->name);
     }
     return build_name(node);
   }

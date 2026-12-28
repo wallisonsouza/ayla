@@ -40,7 +40,7 @@
 
 // Names
 #include "celestia/frontend/ast/names/Identifier.hpp"
-#include "celestia/frontend/ast/names/Qualified.hpp"
+#include "celestia/frontend/ast/names/Path.hpp"
 
 // Types
 #include "celestia/frontend/ast/types/FunctionType.hpp"
@@ -231,7 +231,7 @@ template <> struct NodeTraits<Identifier> {
   static constexpr NodeKind kind = NodeKind::Identifier;
 };
 
-template <> struct NodeTraits<QualifiedName> {
+template <> struct NodeTraits<Path> {
   static constexpr NodeKind kind = NodeKind::QualifiedName;
 };
 

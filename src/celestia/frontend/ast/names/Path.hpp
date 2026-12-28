@@ -7,7 +7,7 @@
 
 namespace celestia::ast {
 
-struct QualifiedName : NameNode {
+struct Path : NameNode {
 
   std::vector<Identifier *> parts;
 
@@ -23,7 +23,7 @@ struct QualifiedName : NameNode {
     return key;
   }
 
-  QualifiedName(std::vector<Identifier *> parts) : NameNode(NodeKind::QualifiedName), parts(std::move(parts)) {}
+  Path(std::vector<Identifier *> parts) : NameNode(NodeKind::QualifiedName), parts(std::move(parts)) {}
 };
 
 } // namespace celestia::ast

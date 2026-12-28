@@ -54,7 +54,7 @@ private:
     // Names
     dispatcher.bind<ast::Identifier, &AstDumper::dump_identifier>();
 
-    dispatcher.bind<ast::QualifiedName, &AstDumper::dump_qualified_name>();
+    dispatcher.bind<ast::Path, &AstDumper::dump_qualified_name>();
 
     // Expressions
     dispatcher.bind<ast::MatchArm, &AstDumper::dump_match_arm>();
@@ -147,7 +147,7 @@ private:
   void dump_bool_literal(const ast::BoolLiteral *node);
   void dump_null_literal(const ast::NullLiteral *node);
   void dump_identifier(const ast::Identifier *node);
-  void dump_qualified_name(const ast::QualifiedName *node);
+  void dump_qualified_name(const ast::Path *node);
   void dump_generic(const ast::GenericParameter *node);
 
   // Expressions

@@ -1,4 +1,4 @@
-#include "celestia/frontend/ast/names/Qualified.hpp"
+#include "celestia/frontend/ast/names/Path.hpp"
 #include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 
@@ -91,7 +91,7 @@ Match<ast::EnumVariantPattern *> Parser::parse_enum_variant_pattern(ast::Identif
   }
 
   // Aqui você monta o QualifiedName a partir dos parts.
-  auto *name = context.get_ast().alloc<ast::QualifiedName>(std::move(parts));
+  auto *name = context.get_ast().alloc<ast::Path>(std::move(parts));
 
   std::vector<ast::PatternNode *> arguments;
 

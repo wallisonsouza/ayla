@@ -1,6 +1,6 @@
 
 #include "celestia/frontend/ast/names/Generic.hpp"
-#include "celestia/frontend/ast/names/Qualified.hpp"
+#include "celestia/frontend/ast/names/Path.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 
 namespace celestia::syntax {
@@ -34,7 +34,7 @@ Match<celestia::ast::NameNode *> Parser::parse_name() {
     parts.push_back(next.value());
   }
 
-  auto *qualified = context.get_ast().alloc<celestia::ast::QualifiedName>(std::move(parts));
+  auto *qualified = context.get_ast().alloc<celestia::ast::Path>(std::move(parts));
 
   qualified->slice.begin = qualified->parts.front()->slice.begin;
   qualified->slice.end = qualified->parts.back()->slice.end;
