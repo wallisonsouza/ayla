@@ -125,24 +125,38 @@ TypeId TypeChecker::make_struct_type(hir::StructDeclaration &node) {
     return TypeId::invalid();
   }
 
-  TypeId type_id = context.get_env().types.get_or_create(node.symbol, TypeKind::Struct);
+  const bool is_generic = !node.generic_parameters.empty();
+  TypeId type_id = is_generic ? context.get_env().types.get_or_create_generic(node.symbol, node.generic_parameters.size())
+                              : context.get_env().types.get_or_create(node.symbol, TypeKind::Struct);
   auto &base = context.get_env().types.get(type_id);
-  if (base.kind != TypeKind::Struct) return TypeId::invalid();
+  if (is_generic && base.kind != TypeKind::Generic) return TypeId::invalid();
+  if (!is_generic && base.kind != TypeKind::Struct) return TypeId::invalid();
 
   node.type = type_id;
   context.get_env().symbols.get(node.symbol).type = type_id;
-  auto &structure = static_cast<StructType &>(base);
-  structure.members.clear();
-  structure.member_lookup.clear();
+
+  StructType *structure = is_generic ? nullptr : &static_cast<StructType &>(base);
+  GenericDeclarationType *generic = is_generic ? &static_cast<GenericDeclarationType &>(base) : nullptr;
+  if (structure) {
+    structure->members.clear();
+    structure->member_lookup.clear();
+  } else {
+    generic->parameters.clear();
+    generic->members.clear();
+    for (const auto &parameter : node.generic_parameters) generic->parameters.push_back(parameter.type);
+  }
 
   for (const auto &field : node.fields) {
     TypeId field_type = resolve_type(field.type_expression);
     if (!field_type.is_valid()) return TypeId::invalid();
-    if (structure.has_member(field.name.text)) {
+    const bool duplicate = structure ? structure->has_member(field.name.text)
+                                     : std::any_of(generic->members.begin(), generic->members.end(), [&](const auto &member) { return member.first == field.name.text; });
+    if (duplicate) {
       diagnostics::report_invalid_type(context, field.info.slice, "duplicate struct field '" + field.name.text + "'");
       return TypeId::invalid();
     }
-    structure.add_member(field.name.text, field_type);
+    if (structure) structure->add_member(field.name.text, field_type);
+    else generic->members.emplace_back(field.name.text, field_type);
     if (field.symbol.is_valid()) context.get_env().symbols.get(field.symbol).type = field_type;
   }
 
