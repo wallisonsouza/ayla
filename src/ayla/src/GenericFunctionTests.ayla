@@ -1,24 +1,288 @@
 
-module GenericLoweringTests
+module LoweringControlFlowTests
+
+// ============================================================
+// 1. IF BÁSICO
+// ============================================================
+
+if_with_else: fun(value: Int) -> Int {
+    if value > 0 {
+        return 10
+    } else {
+        return 20
+    }
+}
+
+if_without_else: fun(value: Int) -> Int {
+    let result = 10
+
+    if value > 0 {
+        let temporary = 20
+    }
+
+    return result
+}
+
+if_without_else_at_end: fun(value: Int) {
+    if value > 0 {
+        let temporary = 10
+    }
+}
+
+// ============================================================
+// 2. IF COM APENAS UM CAMINHO TERMINANDO
+// ============================================================
+
+if_then_returns: fun(value: Int) -> Int {
+    if value > 0 {
+        return 10
+    }
+
+    return 20
+}
+
+if_else_returns: fun(value: Int) -> Int {
+    if value > 0 {
+        let temporary = 10
+    } else {
+        return 20
+    }
+
+    return 30
+}
+
+if_then_else_returns: fun(value: Int) -> Int {
+    if value > 0 {
+        return 10
+    } else {
+        return 20
+    }
+}
+
+// ============================================================
+// 3. IF ANINHADO
+// ============================================================
+
+nested_if: fun(a: Int, b: Int) -> Int {
+    if a > 0 {
+        if b > 0 {
+            return 10
+        } else {
+            return 20
+        }
+    } else {
+        return 30
+    }
+}
+
+nested_if_with_merge: fun(a: Int, b: Int) -> Int {
+    let result = 0
+
+    if a > 0 {
+        if b > 0 {
+            let temporary = 10
+        } else {
+            let temporary = 20
+        }
+    } else {
+        let temporary = 30
+    }
+
+    return result
+}
+
+nested_if_mixed_returns: fun(a: Int, b: Int) -> Int {
+    if a > 0 {
+        if b > 0 {
+            return 10
+        }
+
+        return 20
+    }
+
+    return 30
+}
+
+// ============================================================
+// 4. RETORNOS EM BLOCOS
+// ============================================================
+
+return_after_if: fun(value: Int) -> Int {
+    if value > 0 {
+        return 10
+    } else {
+        return 20
+    }
+
+    return 30
+}
+
+return_inside_nested_block: fun(value: Int) -> Int {
+    {
+        if value > 0 {
+            return 10
+        }
+
+        return 20
+    }
+}
+
+multiple_nested_returns: fun(a: Int, b: Int, c: Int) -> Int {
+    if a > 0 {
+        if b > 0 {
+            if c > 0 {
+                return 1
+            } else {
+                return 2
+            }
+        } else {
+            return 3
+        }
+    } else {
+        return 4
+    }
+}
+
+// ============================================================
+// 5. EXPRESSÕES E VALORES APÓS IF
+// ============================================================
+
+if_with_values: fun(value: Int) -> Int {
+    let result = 10
+
+    if value > 0 {
+        let temporary = 20
+    } else {
+        let temporary = 30
+    }
+
+    return result
+}
+
+sequential_ifs: fun(a: Int, b: Int) -> Int {
+    let result = 0
+
+    if a > 0 {
+        let x = 10
+    }
+
+    if b > 0 {
+        let y = 20
+    }
+
+    return result
+}
+
+// ============================================================
+// 6. FUNÇÕES GENÉRICAS
+// ============================================================
 
 identity: fun<T>(value: T) -> T {
     return value
 }
 
-apply: fun<T>(value: T) -> T {
-    return identity<T>(value)
-}
-
-recursive: fun<T>(value: T, count: Int) -> T {
-    if count == 0 {
+generic_if: fun<T>(value: T, condition: Bool) -> T {
+    if condition {
         return value
     } else {
-        return recursive<T>(value, count - 1)
+        return value
     }
 }
 
+generic_nested_if: fun<T>(value: T, a: Bool, b: Bool) -> T {
+    if a {
+        if b {
+            return value
+        } else {
+            return value
+        }
+    } else {
+        return value
+    }
+}
+
+generic_recursive: fun<T>(value: T, count: Int) -> T {
+    if count == 0 {
+        return value
+    } else {
+        return generic_recursive<T>(value, count - 1)
+    }
+}
+
+// ============================================================
+// 7. FUNÇÕES GENÉRICAS COM CHAMADAS
+// ============================================================
+
+generic_apply: fun<T>(value: T, condition: Bool) -> T {
+    if condition {
+        return identity<T>(value)
+    } else {
+        return identity<T>(value)
+    }
+}
+
+generic_recursive_apply: fun<T>(value: T, count: Int) -> T {
+    if count == 0 {
+        return identity<T>(value)
+    } else {
+        return generic_recursive_apply<T>(value, count - 1)
+    }
+}
+
+// ============================================================
+// 8. FUNÇÕES COM VÁRIOS PARÂMETROS
+// ============================================================
+
+sum_if: fun(a: Int, b: Int, condition: Bool) -> Int {
+    if condition {
+        return a + b
+    } else {
+        return a - b
+    }
+}
+
+nested_arithmetic: fun(a: Int, b: Int, c: Int) -> Int {
+    if a > 0 {
+        if b > 0 {
+            return a + b + c
+        } else {
+            return a - b + c
+        }
+    } else {
+        return a + b - c
+    }
+}
+
+// ============================================================
+// 9. MAIN: INSTANTIAÇÕES E CHAMADAS
+// ============================================================
+
 main: fun() {
-    let a = identity<Int>(10)
-    let b = apply<Int>(20)
-    let c = recursive<Int>(30, 3)
+    let a = if_with_else(10)
+    let b = if_without_else(10)
+    let c = if_then_returns(10)
+    let d = if_else_returns(10)
+    let e = if_then_else_returns(10)
+
+    let f = nested_if(10, 20)
+    let g = nested_if_with_merge(10, 20)
+    let h = nested_if_mixed_returns(10, 20)
+
+    let i = return_after_if(10)
+    let j = return_inside_nested_block(10)
+    let k = multiple_nested_returns(10, 20, 30)
+
+    let l = if_with_values(10)
+    let m = sequential_ifs(10, 20)
+
+    let n = identity<Int>(10)
+    let o = generic_if<Int>(20, true)
+    let p = generic_nested_if<Int>(30, true, false)
+    let q = generic_recursive<Int>(40, 3)
+
+    let r = generic_apply<Int>(50, true)
+    let s = generic_recursive_apply<Int>(60, 3)
+
+    let t = sum_if(10, 20, true)
+    let u = nested_arithmetic(10, 20, 30)
 }
