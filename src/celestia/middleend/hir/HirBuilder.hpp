@@ -85,6 +85,11 @@ private:
         .info = node_info(node),
     };
 
+    if (node->kind == ast::NodeKind::GenericName) {
+      const auto *generic = static_cast<const ast::GenericName *>(node);
+      return build_path(generic->name);
+    }
+
     if (node->kind == ast::NodeKind::Identifier) {
       result.segments.push_back(build_name(node));
       return result;
@@ -634,14 +639,9 @@ private:
       const auto *declaration = static_cast<const ast::ImportDeclaration *>(node);
       ImportDeclaration result{
           .info = node_info(declaration),
-          .name = build_declaration_name(declaration->name),
+          .path = build_path(declaration->name),
           .modifiers = modifiers,
       };
-
-      if (declaration->path) {
-        result.path = *declaration->path;
-        result.has_path = true;
-      }
 
       if (declaration->alias) {
         result.alias = *declaration->alias;
