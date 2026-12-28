@@ -204,6 +204,9 @@ void Lowering::lower_declaration(hir::DeclId id) {
 }
 
 void Lowering::declare_function(const hir::FunctionDeclaration &node) {
+  // Generic functions are templates. Only their concrete declarations created
+  // by monomorphization may become IR functions.
+  if (!node.generic_parameters.empty()) return;
   if (!node.symbol.is_valid() || !node.type.is_valid()) return;
   if (context_.compiler.find_ir_function(node.symbol).function.is_valid()) return;
   const auto &semantic_type = context_.compiler.environment().types.get(node.type);
