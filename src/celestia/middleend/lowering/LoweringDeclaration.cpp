@@ -150,15 +150,23 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
     }
 
     auto struct_name = global.intern_string(name);
-    auto struct_id = context_.ir.create_struct(struct_name);
+    const auto [struct_id, created] = context_.ir.get_or_create_struct(struct_name);
     if (!struct_id.is_valid()) return ir::TypeId::invalid();
+
     result = global.create_struct_type(context_.ir.module_id, struct_id);
     if (!result.is_valid()) return result;
+
+    // Cache before lowering fields to support recursive struct references.
     context_.types.emplace(id, result);
-    for (const auto &[member_name, member_type] : members) {
-      auto lowered = lower_type(member_type);
-      if (!lowered.is_valid()) return ir::TypeId::invalid();
-      context_.ir.add_struct_field(struct_id, global.intern_string(member_name), lowered);
+
+    // A struct can be requested from several compilation units. Its fields
+    // belong to the shared IR declaration and must only be emitted once.
+    if (created) {
+      for (const auto &[member_name, member_type] : members) {
+        auto lowered = lower_type(member_type);
+        if (!lowered.is_valid()) return ir::TypeId::invalid();
+        context_.ir.add_struct_field(struct_id, global.intern_string(member_name), lowered);
+      }
     }
   }
 
