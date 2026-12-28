@@ -1,0 +1,107 @@
+module generic::types
+
+identity: fun<T>(value: T) -> T {
+    return value
+}
+
+first: fun<T, U>(a: T, b: U) -> T {
+    return a
+}
+
+second: fun<T, U>(a: T, b: U) -> U {
+    return b
+}
+
+Pair: struct<T, U> {
+    first: T,
+    second: U
+}
+
+Box: struct<T> {
+    value: T
+}
+
+nested: fun<T>(value: T) -> Box<T> {
+    return Box<T> {
+        value: value
+    }
+}
+
+// ========================================
+// TESTES DE MONOMORFIZAÇÃO
+// ========================================
+
+test_identity: fun() {
+    let a = identity<Int>(10)
+    let b = identity<Bool>(true)
+    let c = identity<String>("hello")
+}
+
+// ========================================
+// TESTES DE MÚLTIPLOS PARÂMETROS
+// ========================================
+
+test_first: fun() {
+    let a = first<Int, Bool>(10, true)
+    let b = first<String, Int>("hello", 20)
+}
+
+test_second: fun() {
+    let a = second<Int, Bool>(10, true)
+    let b = second<String, Int>("hello", 20)
+}
+
+// ========================================
+// TESTES DE STRUCTS GENÉRICAS
+// ========================================
+
+test_pair: fun() {
+    let a = Pair<Int, Bool> {
+        first: 10,
+        second: true
+    }
+
+    let b = Pair<String, Int> {
+        first: "hello",
+        second: 20
+    }
+}
+
+test_box: fun() {
+    let a = Box<Int> {
+        value: 10
+    }
+
+    let b = Box<String> {
+        value: "hello"
+    }
+}
+
+// ========================================
+// TESTE DE RETORNO GENÉRICO COM STRUCT
+// ========================================
+
+test_nested: fun() {
+    let a = nested<Int>(10)
+    let b = nested<String>("hello")
+}
+
+// ========================================
+// TESTE COMPOSIÇÃO
+// ========================================
+
+test_composition: fun() {
+    let a = identity<Int>(first<Int, Bool>(10, true))
+
+   let b = nested<Int>(second<String, Int>("hello", 20))
+}
+
+main: fun() {
+    test_identity()
+    test_first()
+    test_second()
+    test_pair()
+    test_box()
+    test_nested()
+    test_composition()
+}
