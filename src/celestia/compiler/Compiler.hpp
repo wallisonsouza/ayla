@@ -12,6 +12,11 @@
 #include <string_view>
 
 namespace celestia::compiler {
+struct IRFunctionReference {
+  celestia::ir::ModuleId module = celestia::ir::ModuleId::invalid();
+  celestia::ir::FunctionId function = celestia::ir::FunctionId::invalid();
+};
+
 class Compiler {
 public:
   explicit Compiler(celestia::LanguageDefinition &lang);
@@ -27,6 +32,8 @@ public:
   celestia::ir::IRProgram &ir_program() { return ir_program_; }
 
   celestia::ir::ModuleId get_or_create_ir_module(celestia::module::ModuleId module, std::string_view name);
+  void register_ir_function(celestia::semantic::SymbolId symbol, IRFunctionReference reference);
+  IRFunctionReference find_ir_function(celestia::semantic::SymbolId symbol) const;
 
 private:
   CompilerEnvironment environment_;
@@ -34,6 +41,7 @@ private:
 
   celestia::ir::IRProgram ir_program_;
   std::unordered_map<uint32_t, celestia::ir::ModuleId> ir_modules_;
+  std::unordered_map<celestia::semantic::SymbolId, IRFunctionReference> ir_functions_;
 
   celestia::module::ModuleLoader module_loader_;
 
