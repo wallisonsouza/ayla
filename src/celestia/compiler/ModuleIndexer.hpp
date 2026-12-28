@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "celestia/compiler/CompilerEnvironment.hpp"
@@ -59,7 +58,7 @@ public:
     for (const auto &part : relative) {
       if (part == "." || part == "..") continue;
 
-      if (!name.empty()) name += ".";
+      if (!name.empty()) name += "::";
 
       name += part.extension() == ".ayla" ? part.stem().string() : part.string();
     }
@@ -87,8 +86,6 @@ public:
   }
 
   static void link(CompilerEnvironment &env, const std::filesystem::path &file, ModuleProviders &providers) {
-    namespace fs = std::filesystem;
-
     std::cout << "\n----------------------------------------\n";
     std::cout << "[File] " << file.filename().string() << '\n';
     std::cout << "  Path: " << file << '\n';
