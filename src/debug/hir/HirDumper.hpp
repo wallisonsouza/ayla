@@ -214,6 +214,7 @@ private:
         line(d, "ModuleInit"); dump_expression(env, p, n.body, d + 1);
       } else if constexpr (std::is_same_v<T, hir::ImportDeclaration>) {
         std::string label = "Import '" + n.path.get_str() + "'";
+        if (n.has_source_path) label += " from '" + n.source_path + "'";
         if (n.has_alias) label += " as '" + n.alias + "'";
         line(d, label);
       } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
