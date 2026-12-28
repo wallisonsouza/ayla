@@ -126,7 +126,9 @@ FlowResult FlowAnalyzer::analyze_expression(hir::ExprId id) {
 
     FlowResult else_flow = conditional->else_branch.is_valid() ? analyze_expression(conditional->else_branch) : FlowResult{};
 
-    FlowResult result{.falls_through = then_flow.falls_through || else_flow.falls_through, .returns = then_flow.returns || else_flow.returns, .diverges = then_flow.diverges || else_flow.diverges};
+    FlowResult result{.falls_through = then_flow.falls_through || else_flow.falls_through, .returns = then_flow.returns || else_flow.returns, .diverges = then_flow.diverges || else_flow.diverges,
+                          .breaks = then_flow.breaks || else_flow.breaks,
+                          .continues = then_flow.continues || else_flow.continues};
 
     if (!conditional->else_branch.is_valid() && result.falls_through) {
       result.missing_return_slice = conditional->keyword_slice;
@@ -182,6 +184,8 @@ FlowResult FlowAnalyzer::analyze_expression(hir::ExprId id) {
 
       result.returns |= arm_flow.returns;
       result.diverges |= arm_flow.diverges;
+      result.breaks |= arm_flow.breaks;
+      result.continues |= arm_flow.continues;
     }
 
     // Enquanto a exaustividade não estiver implementada,
