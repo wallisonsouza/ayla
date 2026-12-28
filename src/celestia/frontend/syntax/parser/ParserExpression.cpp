@@ -5,6 +5,7 @@
 #include "celestia/frontend/ast/expression/CallExpression.hpp"
 #include "celestia/frontend/ast/expression/Expression.hpp"
 #include "celestia/frontend/ast/expression/GenericApplicationExpression.hpp"
+#include "celestia/frontend/ast/types/GenericType.hpp"
 #include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
 #include "celestia/frontend/ast/expression/IndexAcessExpression.hpp"
 #include "celestia/frontend/ast/expression/MemberAccessExpression.hpp"
@@ -508,8 +509,23 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
 
         if (valid_follow) {
           tokens.discard_checkpoint();
-          expr = generic;
 
+          // A generic application followed by a brace is a generic struct literal:
+          // Box<Int> { value: 10 }, not a comparison expression.
+          if (next_kind == TokenKind::OPEN_BRACE) {
+            auto *application = dynamic_cast<ast::GenericApplicationExpressionNode *>(generic);
+            auto *identifier = application ? dynamic_cast<ast::IdentifierExpressionNode *>(application->expression) : nullptr;
+            if (identifier) {
+              auto *type = context.get_ast().alloc<ast::GenericType>(identifier->name, application->arguments);
+              type->slice = generic->slice;
+              auto literal = parse_struct_literal(static_cast<ast::Type *>(type));
+              if (!literal.is_ok()) return ExpressionResult::fail();
+              expr = literal.value();
+              continue;
+            }
+          }
+
+          expr = generic;
           continue;
         }
 
