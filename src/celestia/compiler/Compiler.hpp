@@ -10,6 +10,8 @@
 #include "celestia/module/ModuleLoader.hpp"
 #include <unordered_map>
 #include <string_view>
+#include <string>
+#include <vector>
 
 namespace celestia::compiler {
 struct IRFunctionReference {
@@ -35,6 +37,13 @@ public:
   void register_ir_function(celestia::semantic::SymbolId symbol, IRFunctionReference reference);
   IRFunctionReference find_ir_function(celestia::semantic::SymbolId symbol) const;
 
+  void set_ir_verification_errors(std::vector<std::string> errors) {
+    ir_verification_errors_ = std::move(errors);
+  }
+  const std::vector<std::string> &ir_verification_errors() const {
+    return ir_verification_errors_;
+  }
+
 private:
   CompilerEnvironment environment_;
   CompilationPipeline pipeline_;
@@ -42,6 +51,7 @@ private:
   celestia::ir::IRProgram ir_program_;
   std::unordered_map<uint32_t, celestia::ir::ModuleId> ir_modules_;
   std::unordered_map<celestia::semantic::SymbolId, IRFunctionReference> ir_functions_;
+  std::vector<std::string> ir_verification_errors_;
 
   celestia::module::ModuleLoader module_loader_;
 
