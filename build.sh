@@ -1,3 +1,4 @@
+
 #!/bin/bash
 
 set -e
@@ -9,10 +10,11 @@ cd "$SCRIPT_DIR"
 export CC=clang
 export CXX=clang++
 
-# Opções de compilação e execução
+# Opções
 BUILD_TYPE="Debug"
 BUILD_ONLY=false
 ENABLE_ASAN=false
+SAVE_LOGS=true
 RUN_ARGS=()
 
 for arg in "$@"; do
@@ -26,16 +28,24 @@ for arg in "$@"; do
         --build-only|-b)
             BUILD_ONLY=true
             ;;
+        --no-log)
+            SAVE_LOGS=false
+            ;;
         *)
             RUN_ARGS+=("$arg")
             ;;
     esac
 done
 
-mkdir -p build
+mkdir -p build/logs
 cd build
 
-# Flags de compilação e avisos
+# Identificação dos logs
+TIMESTAMP="$(date '+%Y-%m-%d_%H-%M-%S')"
+BUILD_LOG="logs/build_${TIMESTAMP}.log"
+RUN_LOG="logs/run_${TIMESTAMP}.log"
+
+# Flags
 if [ "$BUILD_TYPE" = "Release" ]; then
     C_FLAGS="-O3 -DNDEBUG"
     CXX_FLAGS="-O3 -DNDEBUG -Wall -Wextra -Wno-unused-parameter -Wno-mismatched-tags"
@@ -50,8 +60,9 @@ if [ "$ENABLE_ASAN" = true ] || [ "${ASAN:-0}" = "1" ]; then
     CXX_FLAGS="$CXX_FLAGS -fsanitize=address,undefined -fno-omit-frame-pointer"
 fi
 
-# Detecta ccache se disponível no sistema
+# Detecta ccache
 CMAKE_LAUNCHERS=()
+
 if command -v ccache &>/dev/null; then
     CMAKE_LAUNCHERS=(
         -DCMAKE_C_COMPILER_LAUNCHER=ccache
@@ -59,6 +70,7 @@ if command -v ccache &>/dev/null; then
     )
 fi
 
+# Configuração CMake
 cmake -G Ninja \
     -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
     -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
@@ -67,6 +79,7 @@ cmake -G Ninja \
     "${CMAKE_LAUNCHERS[@]}" \
     ..
 
+# Número de threads
 MAX_THREADS="${MAX_THREADS:-16}"
 THREADS=$(nproc)
 
@@ -74,20 +87,42 @@ if [ "$THREADS" -gt "$MAX_THREADS" ]; then
     THREADS=$MAX_THREADS
 fi
 
-ninja -j "$THREADS"
+echo "==> Compilando com $THREADS threads"
+
+# Build com log
+if [ "$SAVE_LOGS" = true ]; then
+    set -o pipefail
+    ninja -j "$THREADS" 2>&1 | tee "$BUILD_LOG"
+else
+    ninja -j "$THREADS"
+fi
 
 if [ "$BUILD_ONLY" = true ]; then
     echo "==> Build concluído com sucesso!"
     exit 0
 fi
 
-if [ -t 1 ] && [ -n "$TERM" ]; then
-    clear 2>/dev/null || true
+# Executável padrão
+if [ ${#RUN_ARGS[@]} -eq 0 ]; then
+    RUN_ARGS=(
+        run
+        /home/wallison/Documentos/git/ayla/src/ayla/src/GenericFunctionTests.ayla
+        --dump
+        ast
+    )
 fi
 
-# Se nenhum argumento de execução foi passado, executa o padrão
-if [ ${#RUN_ARGS[@]} -eq 0 ]; then
-    ./ayla run /home/wallison/Documentos/git/ayla/src/ayla/src/GenericFunctionTests.ayla --dump ast
+echo "==> Executando Ayla"
+
+# Execução com log
+if [ "$SAVE_LOGS" = true ]; then
+    set -o pipefail
+    ./ayla "${RUN_ARGS[@]}" 2>&1 | tee "$RUN_LOG"
 else
     ./ayla "${RUN_ARGS[@]}"
 fi
+
+echo ""
+echo "==> Logs:"
+echo "    Build: $BUILD_LOG"
+echo "    Run:   $RUN_LOG"

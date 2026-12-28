@@ -64,8 +64,6 @@ public:
 
   Match<ast::EnumVariantDeclaration *> parse_enum_variant();
 
-  
-
   Match<ast::Type *> parse_impl_target();
   Match<std::vector<ast::FunctionDeclaration *>> parse_impl_members();
   Match<ast::ImplDeclaration *> parse_impl_declaration(prefix prefixes);
@@ -118,14 +116,14 @@ private:
   ExpressionResult parse_unary_expression();
   ast::Expression *parse_binary_expression(int, ast::Expression *);
   ExpressionResult parse_match_expression();
-  ExpressionResult parse_struct_literal(celestia::ast::Identifier *name);
-  ExpressionResult parse_struct_literal(ast::Type *type);
+
   ExpressionResult parse_number_literal();
   ExpressionResult parse_array_literal();
   ExpressionResult parse_null_literal();
   ExpressionResult parse_string_literal();
   ExpressionResult parse_bool_literal();
-  ExpressionResult parse_object_literal();
+  ExpressionResult parse_struct_literal(ast::Type *type);
+  ExpressionResult parse_object_literal(ast::Type *type);
   ExpressionResult parse_if_expression();
   ExpressionResult parse_while_expression();
   ExpressionResult parse_block_expression();

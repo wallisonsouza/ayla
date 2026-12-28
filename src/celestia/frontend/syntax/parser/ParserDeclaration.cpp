@@ -257,7 +257,7 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix pref
 
     if (!initializer_result.is_ok()) {
 
-      parser::diagnostics::report_expected_expression(context);
+      // parser::diagnostics::report_expected_expression(context);
       return Match<ast::VariableDeclaration *>::fail();
     }
 
