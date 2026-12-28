@@ -504,7 +504,7 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
         auto *operator_info = next ? context.operators().get(next_kind) : nullptr;
 
         const bool valid_follow = next_kind == TokenKind::OPEN_PAREN || next_kind == TokenKind::DOT || next_kind == TokenKind::OPEN_BRACKET || next_kind == TokenKind::COMMA ||
-                                  next_kind == TokenKind::CLOSE_PAREN || next_kind == TokenKind::CLOSE_BRACKET || next_kind == TokenKind::CLOSE_BRACE || next_kind == TokenKind::NEW_LINE ||
+                                  next_kind == TokenKind::CLOSE_PAREN || next_kind == TokenKind::CLOSE_BRACKET || next_kind == TokenKind::CLOSE_BRACE || next_kind == TokenKind::OPEN_BRACE || next_kind == TokenKind::NEW_LINE ||
                                   next_kind == TokenKind::EndOfFile || (operator_info && operator_info->kind == core::OperatorKind::Infix);
 
         if (valid_follow) {
