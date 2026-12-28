@@ -2,6 +2,7 @@
 
 #include <stdexcept>
 #include <type_traits>
+#include <unordered_map>
 
 namespace celestia::lowering {
 
@@ -55,6 +56,61 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
     auto return_type=lower_type(function.return_type);
     if (!return_type.is_valid()) return ir::TypeId::invalid();
     result=global.create_function_type(std::move(parameters),return_type);
+  } else if (type.kind==semantic::TypeKind::Struct ||
+             type.kind==semantic::TypeKind::GenericInstance) {
+    std::vector<std::pair<std::string, semantic::TypeId>> members;
+    std::string name;
+
+    auto substitute = [&](auto &&self, semantic::TypeId source,
+                          const std::unordered_map<semantic::TypeId, semantic::TypeId> &mapping) -> semantic::TypeId {
+      if (!source.is_valid()) return semantic::TypeId::invalid();
+      if (auto found=mapping.find(source); found!=mapping.end()) return found->second;
+      const auto &source_type=context_.compiler.environment().types.get(source);
+      if (source_type.kind!=semantic::TypeKind::GenericInstance) return source;
+      const auto &instance=static_cast<const semantic::GenericInstanceType &>(source_type);
+      std::vector<semantic::TypeId> args;
+      for (auto arg:instance.arguments) args.push_back(self(self,arg,mapping));
+      return context_.compiler.environment().types.get_or_create_generic_instance(instance.constructor,std::move(args));
+    };
+
+    if (type.kind==semantic::TypeKind::Struct) {
+      const auto &structure=static_cast<const semantic::StructType &>(type);
+      const auto &symbol=context_.compiler.environment().symbols.get(structure.symbol);
+      name=symbol.name;
+      for (const auto &member:structure.members) members.emplace_back(member.name,member.type);
+    } else {
+      const auto &instance=static_cast<const semantic::GenericInstanceType &>(type);
+      const auto &constructor_type=context_.compiler.environment().types.get(instance.constructor);
+      if (constructor_type.kind!=semantic::TypeKind::Generic) return ir::TypeId::invalid();
+      const auto &constructor=static_cast<const semantic::GenericDeclarationType &>(constructor_type);
+      const auto &symbol=context_.compiler.environment().symbols.get(constructor.symbol);
+      name=symbol.name;
+      std::unordered_map<semantic::TypeId,semantic::TypeId> mapping;
+      if (constructor.parameters.size()!=instance.arguments.size()) return ir::TypeId::invalid();
+      for (size_t i=0;i<constructor.parameters.size();++i)
+        mapping.emplace(constructor.parameters[i],instance.arguments[i]);
+      for (const auto &[member_name,member_type]:constructor.members)
+        members.emplace_back(member_name,substitute(substitute,member_type,mapping));
+      for (auto argument:instance.arguments) {
+        const auto &arg_type=context_.compiler.environment().types.get(argument);
+        if (arg_type.kind==semantic::TypeKind::Primitive)
+          name += "_" + std::string(semantic::primitive_kind_name(static_cast<const semantic::PrimitiveType &>(arg_type).primitive));
+        else
+          name += "_" + std::to_string(argument.index());
+      }
+    }
+
+    auto struct_name=global.intern_string(name);
+    auto struct_id=context_.ir.create_struct(struct_name);
+    if (!struct_id.is_valid()) return ir::TypeId::invalid();
+    result=global.create_struct_type(context_.ir.module_id,struct_id);
+    if (!result.is_valid()) return result;
+    context_.types.emplace(id,result);
+    for (const auto &[member_name,member_type]:members) {
+      auto lowered=lower_type(member_type);
+      if (!lowered.is_valid()) return ir::TypeId::invalid();
+      context_.ir.add_struct_field(struct_id,global.intern_string(member_name),lowered);
+    }
   }
 
   if (result.is_valid()) context_.types.emplace(id,result);
@@ -65,7 +121,6 @@ void Lowering::lower_module(hir::DeclId module_id) {
   const auto *module=std::get_if<hir::ModuleDeclaration>(&context_.hir.declarations.get(module_id));
   if (!module) return;
   for (auto declaration:module->declarations) lower_declaration(declaration);
-  // Declare all function bodies only after their signatures are available.
   for (auto declaration:module->declarations) {
     if (const auto *function=std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(declaration)))
       lower_function_body(*function);
@@ -87,22 +142,22 @@ void Lowering::lower_declaration(hir::DeclId id) {
 void Lowering::declare_function(const hir::FunctionDeclaration &node) {
   if (!node.symbol.is_valid() || !node.type.is_valid()) return;
   if (context_.functions.contains(node.symbol)) return;
-
   const auto &semantic_type=context_.compiler.environment().types.get(node.type);
   if (semantic_type.kind!=semantic::TypeKind::Function) return;
   const auto &function_type=static_cast<const semantic::FunctionType &>(semantic_type);
   auto return_type=lower_type(function_type.return_type);
   if (!return_type.is_valid()) return;
-
   auto name=context_.ir.get_global().intern_string(node.name.text);
   auto function_id=context_.ir.create_function(name,return_type);
   if (!function_id.is_valid()) return;
   context_.functions.emplace(node.symbol,function_id);
 
-  for (auto parameter_id:node.parameters) {
-    const auto *parameter=std::get_if<hir::NamedPattern>(&context_.hir.patterns.get(parameter_id));
+  for (size_t i=0;i<node.parameters.size();++i) {
+    const auto *parameter=std::get_if<hir::NamedPattern>(&context_.hir.patterns.get(node.parameters[i]));
     if (!parameter || !parameter->symbol.is_valid()) continue;
-    auto type=lower_type(parameter->type);
+    semantic::TypeId parameter_type=parameter->type;
+    if (i<function_type.params.size()) parameter_type=function_type.params[i];
+    auto type=lower_type(parameter_type);
     if (!type.is_valid()) continue;
     auto parameter_name=context_.ir.get_global().intern_string(parameter->name.text);
     auto value=context_.ir.create_value(type);
