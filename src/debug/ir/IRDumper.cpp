@@ -37,6 +37,8 @@ const char *instruction_kind_name(ir::InstructionKind kind) {
   case ir::InstructionKind::InterfaceCall: return "interface_call";
   case ir::InstructionKind::Call: return "call";
   case ir::InstructionKind::Return: return "return";
+  case ir::InstructionKind::MakeStruct: return "make_struct";
+  case ir::InstructionKind::ExtractField: return "extract_field";
   }
   return "unknown";
 }
@@ -194,6 +196,10 @@ void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRM
     out << " @" << instruction.callee.index();
 
   for (const auto operand : instruction.operands) out << " %" << operand.index();
+
+  if (instruction.kind == ir::InstructionKind::ExtractField) {
+    if (const auto *index=std::get_if<int64_t>(&instruction.data)) out << " field#" << *index;
+  }
 
   if (instruction.kind == ir::InstructionKind::Constant) {
     out << " ";
