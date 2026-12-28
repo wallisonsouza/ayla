@@ -79,6 +79,7 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
   const auto &base = context.get_env().types.get(base_type);
 
   switch (base.kind) {
+
   case TypeKind::GenericInstance: {
     const auto &instance = static_cast<const GenericInstanceType &>(base);
     const auto &constructor = context.get_env().types.get(instance.constructor);
@@ -94,6 +95,7 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
     diagnostics::report_invalid_type(context, node.member.info.slice, "generic struct has no field named '" + node.member.text + "'");
     return TypeId::invalid();
   }
+
   case TypeKind::Struct: {
     const auto &structure = static_cast<const StructType &>(base);
 
@@ -118,6 +120,9 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
 
       return TypeId::invalid();
     }
+
+    // Resolve o símbolo da variante.
+    node.symbol = variant->symbol;
 
     // A variante pertence ao próprio tipo do enum.
     return base_type;
@@ -492,8 +497,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   const TypeId return_type = function.generic_parameters.empty() ? function.return_type : substitute_generic_type(function.return_type, function.generic_parameters, generic_arguments);
   if (!return_type.is_valid()) {
     if (function.return_state == ReturnTypeState::Pending) {
-      diagnostics::report_invalid_type(context, node.info.slice,
-                                       "recursive function requires an explicit return type (for example, '-> Int')");
+      diagnostics::report_invalid_type(context, node.info.slice, "recursive function requires an explicit return type (for example, '-> Int')");
     }
     return TypeId::invalid();
   }
