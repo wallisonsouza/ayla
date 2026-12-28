@@ -45,7 +45,7 @@ public:
                                     BlockId false_target=BlockId::invalid()) {
     if (!block_id.is_valid()) return InstructionId::invalid();
     auto id=get_module().instructions.create([&](InstructionId instruction_id) {
-      return Instruction{.id=instruction_id,.kind=kind,.callee_module=callee_module,.callee=callee,.result=result,.operands=std::move(operands),.data=std::move(data),.true_target=true_target,.false_target=false_target};
+      return Instruction{.id=instruction_id,.kind=kind,.callee_module=callee_module,.callee=callee,.result=result,.operands=std::move(operands),.true_target=true_target,.false_target=false_target,.data=std::move(data)};
     });
     get_module().blocks.get(block_id).instructions.push_back(id);
     return id;
