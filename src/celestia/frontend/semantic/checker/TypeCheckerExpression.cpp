@@ -621,6 +621,8 @@ TypeId TypeChecker::check_statement(hir::StmtId id) {
           return check_expression(node.expression);
         else if constexpr (std::is_same_v<T, hir::ReturnStatement>)
           return check_return(node);
+        else if constexpr (std::is_same_v<T, hir::BreakStatement> || std::is_same_v<T, hir::ContinueStatement>)
+          return context.get_env().builtins.never_type;
         return TypeId::invalid();
       },
       hir_.statements.get(id));
