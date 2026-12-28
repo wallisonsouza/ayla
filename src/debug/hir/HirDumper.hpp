@@ -66,9 +66,9 @@ private:
     std::visit([&](const auto &n) {
       using T = std::decay_t<decltype(n)>;
       if constexpr (std::is_same_v<T, hir::NamedType>) {
-        line(d, "NamedType '" + n.name.text + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
+        line(d, "NamedType '" + n.path.get_str() + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
       } else if constexpr (std::is_same_v<T, hir::GenericType>) {
-        line(d, "GenericType '" + n.name.text + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
+        line(d, "GenericType '" + n.path.get_str() + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
         for (auto a : n.arguments) dump_type(env, p, a, d + 1);
       } else {
         line(d, "FunctionType [type=" + type(env, n.type) + "]");
@@ -83,10 +83,10 @@ private:
     std::visit([&](const auto &n) {
       using T = std::decay_t<decltype(n)>;
       if constexpr (std::is_same_v<T, hir::NamedPattern>) {
-        line(d, "NamedPattern '" + n.name.text + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
+        line(d, "NamedPattern '" + n.path.get_str() + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
         dump_type(env, p, n.annotation, d + 1);
       } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
-        line(d, "EnumVariantPattern '" + n.name.text + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
+        line(d, "EnumVariantPattern '" + n.path.get_str() + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
         for (auto a : n.arguments) dump_pattern(env, p, a, d + 1);
       } else line(d, "WildcardPattern");
     }, p.patterns.get(id));
@@ -109,7 +109,7 @@ private:
     std::visit([&](const auto &n) {
       using T = std::decay_t<decltype(n)>;
       if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
-        line(d, "Identifier '" + n.name.text + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
+        line(d, "Identifier '" + n.path.get_str() + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
       } else if constexpr (std::is_same_v<T, hir::GenericApplicationExpression>) {
         line(d, "GenericApplication [type=" + type(env, n.type) + "]");
         line(d + 1, "Expression:");
@@ -122,7 +122,7 @@ private:
         line(d + 1, "Arguments:");
         for (auto a : n.arguments) dump_expression(env, p, a, d + 2);
       } else if constexpr (std::is_same_v<T, hir::EnumVariantExpression>) {
-        line(d, "EnumVariantExpression '" + n.name.text + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
+        line(d, "EnumVariantExpression '" + n.path.get_str() + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
         for (auto a : n.arguments) dump_expression(env, p, a, d + 1);
       } else if constexpr (std::is_same_v<T, hir::NumberLiteral>) {
         line(d, "Number '" + n.value + "' [type=" + type(env, n.type) + "]");
@@ -187,7 +187,7 @@ private:
         line(d, "Module '" + n.name.text + "' [module=" + std::to_string(n.module.index()) + ", scope=" + std::to_string(n.scope.index()) + "]");
         for (auto child : n.declarations) dump_declaration(env, p, child, d + 1);
       } else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
-        line(d, "Function '" + n.name.text + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + ", scope=" + std::to_string(n.scope.index()) + "]");
+        line(d, "Function '" + n.path.get_str() + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + ", scope=" + std::to_string(n.scope.index()) + "]");
         dump_generic_parameters(env, p, n.generic_parameters, d + 1);
         for (auto a : n.parameters) dump_pattern(env, p, a, d + 1);
         if (n.return_type.is_valid()) { line(d + 1, "ReturnType:"); dump_type(env, p, n.return_type, d + 2); }
@@ -195,7 +195,7 @@ private:
       } else if constexpr (std::is_same_v<T, hir::VariableDeclaration>) {
         line(d, "VariableDeclaration"); dump_pattern(env, p, n.pattern, d + 1); dump_expression(env, p, n.initializer, d + 1);
       } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
-        line(d, "Struct '" + n.name.text + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
+        line(d, "Struct '" + n.path.get_str() + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
         dump_generic_parameters(env, p, n.generic_parameters, d + 1);
         for (auto composition : n.compositions) {
           line(d + 1, "Composition:");
@@ -203,7 +203,7 @@ private:
         }
         for (const auto &f : n.fields) { line(d + 1, "Field '" + f.name.text + "' [symbol=" + symbol(f.symbol) + ", type=" + type(env, f.type) + "]"); dump_type(env, p, f.type_expression, d + 2); }
       } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
-        line(d, "Enum '" + n.name.text + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
+        line(d, "Enum '" + n.path.get_str() + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
         dump_generic_parameters(env, p, n.generic_parameters, d + 1);
         for (const auto &v : n.variants) {
           line(d + 1, "Variant '" + v.name.text + "' [symbol=" + symbol(v.symbol) +
@@ -213,8 +213,7 @@ private:
       } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
         line(d, "ModuleInit"); dump_expression(env, p, n.body, d + 1);
       } else if constexpr (std::is_same_v<T, hir::ImportDeclaration>) {
-        std::string label = "Import '" + n.name.text + "'";
-        if (n.has_path) label += " from '" + n.path + "'";
+        std::string label = "Import '" + n.path.get_str() + "'";
         if (n.has_alias) label += " as '" + n.alias + "'";
         line(d, label);
       } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
