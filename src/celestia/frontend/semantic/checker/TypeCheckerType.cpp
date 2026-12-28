@@ -21,7 +21,7 @@ TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
             return TypeId::invalid();
           }
           TypeId type = context.get_env().symbols.get(node.symbol).type;
-          if (!type.is_valid()) diagnostics::report_invalid_type(context, node.info.slice, "symbol '" + node.name.text + "' is not a type");
+          if (!type.is_valid()) diagnostics::report_invalid_type(context, node.info.slice, "symbol '" + node.path.get_str() + "' is not a type");
           node.type = type;
           return type;
         } else if constexpr (std::is_same_v<T, hir::GenericType>) {
@@ -31,12 +31,12 @@ TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
           }
           TypeId constructor = context.get_env().symbols.get(node.symbol).type;
           if (!constructor.is_valid()) {
-            diagnostics::report_invalid_type(context, node.info.slice, "generic symbol '" + node.name.text + "' has no type");
+            diagnostics::report_invalid_type(context, node.info.slice, "generic symbol '" + node.path.get_str() + "' has no type");
             return TypeId::invalid();
           }
           const auto &base = context.get_env().types.get(constructor);
           if (base.kind != TypeKind::Generic) {
-            diagnostics::report_invalid_type(context, node.info.slice, "type '" + node.name.text + "' is not generic");
+            diagnostics::report_invalid_type(context, node.info.slice, "type '" + node.path.get_str() + "' is not generic");
             return TypeId::invalid();
           }
           const auto &generic = static_cast<const GenericDeclarationType &>(base);
