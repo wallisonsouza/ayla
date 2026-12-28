@@ -14,70 +14,120 @@ namespace {
 
 using TypeMap = std::unordered_map<semantic::TypeId, semantic::TypeId>;
 using SymbolMap = std::unordered_map<semantic::SymbolId, semantic::SymbolId>;
-using InstantiationKey = std::string;
+
+struct SpecializationKey {
+  semantic::SymbolId function = semantic::SymbolId::invalid();
+  std::vector<semantic::TypeId> arguments;
+  bool operator==(const SpecializationKey &) const = default;
+};
+
+struct SpecializationKeyHash {
+  std::size_t operator()(const SpecializationKey &key) const noexcept {
+    std::size_t hash = std::hash<uint32_t>{}(key.function.index());
+    for (const auto argument : key.arguments) {
+      const auto value = std::hash<uint32_t>{}(argument.index());
+      hash ^= value + 0x9e3779b9u + (hash << 6) + (hash >> 2);
+    }
+    return hash;
+  }
+};
+
+using InstantiationKey = SpecializationKey;
 using InstantiationChainEntry = std::pair<semantic::SymbolId, std::vector<semantic::TypeId>>;
 using InstantiationChain = std::vector<InstantiationChainEntry>;
-using InstantiationAncestry = std::unordered_map<InstantiationKey, InstantiationChain>;
+using InstantiationAncestry = std::unordered_map<InstantiationKey, InstantiationChain, SpecializationKeyHash>;
 
 enum class AddInstantiationResult { Ignored, Added, RejectedGrowing };
 
-// Canonical identities include module paths and recursively encoded generic
-// arguments. They are deliberately independent from allocation-order IDs.
-std::string module_path(const CompilerEnvironment &environment, module::ModuleId id) {
-  if (!id.is_valid()) return "<no-module>";
+struct StableHasher {
+  uint64_t value = 14695981039346656037ull;
+
+  void add_u64(uint64_t data) {
+    for (int i = 0; i < 8; ++i) {
+      value ^= static_cast<uint8_t>(data & 0xff);
+      value *= 1099511628211ull;
+      data >>= 8;
+    }
+  }
+
+  void add_string(std::string_view text) {
+    add_u64(text.size());
+    for (const unsigned char byte : text) {
+      value ^= byte;
+      value *= 1099511628211ull;
+    }
+  }
+};
+
+void hash_module(StableHasher &hasher, const CompilerEnvironment &environment, module::ModuleId id) {
+  if (!id.is_valid()) {
+    hasher.add_u64(0);
+    return;
+  }
   const auto &entry = environment.modules.get(id);
-  const auto parent = entry.parent_id();
-  if (!parent.is_valid()) return std::string(entry.name());
-  return module_path(environment, parent) + "." + std::string(entry.name());
+  hash_module(hasher, environment, entry.parent_id());
+  hasher.add_u64(1);
+  hasher.add_string(entry.name());
 }
 
-std::string canonical_type_name(semantic::TypeId id, const CompilerEnvironment &environment) {
-  if (!id.is_valid()) return "invalid";
+void hash_symbol(StableHasher &hasher, const semantic::Symbol &symbol, const CompilerEnvironment &environment) {
+  hash_module(hasher, environment, symbol.module);
+  hasher.add_string(symbol.name);
+}
+
+void hash_type(StableHasher &hasher, semantic::TypeId id, const CompilerEnvironment &environment) {
+  if (!id.is_valid()) {
+    hasher.add_u64(0);
+    return;
+  }
   const auto &type = environment.types.get(id);
+  hasher.add_u64(static_cast<uint64_t>(type.kind) + 1);
   switch (type.kind) {
-  case semantic::TypeKind::Primitive: return std::string(semantic::primitive_kind_name(static_cast<const semantic::PrimitiveType &>(type).primitive));
+  case semantic::TypeKind::Primitive: {
+    const auto &primitive = static_cast<const semantic::PrimitiveType &>(type);
+    hasher.add_u64(static_cast<uint64_t>(primitive.primitive));
+    break;
+  }
   case semantic::TypeKind::Struct: {
     const auto symbol_id = static_cast<const semantic::StructType &>(type).symbol;
-    const auto &symbol = environment.symbols.get(symbol_id);
-    return "struct:" + module_path(environment, symbol.module) + "." + symbol.name;
+    hash_symbol(hasher, environment.symbols.get(symbol_id), environment);
+    break;
   }
   case semantic::TypeKind::Enum: {
     const auto symbol_id = static_cast<const semantic::EnumType &>(type).symbol;
-    const auto &symbol = environment.symbols.get(symbol_id);
-    return "enum:" + module_path(environment, symbol.module) + "." + symbol.name;
+    hash_symbol(hasher, environment.symbols.get(symbol_id), environment);
+    break;
   }
   case semantic::TypeKind::GenericInstance: {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
-    const auto &constructor_type = environment.types.get(instance.constructor);
-    if (constructor_type.kind != semantic::TypeKind::Generic) return "generic:invalid";
-    const auto symbol_id = static_cast<const semantic::GenericDeclarationType &>(constructor_type).symbol;
-    const auto &symbol = environment.symbols.get(symbol_id);
-    std::string result = "generic:" + module_path(environment, symbol.module) + "." + symbol.name + "<";
-    for (std::size_t i = 0; i < instance.arguments.size(); ++i) {
-      if (i) result += ",";
-      const auto argument = canonical_type_name(instance.arguments[i], environment);
-      result += std::to_string(argument.size()) + ":" + argument;
-    }
-    return result + ">";
+    hash_type(hasher, instance.constructor, environment);
+    hasher.add_u64(instance.arguments.size());
+    for (const auto argument : instance.arguments) hash_type(hasher, argument, environment);
+    break;
   }
   case semantic::TypeKind::Function: {
     const auto &function = static_cast<const semantic::FunctionType &>(type);
-    std::string result = "fn(";
-    for (std::size_t i = 0; i < function.params.size(); ++i) {
-      if (i) result += ",";
-      const auto parameter = canonical_type_name(function.params[i], environment);
-      result += std::to_string(parameter.size()) + ":" + parameter;
-    }
-    const auto returned = canonical_type_name(function.return_type, environment);
-    return result + ")->" + std::to_string(returned.size()) + ":" + returned;
+    hasher.add_u64(function.params.size());
+    for (const auto parameter : function.params) hash_type(hasher, parameter, environment);
+    hash_type(hasher, function.return_type, environment);
+    break;
   }
   case semantic::TypeKind::Generic: {
     const auto &generic = static_cast<const semantic::GenericDeclarationType &>(type);
-    const auto &symbol = environment.symbols.get(generic.symbol);
-    return "parameter:" + module_path(environment, symbol.module) + "." + symbol.name;
+    hash_symbol(hasher, environment.symbols.get(generic.symbol), environment);
+    break;
   }
   }
-  return "unknown";
+}
+
+uint64_t specialization_hash(semantic::SymbolId function,
+                            const std::vector<semantic::TypeId> &arguments,
+                            const CompilerEnvironment &environment) {
+  StableHasher hasher;
+  hash_symbol(hasher, environment.symbols.get(function), environment);
+  hasher.add_u64(arguments.size());
+  for (const auto argument : arguments) hash_type(hasher, argument, environment);
+  return hasher.value;
 }
 
 std::string display_type_name(semantic::TypeId id, const CompilerEnvironment &environment) {
@@ -102,16 +152,6 @@ std::string display_type_name(semantic::TypeId id, const CompilerEnvironment &en
   return "type";
 }
 
-uint64_t stable_hash(std::string_view value) {
-  // FNV-1a 64-bit: deterministic across processes and standard libraries.
-  uint64_t hash = 14695981039346656037ull;
-  for (const unsigned char byte : value) {
-    hash ^= byte;
-    hash *= 1099511628211ull;
-  }
-  return hash;
-}
-
 std::string hex_hash(uint64_t value) {
   constexpr char digits[] = "0123456789abcdef";
   std::string result(16, '0');
@@ -122,24 +162,30 @@ std::string hex_hash(uint64_t value) {
   return result;
 }
 
-std::string make_specialized_name(const hir::FunctionDeclaration &function, const std::vector<semantic::TypeId> &arguments, const CompilerEnvironment &environment) {
-  const auto &function_symbol = environment.symbols.get(function.symbol);
-  const auto qualified_module = module_path(environment, function_symbol.module);
+std::string module_path(const CompilerEnvironment &environment, module::ModuleId id) {
+  if (!id.is_valid()) return "<no-module>";
+  const auto &entry = environment.modules.get(id);
+  const auto parent = entry.parent_id();
+  if (!parent.is_valid()) return std::string(entry.name());
+  return module_path(environment, parent) + "::" + std::string(entry.name());
+}
 
-  std::string identity = qualified_module + "::" + function.name.text + "<";
-  std::string readable = function.name.text + "__mono";
+std::string debug_specialization_name(const hir::FunctionDeclaration &function,
+                                      const std::vector<semantic::TypeId> &arguments,
+                                      const CompilerEnvironment &environment) {
+  const auto &symbol = environment.symbols.get(function.symbol);
+  std::string result = module_path(environment, symbol.module) + "::" + function.name.text + "<";
   for (std::size_t i = 0; i < arguments.size(); ++i) {
-    const auto canonical = canonical_type_name(arguments[i], environment);
-    identity += std::to_string(canonical.size()) + ":" + canonical + ";";
-    readable += "_" + display_type_name(arguments[i], environment);
+    if (i) result += ", ";
+    result += display_type_name(arguments[i], environment);
   }
-  identity += ">";
+  return result + ">";
+}
 
-  // Keep the visible prefix useful in IR while bounding symbol length. The
-  // hash carries the complete module-qualified structural identity.
-  constexpr std::size_t max_prefix_length = 48;
-  if (readable.size() > max_prefix_length) readable.resize(max_prefix_length);
-  return readable + "__" + hex_hash(stable_hash(identity));
+std::string make_specialized_name(const hir::FunctionDeclaration &function,
+                                  const std::vector<semantic::TypeId> &arguments,
+                                  const CompilerEnvironment &environment) {
+  return hex_hash(specialization_hash(function.symbol, arguments, environment));
 }
 
 semantic::TypeId type_of(const hir::HIR &program, hir::TypeExprId id) {
@@ -441,9 +487,7 @@ struct Cloner {
 };
 
 InstantiationKey key_for(semantic::SymbolId function, const std::vector<semantic::TypeId> &arguments) {
-  std::string key = std::to_string(function.index());
-  for (const auto argument : arguments) key += ":" + std::to_string(argument.index());
-  return key;
+  return InstantiationKey{.function = function, .arguments = arguments};
 }
 
 semantic::SymbolId generic_callee(const hir::HIR &program, hir::ExprId id) {
@@ -612,7 +656,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
   InstantiationAncestry ancestries;
   collect_instantiations(program, program, 0, program.expressions.size(), environment.types, {}, ancestries, program_unit, environment);
 
-  std::unordered_map<InstantiationKey, semantic::SymbolId> specialized;
+  std::unordered_map<InstantiationKey, semantic::SymbolId, SpecializationKeyHash> specialized;
 
   for (std::size_t pending = 0; pending < program.generic_instantiations.size(); ++pending) {
     auto &instantiation = program.generic_instantiations[pending];
@@ -648,6 +692,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
 
     const auto original_module = environment.symbols.get(original.symbol).module;
     const std::string specialized_name = make_specialized_name(original, instantiation.arguments, environment);
+    const std::string debug_name = debug_specialization_name(original, instantiation.arguments, environment);
 
     // Another compilation unit may request the same specialization. Reuse
     // the declaration already materialized in the owning module.
@@ -658,6 +703,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
         if (!existing || existing->name.text != specialized_name) continue;
         instantiation.specialized_symbol = existing->symbol;
         instantiation.specialized_declaration = declaration_id;
+        owner_program->specialization_debug_names[existing->symbol] = debug_name;
         specialized.emplace(key_for(instantiation.function, instantiation.arguments), existing->symbol);
         reused = true;
         break;
@@ -691,6 +737,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     if (auto *owner_module = std::get_if<hir::ModuleDeclaration>(&owner_program->declarations.get(owner))) owner_module->declarations.push_back(declaration_id);
     instantiation.specialized_symbol = new_symbol;
     instantiation.specialized_declaration = declaration_id;
+    owner_program->specialization_debug_names[new_symbol] = debug_name;
     specialized.emplace(key_for(instantiation.function, instantiation.arguments), new_symbol);
 
     // Discover calls only after finishing all uses of the current vector
