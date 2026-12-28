@@ -38,11 +38,16 @@ bool ModuleLoader::load_unit(compiler::Compiler &compiler, compiler::Compilation
       auto *import = std::get_if<hir::ImportDeclaration>(&child);
       if (!import) continue;
 
-      if (import->path.empty()) return false;
+      // Keep unresolved imports in HIR. The Resolver owns the user-facing
+      // unknown-module diagnostic and must be allowed to inspect this node.
+      if (import->path.empty()) continue;
 
       const auto imported_module = env.modules.find(import->path.get_str());
-      if (!imported_module.is_valid()) return false;
+      if (!imported_module.is_valid()) continue;
 
+      // A registered module that cannot be loaded is a loading failure, not
+      // an unresolved import. Preserve the failure so the compiler does not
+      // run semantic stages on an incomplete dependency graph.
       if (!load_module(compiler, imported_module)) return false;
     }
   }
