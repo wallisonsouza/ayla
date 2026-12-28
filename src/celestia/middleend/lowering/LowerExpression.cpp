@@ -36,8 +36,7 @@ ir::ValueId Lowering::lower_identifier(const hir::IdentifierExpression &node) {
 
 ir::ValueId Lowering::lower_call(const hir::CallExpression &node) {
   const auto function = context_.functions.find(node.symbol);
-  if (function == context_.functions.end() || !function->second.is_valid())
-    return ir::ValueId::invalid();
+  if (function == context_.functions.end() || !function->second.is_valid()) return ir::ValueId::invalid();
 
   std::vector<ir::ValueId> arguments;
   arguments.reserve(node.arguments.size());

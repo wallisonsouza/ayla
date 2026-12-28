@@ -38,8 +38,10 @@ struct Type {
     case TypeKind::Enum: return "Enum";
 
     case TypeKind::GenericInstance: return "GenericInstance";
-    case TypeKind::GenericDefinition:
-    case TypeKind::Generic: break;
+
+    case TypeKind::GenericDefinition: return "GenericDefinition";
+    
+    case TypeKind::Generic: return "Generic";
     }
 
     return "Invalid";

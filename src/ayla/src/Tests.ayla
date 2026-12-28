@@ -1,8 +1,12 @@
-identity: fun<T>(value: T) -> T {
-    return value
+Box: struct<T> {
+    value: T
+}
+
+get: fun<T>(box: Box<T>) -> T {
+    return box.value
 }
 
 main: fun() {
-    let a = identity<Int>(10)
-    let b = identity<String>("hello")
+    let a = get<Int>(Box<Int> { value: 10 })
+    let b = get<String>(Box<String> { value: "hello" })
 }
