@@ -39,6 +39,8 @@ const char *instruction_kind_name(ir::InstructionKind kind) {
   case ir::InstructionKind::Return: return "return";
   case ir::InstructionKind::MakeStruct: return "make_struct";
   case ir::InstructionKind::ExtractField: return "extract_field";
+  case ir::InstructionKind::Branch: return "branch";
+  case ir::InstructionKind::ConditionalBranch: return "cond_branch";
   }
   return "unknown";
 }
@@ -200,6 +202,12 @@ void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRM
   }
 
   for (const auto operand : instruction.operands) out << " %" << operand.index();
+  if (instruction.kind == ir::InstructionKind::Branch && instruction.true_target.is_valid())
+    out << " bb" << instruction.true_target.index();
+  if (instruction.kind == ir::InstructionKind::ConditionalBranch) {
+    out << " true=bb" << instruction.true_target.index()
+        << " false=bb" << instruction.false_target.index();
+  }
 
   if (instruction.kind == ir::InstructionKind::ExtractField) {
     if (const auto *index=std::get_if<int64_t>(&instruction.data)) out << " field#" << *index;
