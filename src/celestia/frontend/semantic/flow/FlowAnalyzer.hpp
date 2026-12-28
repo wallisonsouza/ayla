@@ -8,6 +8,8 @@ struct FlowResult {
   bool falls_through = true;
   bool returns = false;
   bool diverges = false;
+  bool breaks = false;
+  bool continues = false;
   SourceSlice missing_return_slice{};
 };
 
