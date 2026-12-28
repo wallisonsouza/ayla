@@ -1,6 +1,7 @@
 #include "celestia/frontend/semantic/resolver/Resolver.hpp"
 #include "celestia/middleend/hir/HirNode.hpp"
 #include "debug/Trace.hpp"
+#include <iostream>
 
 namespace celestia::semantic {
 
@@ -31,6 +32,10 @@ void Resolver::resolve_module(hir::ModuleDeclaration &node) {
 }
 
 void Resolver::resolve_import(hir::ImportDeclaration &node) {
+
+
+  std::cout << "resolving import ..........................";
+
   if (!current_module.is_valid()) return;
 
   auto &env = context.get_env();

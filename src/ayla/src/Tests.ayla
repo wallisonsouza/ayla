@@ -1,7 +1,6 @@
-module Tests
 
-import math
+import math::test
 
 main: fun() {
-    let a = math.identity<Int>(10)
+    let a = math::test::identity<Int>(10)
 }

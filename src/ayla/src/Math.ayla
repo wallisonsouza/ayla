@@ -1,4 +1,4 @@
-module math
+module math::test
 
 identity: fun<T>(value: T) -> T {
     return value
