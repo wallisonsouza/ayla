@@ -36,7 +36,15 @@ void Resolver::resolve_import(hir::ImportDeclaration &node) {
 
   auto &env = context.get_env();
   const std::string module_name = node.path.get_str();
-  const auto imported_module = env.modules.find(module_name);
+  auto imported_module = env.modules.find(module_name);
+  if (!imported_module.is_valid()) {
+    std::string dotted_name = module_name;
+    for (std::size_t pos = 0; (pos = dotted_name.find("::", pos)) != std::string::npos;) {
+      dotted_name.replace(pos, 2, ".");
+      ++pos;
+    }
+    imported_module = env.modules.find(dotted_name);
+  }
 
   if (!imported_module.is_valid()) {
     debug::Trace::log(debug::Category::Resolver, "Import '{}' failed: module not found", module_name);
