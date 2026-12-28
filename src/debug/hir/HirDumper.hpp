@@ -124,9 +124,13 @@ private:
       if constexpr (std::is_same_v<T, hir::ExpressionStatement>) {
         line(d, "ExpressionStatement");
         dump_expression(env, p, n.expression, d + 1);
-      } else {
+      } else if constexpr (std::is_same_v<T, hir::ReturnStatement>) {
         line(d, "ReturnStatement");
         dump_expression(env, p, n.value, d + 1);
+      } else if constexpr (std::is_same_v<T, hir::BreakStatement>) {
+        line(d, "BreakStatement");
+      } else if constexpr (std::is_same_v<T, hir::ContinueStatement>) {
+        line(d, "ContinueStatement");
       }
     }, p.statements.get(id));
   }
