@@ -41,6 +41,7 @@ const char *instruction_kind_name(ir::InstructionKind kind) {
   case ir::InstructionKind::ExtractField: return "extract_field";
   case ir::InstructionKind::Branch: return "branch";
   case ir::InstructionKind::ConditionalBranch: return "cond_branch";
+  case ir::InstructionKind::Phi: return "phi";
   }
   return "unknown";
 }
@@ -207,6 +208,13 @@ void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRM
   if (instruction.kind == ir::InstructionKind::ConditionalBranch) {
     out << " true=bb" << instruction.true_target.index()
         << " false=bb" << instruction.false_target.index();
+  }
+  if (instruction.kind == ir::InstructionKind::Phi) {
+    out << " [bb" << instruction.true_target.index() << ":";
+    if (!instruction.operands.empty()) out << " %" << instruction.operands[0].index();
+    out << ", bb" << instruction.false_target.index() << ":";
+    if (instruction.operands.size() > 1) out << " %" << instruction.operands[1].index();
+    out << "]";
   }
 
   if (instruction.kind == ir::InstructionKind::ExtractField) {
