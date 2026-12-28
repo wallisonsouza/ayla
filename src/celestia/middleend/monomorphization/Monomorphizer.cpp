@@ -370,6 +370,7 @@ struct Cloner {
             copy.callee = clone_expression(node.callee);
             for (auto &argument : copy.arguments) argument = clone_expression(argument);
             copy.symbol = symbol(node.symbol);
+            for (auto &argument : copy.inferred_generic_arguments) argument = type(argument);
           } else if constexpr (std::is_same_v<T, hir::AssignmentExpression>) {
             copy.target = clone_expression(node.target);
             copy.value = clone_expression(node.value);
@@ -495,6 +496,25 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     if (found == program.generic_instantiations.end()) program.generic_instantiations.push_back({.function = function, .arguments = std::move(arguments)});
   }
 
+  // Inferred calls have no GenericApplicationExpression. Their concrete type
+  // arguments were recorded by the TypeChecker directly on CallExpression.
+  for (std::size_t i = 0; i < expression_count; ++i) {
+    const auto &expression = program.expressions.get(hir::ExprId{static_cast<uint32_t>(i)});
+    const auto *call = std::get_if<hir::CallExpression>(&expression);
+    if (!call || call->inferred_generic_arguments.empty()) continue;
+
+    auto function = call->symbol;
+    if (!function.is_valid()) function = generic_callee(program, call->callee);
+    if (!function.is_valid()) continue;
+
+    const auto key = key_for(function, call->inferred_generic_arguments);
+    const auto found = std::find_if(program.generic_instantiations.begin(), program.generic_instantiations.end(),
+                                    [&](const auto &entry) { return key_for(entry.function, entry.arguments) == key; });
+    if (found == program.generic_instantiations.end()) {
+      program.generic_instantiations.push_back({.function = function, .arguments = call->inferred_generic_arguments});
+    }
+  }
+
   std::unordered_map<InstantiationKey, semantic::SymbolId> specialized;
 
   for (auto &instantiation : program.generic_instantiations) {
@@ -577,12 +597,22 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     auto &expression = program.expressions.get(hir::ExprId{static_cast<uint32_t>(i)});
     auto *call = std::get_if<hir::CallExpression>(&expression);
     if (!call || !call->callee.is_valid()) continue;
+
     const auto *application = std::get_if<hir::GenericApplicationExpression>(&program.expressions.get(call->callee));
-    if (!application) continue;
-    const auto function = generic_callee(program, application->expression);
-    if (!function.is_valid()) continue;
+    semantic::SymbolId function = semantic::SymbolId::invalid();
     std::vector<semantic::TypeId> arguments;
-    for (const auto argument : application->arguments) arguments.push_back(type_of(program, argument));
+
+    if (application) {
+      function = generic_callee(program, application->expression);
+      for (const auto argument : application->arguments) arguments.push_back(type_of(program, argument));
+    } else if (!call->inferred_generic_arguments.empty()) {
+      function = call->symbol.is_valid() ? call->symbol : generic_callee(program, call->callee);
+      arguments = call->inferred_generic_arguments;
+    } else {
+      continue;
+    }
+
+    if (!function.is_valid()) continue;
     const auto found = specialized.find(key_for(function, arguments));
     if (found != specialized.end()) call->symbol = found->second;
   }
