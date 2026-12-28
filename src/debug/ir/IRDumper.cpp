@@ -113,13 +113,14 @@ void IRDumper::dump_module(const ir::IRProgram &program, const ir::IRModule &mod
     if (function.entry.is_valid()) out << " entry=bb" << function.entry.index();
     out << "\n";
 
-    if (!function.blocks.empty()) {
-      out << "      blocks: ";
-      for (size_t i = 0; i < function.blocks.size(); ++i) {
-        if (i) out << ", ";
-        out << "bb" << function.blocks[i].index();
+    for (const auto block_id : function.blocks) {
+      if (!block_id.is_valid()) continue;
+      const auto &block = module.blocks.get(block_id);
+      out << "      bb" << block.id.index() << ":\n";
+      for (const auto instruction_id : block.instructions) {
+        if (instruction_id.is_valid())
+          dump_instruction(global, module, module.instructions.get(instruction_id));
       }
-      out << "\n";
     }
   }
 
@@ -130,12 +131,6 @@ void IRDumper::dump_module(const ir::IRProgram &program, const ir::IRModule &mod
       dump_type(global, value.type);
       out << "\n";
     }
-    out << "    }\n";
-  }
-
-  if (module.instructions.size() != 0) {
-    out << "    instructions {\n";
-    for (const auto &instruction : module.instructions) dump_instruction(global, module, instruction);
     out << "    }\n";
   }
 
