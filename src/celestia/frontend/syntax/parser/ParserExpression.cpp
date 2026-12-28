@@ -611,13 +611,17 @@ Parser::ExpressionResult Parser::parse_unary_expression() {
 // ------------------------------------------------------------
 
 Parser::ExpressionResult Parser::parse_identifier_expression() {
-  return parse_identifier().map([&](ast::Identifier *identifier) {
-    auto *node = context.get_ast().alloc<ast::IdentifierExpressionNode>(identifier);
-
-    node->slice = identifier->slice;
-
-    return static_cast<ast::Expression *>(node);
+  auto identifier_result = parse_identifier();
+  if (!identifier_result.is_ok()) return identifier_result.map([](ast::Identifier *identifier) -> ast::Expression * {
+    return nullptr;
   });
+
+  auto *identifier = identifier_result.value();
+  if (context.tokens().check(TokenKind::OPEN_BRACE)) return parse_struct_literal(identifier);
+
+  auto *node = context.get_ast().alloc<ast::IdentifierExpressionNode>(identifier);
+  node->slice = identifier->slice;
+  return ExpressionResult::ok(static_cast<ast::Expression *>(node));
 }
 // ------------------------------------------------------------
 // index access
