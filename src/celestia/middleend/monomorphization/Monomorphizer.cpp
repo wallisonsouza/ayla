@@ -124,7 +124,11 @@ uint64_t specialization_hash(semantic::SymbolId function,
                             const std::vector<semantic::TypeId> &arguments,
                             const CompilerEnvironment &environment) {
   StableHasher hasher;
-  hash_symbol(hasher, environment.symbols.get(function), environment);
+  const auto &function_symbol = environment.symbols.get(function);
+  hash_symbol(hasher, function_symbol, environment);
+  // Include the generic function signature as well, so same-named overloads
+  // in one module cannot produce the same specialization identity.
+  hash_type(hasher, function_symbol.type, environment);
   hasher.add_u64(arguments.size());
   for (const auto argument : arguments) hash_type(hasher, argument, environment);
   return hasher.value;
