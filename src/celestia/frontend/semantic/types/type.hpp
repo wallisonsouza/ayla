@@ -91,6 +91,8 @@ struct FunctionType : Type {
 struct GenericDeclarationType : Type {
   SymbolId symbol;
   size_t arity;
+  std::vector<TypeId> parameters;
+  std::vector<std::pair<std::string, TypeId>> members;
 
   GenericDeclarationType(SymbolId symbol, size_t arity) : Type(TypeKind::Generic), symbol(symbol), arity(arity) {}
 };
