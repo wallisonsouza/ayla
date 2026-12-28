@@ -3,6 +3,7 @@
 #include "celestia/compiler/CompilerEnvironment.hpp"
 #include "celestia/middleend/hir/HirProgram.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <iostream>
 #include <ostream>
@@ -59,14 +60,26 @@ private:
   }
 
   void dump_instantiations(CompilerEnvironment &env, const hir::HIR &p) {
-    if (p.generic_instantiations.empty()) {
-      return;
+    if (!p.generic_instantiations.empty()) {
+      line(1, "GenericInstantiations");
+      for (const auto &instantiation : p.generic_instantiations) {
+        line(2, "Function [symbol=" + symbol(instantiation.function) + "]");
+        for (auto argument : instantiation.arguments) {
+          line(3, "TypeArgument: " + type(env, argument));
+        }
+      }
     }
-    line(1, "GenericInstantiations");
-    for (const auto &instantiation : p.generic_instantiations) {
-      line(2, "Function [symbol=" + symbol(instantiation.function) + "]");
-      for (auto argument : instantiation.arguments) {
-        line(3, "TypeArgument: " + type(env, argument));
+
+    if (!p.specialization_debug_names.empty()) {
+      std::vector<std::pair<semantic::SymbolId, std::string>> entries(
+          p.specialization_debug_names.begin(), p.specialization_debug_names.end());
+      std::sort(entries.begin(), entries.end(),
+                [](const auto &left, const auto &right) {
+                  return left.first.index() < right.first.index();
+                });
+      line(1, "SpecializationNames");
+      for (const auto &[id, name] : entries) {
+        line(2, symbol(id) + " -> " + name);
       }
     }
   }
