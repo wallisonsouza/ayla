@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include "celestia/core/operators/BinaryOperation.hpp"
@@ -6,7 +7,8 @@
 #include "celestia/frontend/semantic/id/ids.hpp"
 #include "celestia/middleend/hir/HIRIds.hpp"
 #include "celestia/middleend/hir/Modifiers.hpp"
-#include "celestia/module/Module.hpp"
+#include "celestia/module/ModuleId.hpp"
+
 #include <string>
 #include <variant>
 #include <vector>
@@ -17,10 +19,40 @@ struct NodeInfo {
   SourceSlice slice{};
 };
 
+// ============================================================
+// Names and paths
+// ============================================================
+
 struct Name {
   NodeInfo info{};
   std::string text{};
 };
+
+struct Path {
+  NodeInfo info{};
+  std::vector<Name> segments{};
+
+  bool empty() const { return segments.empty(); }
+
+  std::size_t size() const { return segments.size(); }
+
+  const Name &last() const { return segments.back(); }
+
+  std::string get_str() const {
+    std::string result;
+
+    for (std::size_t i = 0; i < segments.size(); ++i) {
+      if (i > 0) result += "::";
+      result += segments[i].text;
+    }
+
+    return result;
+  }
+};
+
+// ============================================================
+// Patterns
+// ============================================================
 
 struct GenericParameter {
   NodeInfo info{};
@@ -64,7 +96,7 @@ struct NamedType {
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name{};
+  Path path{};
 };
 
 struct GenericType {
@@ -72,7 +104,7 @@ struct GenericType {
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name{};
+  Path path{};
   std::vector<TypeExprId> arguments{};
 };
 
@@ -121,7 +153,7 @@ struct IdentifierExpression {
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name{};
+  Path path{};
 };
 
 struct BinaryExpression {
@@ -142,7 +174,7 @@ struct UnaryExpression {
 };
 
 // Applies generic type arguments to an expression.
-// Example: identity<Int>, Player<Int>.create<String>
+// Example: identity<Int>, math::identity<Int>
 struct GenericApplicationExpression {
   NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
@@ -168,6 +200,8 @@ struct AssignmentExpression {
   ExprId value{};
 };
 
+// Member access uses '.', not '::'.
+// Example: player.position.x
 struct MemberAccessExpression {
   NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
@@ -410,10 +444,8 @@ struct ImportDeclaration {
   NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
 
-  Name name{};
-  std::string path{};
+  Path path{};
   std::string alias{};
-  bool has_path = false;
   bool has_alias = false;
   Modifiers modifiers{};
 };

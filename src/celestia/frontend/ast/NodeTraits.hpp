@@ -232,7 +232,7 @@ template <> struct NodeTraits<Identifier> {
 };
 
 template <> struct NodeTraits<Path> {
-  static constexpr NodeKind kind = NodeKind::QualifiedName;
+  static constexpr NodeKind kind = NodeKind::Path;
 };
 
 template <> struct NodeTraits<Type> {

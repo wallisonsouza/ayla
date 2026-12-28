@@ -44,9 +44,7 @@ SymbolId Resolver::resolve_qualified_symbol(const hir::Name &name) {
   if (parts.size() < 2 || parts.front().empty() || parts.back().empty()) return SymbolId::invalid();
 
   auto &env = context.get_env();
-  auto target = current_module.is_valid()
-      ? env.semantic_links.get_module_alias(current_module, parts.front())
-      : module::ModuleId::invalid();
+  auto target = current_module.is_valid() ? env.semantic_links.get_module_alias(current_module, parts.front()) : module::ModuleId::invalid();
   if (!target.is_valid()) target = env.modules.find(parts.front());
   if (!target.is_valid()) return SymbolId::invalid();
 

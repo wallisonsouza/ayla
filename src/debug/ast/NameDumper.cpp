@@ -15,7 +15,7 @@ void AstDumper::dump_qualified_name(const ast::Path *node) {
   
   auto g = context.object("QualifiedName");
 
-  g.list("Parts", node->parts);
+  g.list("Parts", node->segments);
 }
 
 void AstDumper::dump_generic_name(const ast::GenericName *node) {

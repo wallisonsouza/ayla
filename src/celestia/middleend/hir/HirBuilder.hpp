@@ -78,6 +78,33 @@ private:
     return Name{.info = node_info(node), .text = node->get_str()};
   }
 
+  Path build_path(const ast::NameNode *node) const {
+    if (!node) return {};
+
+    Path result{
+        .info = node_info(node),
+    };
+
+    if (node->kind == ast::NodeKind::Identifier) {
+      result.segments.push_back(build_name(node));
+      return result;
+    }
+
+    if (node->kind == ast::NodeKind::Path) {
+      const auto *path = static_cast<const ast::Path *>(node);
+
+      for (const auto *segment : path->segments) {
+        if (segment) { result.segments.push_back(build_name(segment)); }
+      }
+
+      return result;
+    }
+
+    // Fallback para nomes simples.
+    result.segments.push_back(build_name(node));
+    return result;
+  }
+
   Name build_declaration_name(const ast::NameNode *node) const {
     if (!node) return {};
     if (node->kind == ast::NodeKind::GenericName) {
@@ -135,7 +162,7 @@ private:
       const auto *type = static_cast<const ast::NamedType *>(node);
       return hir_->types.add(NamedType{
           .info = node_info(type),
-          .name = build_name(type->name),
+          .path = build_path(type->name),
       });
     }
 
@@ -143,7 +170,7 @@ private:
       const auto *type = static_cast<const ast::GenericType *>(node);
       GenericType result{
           .info = node_info(type),
-          .name = build_name(type->name),
+          .path = build_path(type->name),
       };
 
       for (const auto *argument : type->arguments) {
@@ -238,7 +265,7 @@ private:
       const auto *expression = static_cast<const ast::IdentifierExpressionNode *>(node);
       return hir_->expressions.add(IdentifierExpression{
           .info = node_info(expression),
-          .name = build_name(expression->name),
+          .path = build_path(expression->name),
       });
     }
 

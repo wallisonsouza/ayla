@@ -36,8 +36,8 @@ Match<celestia::ast::NameNode *> Parser::parse_name() {
 
   auto *qualified = context.get_ast().alloc<celestia::ast::Path>(std::move(parts));
 
-  qualified->slice.begin = qualified->parts.front()->slice.begin;
-  qualified->slice.end = qualified->parts.back()->slice.end;
+  qualified->slice.begin = qualified->segments.front()->slice.begin;
+  qualified->slice.end = qualified->segments.back()->slice.end;
 
   return Match<celestia::ast::NameNode *>::ok(qualified);
 }
