@@ -10,6 +10,7 @@ namespace celestia::ir {
 struct Instruction {
   InstructionId id;
   InstructionKind kind;
+  ModuleId callee_module = ModuleId::invalid();
   FunctionId callee = FunctionId::invalid();
 
   ValueId result = ValueId::invalid();
