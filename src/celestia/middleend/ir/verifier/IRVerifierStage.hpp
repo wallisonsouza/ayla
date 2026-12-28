@@ -25,6 +25,8 @@ public:
       std::cerr << "IR verification failed:\n";
       for (const auto &error : errors_)
         std::cerr << "  - " << error << '\n';
+    } else {
+      std::cout << "[IRVerifier] IR validation passed\n";
     }
   }
 
