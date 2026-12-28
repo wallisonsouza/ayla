@@ -490,7 +490,13 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   }
 
   const TypeId return_type = function.generic_parameters.empty() ? function.return_type : substitute_generic_type(function.return_type, function.generic_parameters, generic_arguments);
-  if (!return_type.is_valid()) return TypeId::invalid();
+  if (!return_type.is_valid()) {
+    if (function.return_state == ReturnTypeState::Pending) {
+      diagnostics::report_invalid_type(context, node.info.slice,
+                                       "recursive function requires an explicit return type (for example, '-> Int')");
+    }
+    return TypeId::invalid();
+  }
 
   for (size_t i = 0; i < node.arguments.size(); ++i) {
 
