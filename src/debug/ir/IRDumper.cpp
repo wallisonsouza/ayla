@@ -192,8 +192,12 @@ void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRM
   else
     out << "inst#" << instruction.id.index() << " = ";
   out << instruction_kind_name(instruction.kind);
-  if (instruction.kind == ir::InstructionKind::Call && instruction.callee.is_valid())
-    out << " @" << instruction.callee.index();
+  if (instruction.kind == ir::InstructionKind::Call && instruction.callee.is_valid()) {
+    if (instruction.callee_module.is_valid() && instruction.callee_module != module.id)
+      out << " @" << instruction.callee_module.index() << ":" << instruction.callee.index();
+    else
+      out << " @" << instruction.callee.index();
+  }
 
   for (const auto operand : instruction.operands) out << " %" << operand.index();
 
