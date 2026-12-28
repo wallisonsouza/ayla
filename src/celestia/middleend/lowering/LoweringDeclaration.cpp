@@ -234,6 +234,16 @@ void Lowering::lower_function_body(const hir::FunctionDeclaration &node) {
   }
 
   lower_expression(node.body);
+
+  // Void functions may legally fall through (for example, after an if
+  // without an else). Every basic block must still end with a terminator.
+  if (!block_terminated(context_.ir, context_.block)) {
+    const auto return_type = context_.ir.get_module().functions.get(context_.function).return_type;
+    if (context_.ir.get_global().get_type(return_type).kind == ir::TypeKind::Void) {
+      context_.ir.append_instruction(context_.block, ir::InstructionKind::Return);
+    }
+  }
+
   context_.function = ir::FunctionId::invalid();
   context_.block = ir::BlockId::invalid();
 }
