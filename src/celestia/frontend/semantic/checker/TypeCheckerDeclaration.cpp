@@ -105,6 +105,13 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
   const std::size_t enclosing_loop_depth = loop_depth;
   loop_depth = 0;
 
+  // Resolve implicit void returns before checking the body when it contains
+  // no value-returning statement. This makes recursive void calls typeable.
+  if (function.return_state == ReturnTypeState::Pending && !flow_analyzer.has_value_return(node.body)) {
+    function.return_type = context.get_env().builtins.void_type;
+    function.return_state = ReturnTypeState::Inferred;
+  }
+
   FlowResult flow;
   if (node.body.is_valid()) {
     check_expression(node.body);
