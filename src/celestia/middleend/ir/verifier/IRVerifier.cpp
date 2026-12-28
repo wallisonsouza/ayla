@@ -117,7 +117,7 @@ struct FunctionVerifier {
     case InstructionKind::LessEqual:
     case InstructionKind::Greater:
     case InstructionKind::GreaterEqual: {
-      if (instruction.operands.size() != 2 || !instruction.result.is_valid()) {
+      if (instruction.operands.size() != 2 || !valid_value(instruction.result)) {
         error(where + " binary instruction requires two operands and a result");
         break;
       }
@@ -151,7 +151,7 @@ struct FunctionVerifier {
 
     case InstructionKind::Negate:
     case InstructionKind::Not: {
-      if (instruction.operands.size() != 1 || !instruction.result.is_valid()) {
+      if (instruction.operands.size() != 1 || !valid_value(instruction.result)) {
         error(where + " unary instruction requires one operand and a result");
         break;
       }
@@ -251,7 +251,7 @@ struct FunctionVerifier {
     }
 
     case InstructionKind::ExtractField: {
-      if (instruction.operands.size() != 1 || !instruction.result.is_valid()) {
+      if (instruction.operands.size() != 1 || !valid_value(instruction.result)) {
         error(where + " extract_field requires one operand and a result");
         break;
       }
@@ -294,11 +294,11 @@ struct FunctionVerifier {
       break;
 
     case InstructionKind::Phi:
-      if (!instruction.result.is_valid() || instruction.operands.size() != 2)
+      if (!valid_value(instruction.result) || instruction.operands.size() != 2)
         error(where + " phi requires a result and exactly two incoming values");
       if (!valid_block(instruction.true_target) || !valid_block(instruction.false_target))
         error(where + " phi predecessor is not in this function");
-      if (instruction.result.is_valid() && instruction.operands.size() == 2) {
+      if (valid_value(instruction.result) && instruction.operands.size() == 2) {
         for (const auto operand : instruction.operands) {
           if (valid_value(operand) &&
               module.values.get(operand).type != module.values.get(instruction.result).type)
@@ -392,6 +392,8 @@ struct FunctionVerifier {
 
     for (size_t i = 0; i < module.values.size(); ++i) {
       const auto &value = module.values.get(ValueId{static_cast<uint32_t>(i)});
+      if (value.id.index() != i)
+        error("value ID does not match its table index");
       if (!valid_type(value.type)) {
         error("value %" + std::to_string(i) + " has an invalid type");
       } else if (!defined_values.contains(static_cast<uint32_t>(i))) {
