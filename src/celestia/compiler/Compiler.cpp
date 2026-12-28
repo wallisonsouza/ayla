@@ -74,6 +74,16 @@ ir::ModuleId Compiler::get_or_create_ir_module(module::ModuleId module_id, std::
   return ir_id;
 }
 
+void Compiler::register_ir_function(celestia::semantic::SymbolId symbol, IRFunctionReference reference) {
+  if (symbol.is_valid() && reference.module.is_valid() && reference.function.is_valid())
+    ir_functions_[symbol] = reference;
+}
+
+IRFunctionReference Compiler::find_ir_function(celestia::semantic::SymbolId symbol) const {
+  const auto found = ir_functions_.find(symbol);
+  return found == ir_functions_.end() ? IRFunctionReference{} : found->second;
+}
+
 CompilerEnvironment &Compiler::environment() { return environment_; }
 
 } // namespace celestia::compiler
