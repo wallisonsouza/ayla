@@ -203,7 +203,7 @@ struct FunctionVerifier {
     }
 
     case InstructionKind::Return: {
-      if (!instruction.result.is_valid() && instruction.operands.size() > 1) {
+      if (instruction.operands.size() > 1) {
         error(where + " return accepts at most one value");
         break;
       }
