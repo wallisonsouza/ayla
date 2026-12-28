@@ -1,34 +1,33 @@
 
-module generic::monomorphization_negative_tests
+module verifier_test
 
-Box: struct<T> {
-    value: T
+add: fun(a: Int, b: Int) -> Int {
+    return a + b
 }
 
-wrap: fun<T>(value: T) -> Box<T> {
-    return Box<T> {
-        value: value
-    }
+identity: fun<T>(value: T) -> T {
+    return value
 }
 
-
-
-
-// TEST 3: Infinite generic monomorphization through nested calls.
-// Expected: infinite generic monomorphization diagnostic.
-
-recursive_nested: fun<T>(value: T) {
-    let boxed = Box<T> {
-        value: value
-    }
-
-    let next = wrap(boxed)
-
-    recursive_nested(next)
+Pair: struct<T, U> {
+    first: T,
+    second: U
 }
 
 main: fun() {
-   
-   
-    recursive_nested(10)
+    let a = add(10, 20)
+    let b = identity(a)
+
+    let pair = Pair<Int, String> {
+        first: b,
+        second: "hello"
+    }
+
+    if b > 10 {
+        let result = add(b, 5)
+    } else {
+        let result = add(b, 1)
+    }
+
+    return
 }
