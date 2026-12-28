@@ -758,9 +758,17 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee) {
 
   std::vector<ast::Expression *> args;
 
+  // Newlines and comments are allowed around call arguments.
+  tokens.skip_trivia();
+
+  bool closed = false;
+
   while (!tokens.is_end()) {
 
-    if (tokens.match(TokenKind::CLOSE_PAREN)) { break; }
+    if (tokens.match(TokenKind::CLOSE_PAREN)) {
+      closed = true;
+      break;
+    }
 
     auto argument_result = parse_expression();
 
@@ -768,12 +776,25 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee) {
 
     args.push_back(argument_result.value());
 
-    if (tokens.match(TokenKind::COMMA)) { continue; }
+    tokens.skip_trivia();
 
-    if (tokens.match(TokenKind::CLOSE_PAREN)) { break; }
+    if (tokens.match(TokenKind::CLOSE_PAREN)) {
+      closed = true;
+      break;
+    }
 
-    return nullptr;
+    if (!tokens.match(TokenKind::COMMA)) { return nullptr; }
+
+    tokens.skip_trivia();
+
+    // Allow a trailing comma.
+    if (tokens.match(TokenKind::CLOSE_PAREN)) {
+      closed = true;
+      break;
+    }
   }
+
+  if (!closed) { return nullptr; }
 
   auto *close = tokens.previous();
 
