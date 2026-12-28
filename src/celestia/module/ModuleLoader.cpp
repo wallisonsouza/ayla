@@ -45,9 +45,12 @@ bool ModuleLoader::load_unit(compiler::Compiler &compiler, compiler::Compilation
       const auto imported_module = env.modules.find(import->path.get_str());
       if (!imported_module.is_valid()) continue;
 
-      // A registered module that cannot be loaded is a loading failure, not
-      // an unresolved import. Preserve the failure so the compiler does not
-      // run semantic stages on an incomplete dependency graph.
+      // A registry entry without source providers is also an unresolved
+      // import. Leave it for the Resolver to diagnose with source location.
+      if (env.index.files(imported_module).empty()) continue;
+
+      // A module with providers that cannot actually be loaded is a loading
+      // failure. Do not run semantic stages on an incomplete dependency graph.
       if (!load_module(compiler, imported_module)) return false;
     }
   }
