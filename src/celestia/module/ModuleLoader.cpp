@@ -40,15 +40,7 @@ bool ModuleLoader::load_unit(compiler::Compiler &compiler, compiler::Compilation
 
       if (import->path.empty()) return false;
 
-      auto imported_module = env.modules.find(import->path.get_str());
-      if (!imported_module.is_valid()) {
-        std::string dotted_name = import->path.get_str();
-        for (std::size_t pos = 0; (pos = dotted_name.find("::", pos)) != std::string::npos;) {
-          dotted_name.replace(pos, 2, ".");
-          ++pos;
-        }
-        imported_module = env.modules.find(dotted_name);
-      }
+      const auto imported_module = env.modules.find(import->path.get_str());
       if (!imported_module.is_valid()) return false;
 
       if (!load_module(compiler, imported_module)) return false;
