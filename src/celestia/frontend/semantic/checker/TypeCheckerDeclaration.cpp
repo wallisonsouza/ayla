@@ -4,6 +4,7 @@
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostic.hpp"
 #include "celestia/frontend/semantic/symbol/Symbol.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
+#include <algorithm>
 namespace celestia::semantic {
 
 TypeId TypeChecker::check_variable(hir::VariableDeclaration &node) {
@@ -161,6 +162,10 @@ TypeId TypeChecker::make_struct_type(hir::StructDeclaration &node) {
   }
 
   for (auto composition_id : node.compositions) {
+    if (is_generic) {
+      diagnostics::report_invalid_type(context, node.info.slice, "generic struct composition is not yet supported");
+      return TypeId::invalid();
+    }
     TypeId composition = resolve_type(composition_id);
     if (!composition.is_valid()) return TypeId::invalid();
     const auto &composed = context.get_env().types.get(composition);
@@ -170,11 +175,11 @@ TypeId TypeChecker::make_struct_type(hir::StructDeclaration &node) {
     }
     const auto &parent = static_cast<const StructType &>(composed);
     for (const auto &member : parent.members) {
-      if (structure.has_member(member.name)) {
+      if (structure->has_member(member.name)) {
         diagnostics::report_invalid_type(context, node.info.slice, "duplicate field '" + member.name + "'");
         return TypeId::invalid();
       }
-      structure.add_member(member.name, member.type);
+      structure->add_member(member.name, member.type);
     }
   }
   return type_id;
