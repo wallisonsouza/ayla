@@ -1,8 +1,7 @@
 #include "celestia/frontend/semantic/resolver/Resolver.hpp"
+#include "celestia/frontend/semantic/resolver/ResolverDiagnostics.hpp"
 #include "celestia/middleend/hir/HirNode.hpp"
 #include "debug/Trace.hpp"
-#include <iostream>
-#include <iterator>
 
 namespace celestia::semantic {
 
@@ -33,19 +32,20 @@ void Resolver::resolve_module(hir::ModuleDeclaration &node) {
 }
 
 void Resolver::resolve_import(hir::ImportDeclaration &node) {
+  if (!current_module.is_valid()) return;
+
+  if (node.path.empty()) {
+    resolver::diagnostics::report_unknown_module(context, node.path);
+    return;
+  }
 
   const auto module_name = node.path.get_str();
-
-  std::cout << module_name << "aaaaaaaaaaaaaaaaaaaaaaaa";
-
-  if (!current_module.is_valid() || node.path.empty()) return;
-
   auto &env = context.get_env();
-
   const auto imported_module = env.modules.find(module_name);
 
   if (!imported_module.is_valid()) {
     debug::Trace::log(debug::Category::Resolver, "Import '{}' failed: module not found", module_name);
+    resolver::diagnostics::report_unknown_module(context, node.path);
     return;
   }
 
