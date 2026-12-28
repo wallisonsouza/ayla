@@ -76,7 +76,7 @@ private:
 
         tokens.consume();
 
-        // Mantém a representação interna canônica com ponto.
+        // Keep the canonical internal module path separated by ::.
         name += "::";
 
         if (!tokens.check(TokenKind::IDENTIFIER)) {
