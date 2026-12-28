@@ -3,7 +3,7 @@ namespace celestia::semantic {
 
 void Resolver::resolve_function(hir::FunctionDeclaration &node) {
   set_owner(node.symbol);
-  
+
   if (!node.scope.is_valid()) return;
 
   stack.push(node.scope);
@@ -37,7 +37,7 @@ void Resolver::resolve_declaration(hir::DeclId id) {
           resolve_expression(node.initializer);
         } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
           set_owner(node.symbol);
-          
+
           if (node.scope.is_valid()) stack.push(node.scope);
           for (auto &generic : node.generic_parameters) {
             set_owner(generic.symbol);
@@ -51,7 +51,7 @@ void Resolver::resolve_declaration(hir::DeclId id) {
           if (node.scope.is_valid()) stack.pop();
         } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
           set_owner(node.symbol);
-          
+
           if (node.scope.is_valid()) stack.push(node.scope);
           for (auto &generic : node.generic_parameters) {
             set_owner(generic.symbol);

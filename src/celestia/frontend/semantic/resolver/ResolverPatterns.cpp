@@ -16,12 +16,12 @@ void Resolver::resolve_pattern(hir::PatternId id) {
           // owner and report the binding without performing a name lookup.
           set_owner(node.symbol);
           if (node.symbol.is_valid()) {
-            const auto &symbol = context.get_env().symbols.get(node.symbol);
+            // const auto &symbol = context.get_env().symbols.get(node.symbol);
             
           }
           resolve_type(node.annotation);
         } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
-          node.symbol = require_symbol(node.name, stack.current());
+          // node.symbol = require_symbol(node.name, stack.current());
           if (node.symbol.is_valid()) {  }
           for (const auto argument : node.arguments) resolve_pattern(argument);
         }
