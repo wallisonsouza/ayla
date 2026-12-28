@@ -12,6 +12,7 @@
 #include <string_view>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace celestia::compiler {
 struct IRFunctionReference {
