@@ -458,50 +458,43 @@ bool is_concrete_type(semantic::TypeId id, const semantic::TypeManager &types) {
   if (type.kind == semantic::TypeKind::Generic) return false;
   if (type.kind == semantic::TypeKind::GenericInstance) {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
-    return std::all_of(instance.arguments.begin(), instance.arguments.end(),
-                       [&](semantic::TypeId argument) { return is_concrete_type(argument, types); });
+    return std::all_of(instance.arguments.begin(), instance.arguments.end(), [&](semantic::TypeId argument) { return is_concrete_type(argument, types); });
   }
   if (type.kind == semantic::TypeKind::Function) {
     const auto &function = static_cast<const semantic::FunctionType &>(type);
     if (!is_concrete_type(function.return_type, types)) return false;
-    return std::all_of(function.params.begin(), function.params.end(),
-                       [&](semantic::TypeId parameter) { return is_concrete_type(parameter, types); });
+    return std::all_of(function.params.begin(), function.params.end(), [&](semantic::TypeId parameter) { return is_concrete_type(parameter, types); });
   }
   return true;
 }
 
-bool structurally_contains(semantic::TypeId container, semantic::TypeId target,
-                          const semantic::TypeManager &types) {
+bool structurally_contains(semantic::TypeId container, semantic::TypeId target, const semantic::TypeManager &types) {
   if (container == target) return true;
   if (!container.is_valid() || !target.is_valid()) return false;
   const auto &type = types.get(container);
   if (type.kind == semantic::TypeKind::GenericInstance) {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
-    return std::any_of(instance.arguments.begin(), instance.arguments.end(),
-                       [&](semantic::TypeId argument) { return structurally_contains(argument, target, types); });
+    return std::any_of(instance.arguments.begin(), instance.arguments.end(), [&](semantic::TypeId argument) { return structurally_contains(argument, target, types); });
   }
   if (type.kind == semantic::TypeKind::Function) {
     const auto &function = static_cast<const semantic::FunctionType &>(type);
     if (structurally_contains(function.return_type, target, types)) return true;
-    return std::any_of(function.params.begin(), function.params.end(),
-                       [&](semantic::TypeId parameter) { return structurally_contains(parameter, target, types); });
+    return std::any_of(function.params.begin(), function.params.end(), [&](semantic::TypeId parameter) { return structurally_contains(parameter, target, types); });
   }
   return false;
 }
 
-AddInstantiationResult add_instantiation(hir::HIR &program, semantic::SymbolId function,
-                       const std::vector<semantic::TypeId> &arguments,
-                       const semantic::TypeManager &types,
-                       const InstantiationChain &ancestry,
-                       InstantiationAncestry &ancestries) {
+AddInstantiationResult add_instantiation(hir::HIR &program,
+                                         semantic::SymbolId function,
+                                         const std::vector<semantic::TypeId> &arguments,
+                                         const semantic::TypeManager &types,
+                                         const InstantiationChain &ancestry,
+                                         InstantiationAncestry &ancestries) {
   if (!function.is_valid() || arguments.empty()) return AddInstantiationResult::Ignored;
-  if (!std::all_of(arguments.begin(), arguments.end(),
-                   [&](semantic::TypeId argument) { return is_concrete_type(argument, types); }))
-    return AddInstantiationResult::Ignored;
+  if (!std::all_of(arguments.begin(), arguments.end(), [&](semantic::TypeId argument) { return is_concrete_type(argument, types); })) return AddInstantiationResult::Ignored;
 
   const auto key = key_for(function, arguments);
-  const auto found = std::find_if(program.generic_instantiations.begin(), program.generic_instantiations.end(),
-                                  [&](const auto &entry) { return key_for(entry.function, entry.arguments) == key; });
+  const auto found = std::find_if(program.generic_instantiations.begin(), program.generic_instantiations.end(), [&](const auto &entry) { return key_for(entry.function, entry.arguments) == key; });
   if (found != program.generic_instantiations.end()) return AddInstantiationResult::Ignored;
 
   // Only compare against actual generic-call ancestors. Two independent calls
@@ -511,8 +504,7 @@ AddInstantiationResult add_instantiation(hir::HIR &program, semantic::SymbolId f
     if (ancestor_function != function || ancestor_arguments.size() != arguments.size()) continue;
     bool grows = false;
     for (std::size_t i = 0; i < arguments.size(); ++i) {
-      if (arguments[i] != ancestor_arguments[i] &&
-          structurally_contains(arguments[i], ancestor_arguments[i], types)) {
+      if (arguments[i] != ancestor_arguments[i] && structurally_contains(arguments[i], ancestor_arguments[i], types)) {
         grows = true;
         break;
       }
@@ -525,15 +517,16 @@ AddInstantiationResult add_instantiation(hir::HIR &program, semantic::SymbolId f
   return AddInstantiationResult::Added;
 }
 
-void collect_instantiations(hir::HIR &source, hir::HIR &destination,
-                            std::size_t begin, std::size_t end,
+void collect_instantiations(hir::HIR &source,
+                            hir::HIR &destination,
+                            std::size_t begin,
+                            std::size_t end,
                             const semantic::TypeManager &types,
                             const InstantiationChain &ancestry,
                             InstantiationAncestry &ancestries,
                             compiler::CompilationUnit *source_unit,
                             const CompilerEnvironment &environment) {
-  auto report_growth = [&](SourceSlice slice, semantic::SymbolId function,
-                           const std::vector<semantic::TypeId> &arguments) {
+  auto report_growth = [&](SourceSlice slice, semantic::SymbolId function, const std::vector<semantic::TypeId> &arguments) {
     if (!source_unit) return;
     const auto &symbol = environment.symbols.get(function);
     std::string chain = symbol.name + "<";
@@ -617,8 +610,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
   // Collect only fully concrete requests. Calls inside generic templates are
   // revisited after cloning, when their type parameters have been substituted.
   InstantiationAncestry ancestries;
-  collect_instantiations(program, program, 0, program.expressions.size(), environment.types,
-                         {}, ancestries, program_unit, environment);
+  collect_instantiations(program, program, 0, program.expressions.size(), environment.types, {}, ancestries, program_unit, environment);
 
   std::unordered_map<InstantiationKey, semantic::SymbolId> specialized;
 
@@ -703,8 +695,7 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
 
     // Discover calls only after finishing all uses of the current vector
     // element: appending to the pending queue may reallocate that vector.
-    collect_instantiations(*owner_program, program, cloned_expression_begin, cloned_expression_end, environment.types,
-                           child_ancestry, ancestries, owner_unit, environment);
+    collect_instantiations(*owner_program, program, cloned_expression_begin, cloned_expression_end, environment.types, child_ancestry, ancestries, owner_unit, environment);
   }
 
   // Point each checked generic call at its concrete declaration. The generic
