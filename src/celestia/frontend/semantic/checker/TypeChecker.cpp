@@ -55,11 +55,6 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
           for (auto member : node.members) check_declaration(member);
           return context.get_env().builtins.void_type;
         } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
-          if (node.symbol.is_valid() && !node.generic_parameters.empty()) {
-            auto type = context.get_env().types.get_or_create_generic(node.symbol, node.generic_parameters.size());
-            node.type = type;
-            context.get_env().symbols.get(node.symbol).type = type;
-          }
           return context.get_env().builtins.void_type;
         } else {
           return TypeId::invalid();
