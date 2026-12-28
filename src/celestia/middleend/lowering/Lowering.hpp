@@ -37,6 +37,7 @@ private:
   ir::InstructionId emit(ir::InstructionKind kind, ir::ValueId result,
                          std::vector<ir::ValueId> operands = {},
                          std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data = {},
-                         ir::FunctionId callee = ir::FunctionId::invalid());
+                         ir::FunctionId callee = ir::FunctionId::invalid(),
+                         ir::ModuleId callee_module = ir::ModuleId::invalid());
 };
 } // namespace celestia::lowering
