@@ -1,83 +1,9 @@
 
-module generic::monomorphization_tests
-
-// ============================================================
-// 1. Structs genéricas
-// ============================================================
+module generic::monomorphization_negative_tests
 
 Box: struct<T> {
     value: T
 }
-
-Pair: struct<T, U> {
-    first: T,
-    second: U
-}
-
-// ============================================================
-// 2. Funções genéricas básicas
-// ============================================================
-
-identity: fun<T>(value: T) -> T {
-    return value
-}
-
-first: fun<T, U>(a: T, b: U) -> T {
-    return a
-}
-
-second: fun<T, U>(a: T, b: U) -> U {
-    return b
-}
-
-// ============================================================
-// 3. Recursividade genérica válida
-// Mesmo tipo em todas as chamadas.
-// Deve gerar somente recursive_same<Int>.
-// ============================================================
-
-recursive_same: fun<T>(value: T) {
-    recursive_same(value)
-}
-
-// ============================================================
-// 4. Especializações independentes
-// Deve gerar Int, Bool e String.
-// ============================================================
-
-test_independent: fun() {
-    let a = identity(10)
-    let b = identity(true)
-    let c = identity("hello")
-
-    let d = first(10, true)
-    let e = second(10, "hello")
-}
-
-// ============================================================
-// 5. Structs genéricas concretas
-// Deve gerar Box<Int>, Box<Bool> e Pair<Int, String>.
-// ============================================================
-
-test_structs: fun() {
-    let a = Box<Int> {
-        value: 10
-    }
-
-    let b = Box<Bool> {
-        value: true
-    }
-
-    let c = Pair<Int, String> {
-        first: 10,
-        second: "hello"
-    }
-}
-
-// ============================================================
-// 6. Funções genéricas aninhadas
-// Deve inferir os tipos concretos corretamente.
-// ============================================================
 
 wrap: fun<T>(value: T) -> Box<T> {
     return Box<T> {
@@ -85,65 +11,24 @@ wrap: fun<T>(value: T) -> Box<T> {
     }
 }
 
-unwrap: fun<T>(box: Box<T>) -> T {
-    return box.value
-}
 
-test_nested: fun() {
-    let a = unwrap(wrap(10))
-    let b = unwrap(wrap(true))
-}
 
-// ============================================================
-// 7. Recursividade com especializações diferentes
-// Cada tipo concreto deve possuir sua própria especialização.
-// ============================================================
 
-recursive_identity: fun<T>(value: T) -> T {
-    if true {
-        return value
-    }
+// TEST 3: Infinite generic monomorphization through nested calls.
+// Expected: infinite generic monomorphization diagnostic.
 
-    return recursive_identity(value)
-}
-
-test_recursive_identity: fun() {
-    let a = recursive_identity(10)
-    let b = recursive_identity(true)
-}
-
-// ============================================================
-// 8. CRESCIMENTO INFINITO - TESTE NEGATIVO
-//
-// recursive<Int>
-// recursive<Box<Int>>
-// recursive<Box<Box<Int>>>
-// ...
-//
-// Deve gerar diagnóstico de monomorfização infinita.
-// Não deve executar Lowering ou Transpile.
-// ============================================================
-
-recursive_growing: fun<T>(value: T) {
-    let next = Box<T> {
+recursive_nested: fun<T>(value: T) {
+    let boxed = Box<T> {
         value: value
     }
 
-    recursive_growing(next)
+    let next = wrap(boxed)
+
+    recursive_nested(next)
 }
 
-// ============================================================
-// 9. Main
-// ============================================================
-
 main: fun() {
-    test_independent()
-    test_structs()
-    test_nested()
-    test_recursive_identity()
-
-    recursive_same(10)
-
-    // Descomente para testar a detecção de crescimento infinito:
-    // recursive_growing(10)
+   
+   
+    recursive_nested(10)
 }
