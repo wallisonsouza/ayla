@@ -1,18 +1,12 @@
 #pragma once
 
 #include "celestia/frontend/semantic/SemanticContext.hpp"
+#include "celestia/frontend/semantic/flow/FlowAnalyzer.hpp"
 #include "celestia/middleend/hir/HirProgram.hpp"
 
 #include <vector>
 
 namespace celestia::semantic {
-
-struct FlowResult {
-  bool falls_through = true;
-  bool returns = false;
-  bool diverges = false;
-  SourceSlice missing_return_slice{};
-};
 
 struct ExpectedType {
   TypeId type = TypeId::invalid();
@@ -31,6 +25,7 @@ private:
   SemanticContext &context;
   hir::HIR &hir_;
   std::vector<TypeId> function_stack;
+  FlowAnalyzer flow_analyzer;
 
   TypeId current_function() const;
   TypeId check_declaration(hir::DeclId id);
@@ -46,7 +41,6 @@ private:
   TypeId check_enum(hir::EnumDeclaration &node);
   TypeId check_module(hir::ModuleDeclaration &node);
 
-
   TypeId check_member_access(hir::MemberAccessExpression &node);
   TypeId check_return(hir::ReturnStatement &node);
   TypeId check_binary(hir::BinaryExpression &node);
@@ -58,9 +52,6 @@ private:
   TypeId check_array(hir::ArrayLiteral &node, ExpectedType expected);
   TypeId check_struct_literal(hir::StructLiteral &node, ExpectedType expected);
   TypeId check_if(hir::IfExpression &node, ExpectedType expected);
-  FlowResult analyze_flow_expression(hir::ExprId id);
-  FlowResult analyze_flow_statement(hir::StmtId id);
-  FlowResult analyze_flow_block(hir::BlockExpression &node);
 
   void register_generic_parameters(std::vector<hir::GenericParameter> &parameters);
   TypeId make_function_type(hir::FunctionDeclaration &node);
@@ -73,7 +64,6 @@ private:
   void set_type(hir::ExprId id, TypeId type);
   void set_type(hir::PatternId id, TypeId type);
   void set_type(hir::TypeExprId id, TypeId type);
-
 };
 
 } // namespace celestia::semantic

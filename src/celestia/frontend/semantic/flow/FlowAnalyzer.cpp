@@ -1,0 +1,160 @@
+#include "FlowAnalyzer.hpp"
+
+#include "celestia/frontend/semantic/checker/TypeCheckerDiagnostic.hpp"
+#include "celestia/frontend/semantic/types/type.hpp"
+
+#include <type_traits>
+#include <variant>
+
+namespace celestia::semantic {
+
+FlowAnalyzer::FlowAnalyzer(SemanticContext &context) : context(context), hir_(*context.unit.hir) {}
+
+FlowResult FlowAnalyzer::analyze(hir::ExprId id) { return analyze_expression(id); }
+
+FlowResult FlowAnalyzer::analyze(hir::StmtId id) { return analyze_statement(id); }
+
+FlowResult FlowAnalyzer::analyze_statement(hir::StmtId id) {
+  if (!id.is_valid()) return {};
+
+  return std::visit(
+      [this](auto &node) -> FlowResult {
+        using T = std::decay_t<decltype(node)>;
+
+        if constexpr (std::is_same_v<T, hir::ReturnStatement>) {
+          return {.falls_through = false, .returns = true, .diverges = false};
+        } else if constexpr (std::is_same_v<T, hir::ExpressionStatement>) {
+          return analyze_expression(node.expression);
+        }
+
+        return {};
+      },
+      hir_.statements.get(id));
+}
+
+FlowResult FlowAnalyzer::analyze_block(hir::BlockExpression &node) {
+  FlowResult flow;
+
+  auto append = [&flow](FlowResult next) {
+    flow.returns |= next.returns;
+    flow.diverges |= next.diverges;
+
+    if (flow.falls_through && next.falls_through && flow.missing_return_slice.end.offset <= flow.missing_return_slice.begin.offset) { flow.missing_return_slice = next.missing_return_slice; }
+
+    flow.falls_through &= next.falls_through;
+  };
+
+  for (const auto &item : node.items) {
+    SourceSlice slice = std::visit(
+        [this](auto id) -> SourceSlice {
+          using T = decltype(id);
+
+          if constexpr (std::is_same_v<T, hir::DeclId>) {
+            return std::visit([](const auto &n) { return n.info.slice; }, hir_.declarations.get(id));
+          } else if constexpr (std::is_same_v<T, hir::StmtId>) {
+            return std::visit([](const auto &n) { return n.info.slice; }, hir_.statements.get(id));
+          } else {
+            return std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(id));
+          }
+        },
+        item.value);
+
+    if (!flow.falls_through) {
+      diagnostics::report_unreachable_code(context, slice);
+      continue;
+    }
+
+    append(std::visit(
+        [this](auto id) -> FlowResult {
+          using T = decltype(id);
+
+          if constexpr (std::is_same_v<T, hir::StmtId>) {
+            return analyze_statement(id);
+          } else if constexpr (std::is_same_v<T, hir::ExprId>) {
+            return analyze_expression(id);
+          }
+
+          return {};
+        },
+        item.value));
+  }
+
+  if (node.value.is_valid()) {
+    SourceSlice slice = std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.value));
+
+    if (!flow.falls_through) {
+      diagnostics::report_unreachable_code(context, slice);
+    } else {
+      append(analyze_expression(node.value));
+    }
+  }
+
+  return flow;
+}
+
+FlowResult FlowAnalyzer::analyze_expression(hir::ExprId id) {
+  if (!id.is_valid()) return {};
+
+  auto &expression = hir_.expressions.get(id);
+
+  if (auto *conditional = std::get_if<hir::IfExpression>(&expression)) {
+    FlowResult then_flow = analyze_expression(conditional->then_branch);
+
+    FlowResult else_flow = conditional->else_branch.is_valid() ? analyze_expression(conditional->else_branch) : FlowResult{};
+
+    FlowResult result{.falls_through = then_flow.falls_through || else_flow.falls_through, .returns = then_flow.returns || else_flow.returns, .diverges = then_flow.diverges || else_flow.diverges};
+
+    auto expression_slice = [this](hir::ExprId branch) { return std::visit([](const auto &node) { return node.info.slice; }, hir_.expressions.get(branch)); };
+
+    auto has_slice = [](SourceSlice slice) { return slice.end.offset > slice.begin.offset; };
+
+    if (!conditional->else_branch.is_valid() && result.falls_through) {
+      result.missing_return_slice = conditional->keyword_slice;
+    } else if (then_flow.falls_through) {
+      result.missing_return_slice = has_slice(then_flow.missing_return_slice) ? then_flow.missing_return_slice : expression_slice(conditional->then_branch);
+    } else if (else_flow.falls_through) {
+      result.missing_return_slice = has_slice(else_flow.missing_return_slice) ? else_flow.missing_return_slice : expression_slice(conditional->else_branch);
+    }
+
+    return result;
+  }
+
+  if (auto *loop = std::get_if<hir::WhileExpression>(&expression)) {
+    FlowResult body = analyze_expression(loop->body);
+
+    auto *condition = std::get_if<hir::BooleanLiteral>(&hir_.expressions.get(loop->condition));
+
+    if (condition && !condition->value) return {};
+
+    if (condition && condition->value) { return {.falls_through = false, .returns = body.returns, .diverges = body.diverges || body.falls_through}; }
+
+    return {.falls_through = true, .returns = body.returns, .diverges = body.diverges};
+  }
+
+  if (auto *block = std::get_if<hir::BlockExpression>(&expression)) { return analyze_block(*block); }
+
+  if (auto *match = std::get_if<hir::MatchExpression>(&expression)) {
+    FlowResult result;
+
+    for (const auto &arm : match->arms) {
+      FlowResult arm_flow = analyze_expression(arm.body);
+
+      result.returns |= arm_flow.returns;
+      result.diverges |= arm_flow.diverges;
+    }
+
+    // Enquanto a exaustividade não estiver implementada,
+    // consideramos que o match pode continuar.
+    result.falls_through = true;
+
+    return result;
+  }
+
+  TypeId type = std::visit([](const auto &node) { return node.type; }, expression);
+
+  if (type.is_valid() && context.get_env().types.get(type).kind == TypeKind::Never) { return {.falls_through = false, .returns = false, .diverges = true}; }
+
+  return {};
+}
+
+} // namespace celestia::semantic

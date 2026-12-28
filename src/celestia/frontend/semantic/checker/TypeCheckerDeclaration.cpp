@@ -102,7 +102,7 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
   FlowResult flow;
   if (node.body.is_valid()) {
     check_expression(node.body);
-    flow = analyze_flow_expression(node.body);
+    flow = flow_analyzer.analyze(node.body);
   }
   function_stack.pop_back();
 

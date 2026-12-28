@@ -9,7 +9,7 @@
 
 namespace celestia::semantic {
 
-TypeChecker::TypeChecker(SemanticContext &context) : context(context), hir_(*context.unit.hir) {}
+TypeChecker::TypeChecker(SemanticContext &context) : context(context), hir_(*context.unit.hir), flow_analyzer(context) {}
 
 TypeId TypeChecker::current_function() const { return function_stack.empty() ? TypeId::invalid() : function_stack.back(); }
 
@@ -28,18 +28,18 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
         using T = std::decay_t<decltype(node)>;
 
         if constexpr (std::is_same_v<T, hir::ModuleDeclaration>) {
-          
+
           return check_module(node);
         } else if constexpr (std::is_same_v<T, hir::VariableDeclaration>) {
-          
+
           return check_variable(node);
         } else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
           return check_function(node);
         } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
-          
+
           return check_struct(node);
         } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
-          
+
           return check_enum(node);
         } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
           if (node.body.is_valid()) check_expression(node.body);
@@ -69,7 +69,7 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
 }
 
 TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
-  
+
   // Register nominal types before checking signatures so declarations can refer
   // to structs and enums declared later in the same module.
   for (auto declaration : node.declarations) {
@@ -114,7 +114,7 @@ TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
   }
   for (auto declaration : node.declarations) check_declaration(declaration);
   if (node.module.is_valid()) context.get_env().modules.get(node.module).add_state(module::ModuleState::Checked);
-  
+
   return context.get_env().builtins.void_type;
 }
 

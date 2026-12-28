@@ -18,6 +18,9 @@ target_sources(ayla_core PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/scope/ScopeLookup.cpp
     ${CMAKE_CURRENT_LIST_DIR}/symbol/SymbolTable.cpp
 
+    # flow
+    ${CMAKE_CURRENT_LIST_DIR}/flow/FlowAnalyzer.cpp
+
     # Type checker (HIR)
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeChecker.cpp
     ${CMAKE_CURRENT_LIST_DIR}/checker/TypeCheckerDeclaration.cpp

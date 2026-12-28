@@ -17,7 +17,7 @@ TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
 
         if constexpr (std::is_same_v<T, hir::NamedType>) {
           if (!node.symbol.is_valid()) {
-            // diagnostics::report_invalid_type(context, node.info.slice, "named type has not been resolved");
+            diagnostics::report_invalid_type(context, node.info.slice, "named type has not been resolved");
             return TypeId::invalid();
           }
           TypeId type = context.get_env().symbols.get(node.symbol).type;
