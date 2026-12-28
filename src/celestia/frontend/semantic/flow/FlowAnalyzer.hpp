@@ -22,7 +22,13 @@ private:
   FlowResult analyze_expression(hir::ExprId id);
   FlowResult analyze_statement(hir::StmtId id);
   FlowResult analyze_block(hir::BlockExpression &node);
+  FlowResult analyze_item(const hir::BlockItem &item);
 
+  void append(FlowResult &flow, FlowResult next);
+
+  SourceSlice get_item_slice(const hir::BlockItem &item) const;
+  SourceSlice get_expression_slice(hir::ExprId id) const;
+  bool has_slice(SourceSlice slice) const;
   SourceSlice get_slice(const hir::BlockItem &item) const;
 
   SemanticContext &context;

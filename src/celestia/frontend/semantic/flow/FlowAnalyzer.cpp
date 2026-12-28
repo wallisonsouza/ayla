@@ -14,6 +14,60 @@ FlowResult FlowAnalyzer::analyze(hir::ExprId id) { return analyze_expression(id)
 
 FlowResult FlowAnalyzer::analyze(hir::StmtId id) { return analyze_statement(id); }
 
+void FlowAnalyzer::append(FlowResult &flow, FlowResult next) {
+  flow.returns |= next.returns;
+  flow.diverges |= next.diverges;
+
+  if (flow.falls_through && next.falls_through && !has_slice(flow.missing_return_slice)) { flow.missing_return_slice = next.missing_return_slice; }
+
+  flow.falls_through &= next.falls_through;
+}
+
+bool FlowAnalyzer::has_slice(SourceSlice slice) const { return slice.end.offset > slice.begin.offset; }
+
+SourceSlice FlowAnalyzer::get_expression_slice(hir::ExprId id) const {
+  if (!id.is_valid()) return {};
+
+  return std::visit([](const auto &node) -> SourceSlice { return node.info.slice; }, hir_.expressions.get(id));
+}
+
+SourceSlice FlowAnalyzer::get_item_slice(const hir::BlockItem &item) const {
+  return std::visit(
+      [this](auto id) -> SourceSlice {
+        using T = decltype(id);
+
+        if constexpr (std::is_same_v<T, hir::DeclId>) {
+          return std::visit([](const auto &node) -> SourceSlice { return node.info.slice; }, hir_.declarations.get(id));
+
+        } else if constexpr (std::is_same_v<T, hir::StmtId>) {
+          return std::visit([](const auto &node) -> SourceSlice { return node.info.slice; }, hir_.statements.get(id));
+
+        } else if constexpr (std::is_same_v<T, hir::ExprId>) {
+          return get_expression_slice(id);
+        }
+
+        return {};
+      },
+      item.value);
+}
+
+FlowResult FlowAnalyzer::analyze_item(const hir::BlockItem &item) {
+  return std::visit(
+      [this](auto id) -> FlowResult {
+        using T = decltype(id);
+
+        if constexpr (std::is_same_v<T, hir::StmtId>) {
+          return analyze_statement(id);
+
+        } else if constexpr (std::is_same_v<T, hir::ExprId>) {
+          return analyze_expression(id);
+        }
+
+        return {};
+      },
+      item.value);
+}
+
 FlowResult FlowAnalyzer::analyze_statement(hir::StmtId id) {
   if (!id.is_valid()) return {};
 
@@ -23,6 +77,7 @@ FlowResult FlowAnalyzer::analyze_statement(hir::StmtId id) {
 
         if constexpr (std::is_same_v<T, hir::ReturnStatement>) {
           return {.falls_through = false, .returns = true, .diverges = false};
+
         } else if constexpr (std::is_same_v<T, hir::ExpressionStatement>) {
           return analyze_expression(node.expression);
         }
@@ -35,57 +90,24 @@ FlowResult FlowAnalyzer::analyze_statement(hir::StmtId id) {
 FlowResult FlowAnalyzer::analyze_block(hir::BlockExpression &node) {
   FlowResult flow;
 
-  auto append = [&flow](FlowResult next) {
-    flow.returns |= next.returns;
-    flow.diverges |= next.diverges;
-
-    if (flow.falls_through && next.falls_through && flow.missing_return_slice.end.offset <= flow.missing_return_slice.begin.offset) { flow.missing_return_slice = next.missing_return_slice; }
-
-    flow.falls_through &= next.falls_through;
-  };
-
   for (const auto &item : node.items) {
-    SourceSlice slice = std::visit(
-        [this](auto id) -> SourceSlice {
-          using T = decltype(id);
-
-          if constexpr (std::is_same_v<T, hir::DeclId>) {
-            return std::visit([](const auto &n) { return n.info.slice; }, hir_.declarations.get(id));
-          } else if constexpr (std::is_same_v<T, hir::StmtId>) {
-            return std::visit([](const auto &n) { return n.info.slice; }, hir_.statements.get(id));
-          } else {
-            return std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(id));
-          }
-        },
-        item.value);
+    SourceSlice slice = get_item_slice(item);
 
     if (!flow.falls_through) {
       diagnostics::report_unreachable_code(context, slice);
       continue;
     }
 
-    append(std::visit(
-        [this](auto id) -> FlowResult {
-          using T = decltype(id);
-
-          if constexpr (std::is_same_v<T, hir::StmtId>) {
-            return analyze_statement(id);
-          } else if constexpr (std::is_same_v<T, hir::ExprId>) {
-            return analyze_expression(id);
-          }
-
-          return {};
-        },
-        item.value));
+    append(flow, analyze_item(item));
   }
 
   if (node.value.is_valid()) {
-    SourceSlice slice = std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.value));
+    SourceSlice slice = get_expression_slice(node.value);
 
     if (!flow.falls_through) {
       diagnostics::report_unreachable_code(context, slice);
     } else {
-      append(analyze_expression(node.value));
+      append(flow, analyze_expression(node.value));
     }
   }
 
@@ -104,16 +126,14 @@ FlowResult FlowAnalyzer::analyze_expression(hir::ExprId id) {
 
     FlowResult result{.falls_through = then_flow.falls_through || else_flow.falls_through, .returns = then_flow.returns || else_flow.returns, .diverges = then_flow.diverges || else_flow.diverges};
 
-    auto expression_slice = [this](hir::ExprId branch) { return std::visit([](const auto &node) { return node.info.slice; }, hir_.expressions.get(branch)); };
-
-    auto has_slice = [](SourceSlice slice) { return slice.end.offset > slice.begin.offset; };
-
     if (!conditional->else_branch.is_valid() && result.falls_through) {
       result.missing_return_slice = conditional->keyword_slice;
+
     } else if (then_flow.falls_through) {
-      result.missing_return_slice = has_slice(then_flow.missing_return_slice) ? then_flow.missing_return_slice : expression_slice(conditional->then_branch);
+      result.missing_return_slice = has_slice(then_flow.missing_return_slice) ? then_flow.missing_return_slice : get_expression_slice(conditional->then_branch);
+
     } else if (else_flow.falls_through) {
-      result.missing_return_slice = has_slice(else_flow.missing_return_slice) ? else_flow.missing_return_slice : expression_slice(conditional->else_branch);
+      result.missing_return_slice = has_slice(else_flow.missing_return_slice) ? else_flow.missing_return_slice : get_expression_slice(conditional->else_branch);
     }
 
     return result;
@@ -124,14 +144,17 @@ FlowResult FlowAnalyzer::analyze_expression(hir::ExprId id) {
 
     auto *condition = std::get_if<hir::BooleanLiteral>(&hir_.expressions.get(loop->condition));
 
-    if (condition && !condition->value) return {};
+    if (condition && !condition->value) { return {}; }
 
     if (condition && condition->value) { return {.falls_through = false, .returns = body.returns, .diverges = body.diverges || body.falls_through}; }
 
     return {.falls_through = true, .returns = body.returns, .diverges = body.diverges};
   }
 
-  if (auto *block = std::get_if<hir::BlockExpression>(&expression)) { return analyze_block(*block); }
+  if (auto *block = std::get_if<hir::BlockExpression>(&expression)) {
+    //
+    return analyze_block(*block);
+  }
 
   if (auto *match = std::get_if<hir::MatchExpression>(&expression)) {
     FlowResult result;
