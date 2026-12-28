@@ -539,6 +539,25 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     const auto original_module = environment.symbols.get(original.symbol).module;
     const std::string specialized_name =
         make_specialized_name(original, instantiation.arguments, environment);
+
+    // Another compilation unit may request the same specialization. Reuse
+    // the declaration already materialized in the owning module.
+    if (const auto *owner_module =
+            std::get_if<hir::ModuleDeclaration>(&owner_program->declarations.get(owner))) {
+      bool reused = false;
+      for (const auto declaration_id : owner_module->declarations) {
+        const auto *existing =
+            std::get_if<hir::FunctionDeclaration>(&owner_program->declarations.get(declaration_id));
+        if (!existing || existing->name.text != specialized_name) continue;
+        instantiation.specialized_symbol = existing->symbol;
+        instantiation.specialized_declaration = declaration_id;
+        specialized.emplace(key_for(instantiation.function, instantiation.arguments), existing->symbol);
+        reused = true;
+        break;
+      }
+      if (reused) continue;
+    }
+
     const auto new_symbol = environment.symbols.create_symbol(
         specialized_name, semantic::SymbolKind::Function, false);
     auto &symbol = environment.symbols.get(new_symbol);
