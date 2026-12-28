@@ -598,16 +598,15 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     const auto cloned_expression_end = owner_program->expressions.size();
     cloner.populate_cloned_scopes();
 
-    // Discover generic calls produced by substitution in this specialized body.
-    // Newly discovered requests extend the pending queue and are processed by
-    // the same loop, while add_instantiation prevents duplicate work.
-    collect_instantiations(*owner_program, program, cloned_expression_begin, cloned_expression_end, environment.types);
-
     const auto declaration_id = owner_program->declarations.add(std::move(clone));
     if (auto *owner_module = std::get_if<hir::ModuleDeclaration>(&owner_program->declarations.get(owner))) owner_module->declarations.push_back(declaration_id);
     instantiation.specialized_symbol = new_symbol;
     instantiation.specialized_declaration = declaration_id;
     specialized.emplace(key_for(instantiation.function, instantiation.arguments), new_symbol);
+
+    // Discover calls only after finishing all uses of the current vector
+    // element: appending to the pending queue may reallocate that vector.
+    collect_instantiations(*owner_program, program, cloned_expression_begin, cloned_expression_end, environment.types);
   }
 
   // Point each checked generic call at its concrete declaration. The generic
