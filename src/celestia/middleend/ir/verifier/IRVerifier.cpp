@@ -48,6 +48,7 @@ struct FunctionVerifier {
   }
 
   TypeKind value_type(ValueId id) const {
+    if (!valid_value(id) || !valid_type(module.values.get(id).type)) return TypeKind::Void;
     return program.get_global().get_type(module.values.get(id).type).kind;
   }
 
@@ -73,8 +74,6 @@ struct FunctionVerifier {
               " before it is defined or outside this function");
       }
     }
-
-    if (instruction.result.is_valid()) define_value(instruction.result, where);
 
     if (is_terminator(instruction.kind) && !is_last)
       error(where + " is a terminator but is not the final instruction in its block");
@@ -126,6 +125,10 @@ struct FunctionVerifier {
       const auto lhs = module.values.get(instruction.operands[0]).type;
       const auto rhs = module.values.get(instruction.operands[1]).type;
       const auto result = module.values.get(instruction.result).type;
+      if (!valid_type(lhs) || !valid_type(rhs) || !valid_type(result)) {
+        error(where + " binary instruction references an invalid type");
+        break;
+      }
       if (lhs != rhs) error(where + " binary operands have different types");
       const bool comparison = instruction.kind == InstructionKind::Equal ||
                               instruction.kind == InstructionKind::NotEqual ||
@@ -155,6 +158,10 @@ struct FunctionVerifier {
       if (!valid_value(instruction.operands[0])) break;
       const auto operand_type = module.values.get(instruction.operands[0]).type;
       const auto result_type = module.values.get(instruction.result).type;
+      if (!valid_type(operand_type) || !valid_type(result_type)) {
+        error(where + " unary instruction references an invalid type");
+        break;
+      }
       if (operand_type != result_type)
         error(where + " unary operand and result types differ");
       if (instruction.kind == InstructionKind::Not &&
@@ -339,6 +346,20 @@ struct FunctionVerifier {
 
     if (function.blocks.empty()) return;
     if (!valid_block(function.entry)) error("entry block is not part of the function");
+
+    // Collect every definition first. Block storage order is not execution
+    // order, and values produced in predecessor blocks may feed later blocks
+    // or Phi nodes.
+    for (const auto block_id : function.blocks) {
+      if (!valid_block(block_id)) continue;
+      const auto &block = module.blocks.get(block_id);
+      for (const auto instruction_id : block.instructions) {
+        if (!instruction_id.is_valid() || instruction_id.index() >= module.instructions.size()) continue;
+        const auto &instruction = module.instructions.get(instruction_id);
+        if (instruction.result.is_valid())
+          define_value(instruction.result, "instruction " + std::to_string(instruction_id.index()));
+      }
+    }
 
     for (const auto block_id : function.blocks) {
       if (!valid_block(block_id)) continue;
