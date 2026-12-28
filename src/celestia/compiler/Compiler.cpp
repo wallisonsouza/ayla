@@ -1,5 +1,6 @@
 #include "celestia/compiler/Compiler.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <vector>
 
@@ -48,8 +49,12 @@ void Compiler::require(CompilationUnit &unit, StageId target, const CompilationR
     loaded_units.push_back(loaded);
   }
 
-  // Run each stage across all reachable units before moving to the next
-  // stage. This guarantees that all module symbols exist before resolution.
+  // ModuleLoader records the entry unit before recursively loading imports.
+  // Type checking must visit dependencies first: their function signatures
+  // populate shared symbols that callers read from the same environment.
+  std::reverse(loaded_units.begin(), loaded_units.end());
+
+  // Run each stage across all reachable units before moving to the next stage.
   pipeline_.require_all(loaded_units, target, rules);
 }
 
