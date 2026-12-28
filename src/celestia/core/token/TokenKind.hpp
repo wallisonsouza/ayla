@@ -170,6 +170,8 @@ constexpr std::string_view token_kind_name(TokenKind kind) noexcept {
   case TokenKind::ENUM_KEYWORD: return "ENUM_KEYWORD";
   case TokenKind::MATCH: return "MATCH";
   case TokenKind::UNDERSCORE: return "UNDERSCORE";
+  case TokenKind::BREAK_KEYWORD: return "BREAK_KEYWORD";
+  case TokenKind::CONTINUE_KEYWORD: return "CONTINUE_KEYWORD";
   }
 
   return "UNKNOWN";
