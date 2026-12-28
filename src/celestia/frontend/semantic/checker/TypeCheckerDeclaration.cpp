@@ -99,12 +99,19 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
 
   auto &function = static_cast<FunctionType &>(context.get_env().types.get(function_id));
   function_stack.push_back(function_id);
+
+  // A nested function starts a new control-flow context. It cannot break or
+  // continue a loop belonging to the function that contains its declaration.
+  const std::size_t enclosing_loop_depth = loop_depth;
+  loop_depth = 0;
+
   FlowResult flow;
   if (node.body.is_valid()) {
     check_expression(node.body);
     flow = flow_analyzer.analyze(node.body);
   }
   function_stack.pop_back();
+  loop_depth = enclosing_loop_depth;
 
   if (function.return_state == ReturnTypeState::Pending) {
     function.return_type = context.get_env().builtins.void_type;
