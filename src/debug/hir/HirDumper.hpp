@@ -21,7 +21,9 @@ public:
 
   void dump(CompilerEnvironment &env, const hir::HIR &program) {
     out_ << "HIR\n";
-    for (auto module : program.root_modules) dump_declaration(env, program, module, 1);
+    for (auto module : program.root_modules) {
+      dump_declaration(env, program, module, 1);
+    }
     dump_instantiations(env, program);
   }
 
@@ -33,7 +35,10 @@ private:
   }
 
   static std::string symbol(semantic::SymbolId id) {
-    return id.is_valid() ? std::to_string(id.index()) : "invalid";
+    if (id.is_valid()) {
+      return std::to_string(id.index());
+    }
+    return "invalid";
   }
   static std::string type(CompilerEnvironment &env, semantic::TypeId id) {
     if (!id.is_valid()) return "invalid";
@@ -82,7 +87,9 @@ private:
         }
       } else {
         line(d, "FunctionType [type=" + type(env, n.type) + "]");
-        for (auto a : n.parameters) dump_type(env, p, a, d + 1);
+        for (auto a : n.parameters) {
+          dump_type(env, p, a, d + 1);
+        }
         dump_type(env, p, n.return_type, d + 1);
       }
     }, p.types.get(id));
@@ -102,7 +109,9 @@ private:
         for (auto a : n.arguments) {
           dump_pattern(env, p, a, d + 1);
         }
-      } else line(d, "WildcardPattern");
+      } else {
+        line(d, "WildcardPattern");
+      }
     }, p.patterns.get(id));
   }
 
@@ -136,13 +145,17 @@ private:
         line(d + 1, "Expression:");
         dump_expression(env, p, n.expression, d + 2);
         line(d + 1, "TypeArguments:");
-        for (auto a : n.arguments) dump_type(env, p, a, d + 2);
+        for (auto a : n.arguments) {
+          dump_type(env, p, a, d + 2);
+        }
       } else if constexpr (std::is_same_v<T, hir::CallExpression>) {
         line(d, "Call [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
         line(d + 1, "Callee:");
         dump_expression(env, p, n.callee, d + 2);
         line(d + 1, "Arguments:");
-        for (auto a : n.arguments) dump_expression(env, p, a, d + 2);
+        for (auto a : n.arguments) {
+          dump_expression(env, p, a, d + 2);
+        }
       } else if constexpr (std::is_same_v<T, hir::EnumVariantExpression>) {
         line(d, "EnumVariantExpression '" + n.name.text + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + "]");
         for (auto a : n.arguments) {
@@ -230,11 +243,15 @@ private:
       using T = std::decay_t<decltype(n)>;
       if constexpr (std::is_same_v<T, hir::ModuleDeclaration>) {
         line(d, "Module '" + n.name.text + "' [module=" + std::to_string(n.module.index()) + ", scope=" + std::to_string(n.scope.index()) + "]");
-        for (auto child : n.declarations) dump_declaration(env, p, child, d + 1);
+        for (auto child : n.declarations) {
+          dump_declaration(env, p, child, d + 1);
+        }
       } else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
         line(d, "Function '" + n.name.text + "' [symbol=" + symbol(n.symbol) + ", type=" + type(env, n.type) + ", scope=" + std::to_string(n.scope.index()) + "]");
         dump_generic_parameters(env, p, n.generic_parameters, d + 1);
-        for (auto a : n.parameters) dump_pattern(env, p, a, d + 1);
+        for (auto a : n.parameters) {
+          dump_pattern(env, p, a, d + 1);
+        }
         if (n.return_type.is_valid()) {
           line(d + 1, "ReturnType:");
           dump_type(env, p, n.return_type, d + 2);
@@ -262,21 +279,29 @@ private:
         for (const auto &v : n.variants) {
           line(d + 1, "Variant '" + v.name.text + "' [symbol=" + symbol(v.symbol) +
                           ", type=" + type(env, v.type) + "]");
-          for (auto payload : v.payload) dump_type(env, p, payload, d + 2);
+          for (auto payload : v.payload) {
+            dump_type(env, p, payload, d + 2);
+          }
         }
       } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
         line(d, "ModuleInit");
         dump_expression(env, p, n.body, d + 1);
       } else if constexpr (std::is_same_v<T, hir::ImportDeclaration>) {
         std::string label = "Import '" + n.path.get_str() + "'";
-        if (n.has_source_path) label += " from '" + n.source_path + "'";
-        if (n.has_alias) label += " as '" + n.alias + "'";
+        if (n.has_source_path) {
+          label += " from '" + n.source_path + "'";
+        }
+        if (n.has_alias) {
+          label += " as '" + n.alias + "'";
+        }
         line(d, label);
       } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
         line(d, "Capability '" + n.name.text + "' [symbol=" + symbol(n.symbol) +
                     ", type=" + type(env, n.type) + ", scope=" + std::to_string(n.scope.index()) + "]");
         dump_generic_parameters(env, p, n.generic_parameters, d + 1);
-        for (auto child : n.members) dump_declaration(env, p, child, d + 1);
+        for (auto child : n.members) {
+          dump_declaration(env, p, child, d + 1);
+        }
       } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
         line(d, "Implementation [scope=" + std::to_string(n.scope.index()) + "]");
         dump_generic_parameters(env, p, n.generic_parameters, d + 1);
@@ -284,7 +309,9 @@ private:
         dump_type(env, p, n.target, d + 2);
         line(d + 1, "Capability:");
         dump_type(env, p, n.capability, d + 2);
-        for (auto child : n.members) dump_declaration(env, p, child, d + 1);
+        for (auto child : n.members) {
+          dump_declaration(env, p, child, d + 1);
+        }
       } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
         line(d, "TypeDeclaration '" + n.name.text + "' [symbol=" + symbol(n.symbol) +
                     ", type=" + type(env, n.type) + ", scope=" + std::to_string(n.scope.index()) + "]");
