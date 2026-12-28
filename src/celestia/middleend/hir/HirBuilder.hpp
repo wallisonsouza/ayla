@@ -35,6 +35,7 @@
 #include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
 #include "celestia/frontend/ast/statements/ExpressionStatementNode.hpp"
 #include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
+#include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
 #include "celestia/frontend/ast/types/FunctionType.hpp"
 #include "celestia/frontend/ast/types/GenericType.hpp"
 #include "celestia/frontend/ast/types/NamedType.hpp"
@@ -393,6 +394,8 @@ private:
         case ast::NodeKind::TypeDeclaration: result.items.push_back(BlockItem{build_declaration(static_cast<const ast::Declaration *>(item))}); break;
 
         case ast::NodeKind::ReturnStatement:
+        case ast::NodeKind::BreakStatement:
+        case ast::NodeKind::ContinueStatement:
         case ast::NodeKind::ExpressionStatement: result.items.push_back(BlockItem{build_statement(item)}); break;
 
         default:
@@ -494,6 +497,16 @@ private:
           .info = node_info(statement),
           .value = build_expression(statement->value),
       });
+    }
+
+    case ast::NodeKind::BreakStatement: {
+      const auto *statement = static_cast<const ast::BreakStatement *>(node);
+      return hir_->statements.add(BreakStatement{.info = node_info(statement)});
+    }
+
+    case ast::NodeKind::ContinueStatement: {
+      const auto *statement = static_cast<const ast::ContinueStatement *>(node);
+      return hir_->statements.add(ContinueStatement{.info = node_info(statement)});
     }
 
     default: return StmtId::invalid();
