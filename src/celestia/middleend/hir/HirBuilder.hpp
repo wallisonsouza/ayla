@@ -220,7 +220,7 @@ private:
       const auto *pattern = static_cast<const ast::EnumVariantPattern *>(node);
       EnumVariantPattern result{
           .info = node_info(pattern),
-          .name = build_name(pattern->name),
+          .path = build_path(pattern->name),
       };
 
       for (const auto *argument : pattern->arguments) {

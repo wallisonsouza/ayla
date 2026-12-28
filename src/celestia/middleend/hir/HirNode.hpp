@@ -77,7 +77,7 @@ struct EnumVariantPattern {
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name{};
+  Path path{};
   std::vector<PatternId> arguments{};
 };
 

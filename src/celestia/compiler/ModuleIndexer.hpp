@@ -13,11 +13,9 @@
 
 class ModuleIndexer {
 public:
-  using ModuleProviders =
-      std::unordered_map<std::string, std::vector<std::filesystem::path>>;
+  using ModuleProviders = std::unordered_map<std::string, std::vector<std::filesystem::path>>;
 
-  static std::vector<std::filesystem::path>
-  discover(const std::filesystem::path &root) {
+  static std::vector<std::filesystem::path> discover(const std::filesystem::path &root) {
     namespace fs = std::filesystem;
 
     std::vector<fs::path> files;
@@ -44,17 +42,14 @@ public:
     return files;
   }
 
-  static std::string get_implicit_module_name(
-      const std::filesystem::path &root,
-      const std::filesystem::path &file) {
+  static std::string get_implicit_module_name(const std::filesystem::path &root, const std::filesystem::path &file) {
     namespace fs = std::filesystem;
 
     const auto normalized_root = fs::weakly_canonical(root);
     const auto normalized_file = fs::weakly_canonical(file);
     const auto relative = normalized_file.lexically_relative(normalized_root);
 
-    if (relative.empty() || relative.is_absolute() ||
-        *relative.begin() == "..") {
+    if (relative.empty() || relative.is_absolute() || *relative.begin() == "..") {
       std::cout << "  [ERROR] Cannot calculate implicit module name\n";
       return {};
     }
@@ -66,64 +61,45 @@ public:
 
       if (!name.empty()) name += ".";
 
-      name += part.extension() == ".ayla"
-                  ? part.stem().string()
-                  : part.string();
+      name += part.extension() == ".ayla" ? part.stem().string() : part.string();
     }
 
     return name;
   }
 
-  static void register_module(
-      CompilerEnvironment &env,
-      const std::string &name,
-      const std::filesystem::path &file) {
+  static void register_module(CompilerEnvironment &env, const std::string &name, const std::filesystem::path &file) {
     auto id = env.modules.find(name);
 
-    if (!id.is_valid()) {
-      id = env.modules.register_module(name);
-    }
+    if (!id.is_valid()) { id = env.modules.register_module(name); }
 
     if (!id.is_valid()) {
-      std::cout << "    [ERROR] Failed to register module: "
-                << name << '\n';
+      std::cout << "    [ERROR] Failed to register module: " << name << '\n';
       return;
     }
 
     env.index.add(id, file);
   }
 
-  static void add_provider(
-      ModuleProviders &providers,
-      const std::string &name,
-      const std::filesystem::path &file) {
+  static void add_provider(ModuleProviders &providers, const std::string &name, const std::filesystem::path &file) {
     auto &files = providers[name];
 
-    if (std::find(files.begin(), files.end(), file) == files.end()) {
-      files.push_back(file);
-    }
+    if (std::find(files.begin(), files.end(), file) == files.end()) { files.push_back(file); }
   }
 
-  static void link(
-      CompilerEnvironment &env,
-      const std::filesystem::path &file,
-      ModuleProviders &providers) {
+  static void link(CompilerEnvironment &env, const std::filesystem::path &file, ModuleProviders &providers) {
     namespace fs = std::filesystem;
 
     std::cout << "\n----------------------------------------\n";
     std::cout << "[File] " << file.filename().string() << '\n';
     std::cout << "  Path: " << file << '\n';
 
-    auto info =
-        celestia::compiler::ModuleHeaderScanner::scan(env.language, file);
+    auto info = celestia::compiler::ModuleHeaderScanner::scan(env.language, file);
 
     if (info.has_explicit_modules) {
       std::cout << "  Declaration type: EXPLICIT\n";
       std::cout << "  Modules declared: " << info.modules.size() << '\n';
 
-      if (info.modules.empty()) {
-        std::cout << "  [WARNING] No valid module name extracted\n";
-      }
+      if (info.modules.empty()) { std::cout << "  [WARNING] No valid module name extracted\n"; }
 
       for (const auto &name : info.modules) {
         std::cout << "    - module " << name << '\n';
@@ -152,9 +128,7 @@ public:
     std::vector<std::string> modules;
     modules.reserve(providers.size());
 
-    for (const auto &[name, files] : providers) {
-      modules.push_back(name);
-    }
+    for (const auto &[name, files] : providers) { modules.push_back(name); }
 
     std::sort(modules.begin(), modules.end());
 
@@ -165,12 +139,9 @@ public:
     for (const auto &name : modules) {
       const auto &files = providers.at(name);
 
-      std::cout << "\nmodule " << name
-                << "\n  Providers (" << files.size() << "):\n";
+      std::cout << "\nmodule " << name << "\n  Providers (" << files.size() << "):\n";
 
-      for (const auto &file : files) {
-        std::cout << "    - " << file.filename().string() << '\n';
-      }
+      for (const auto &file : files) { std::cout << "    - " << file.filename().string() << '\n'; }
     }
 
     std::cout << "\n========================================\n";
@@ -187,9 +158,7 @@ public:
 
     ModuleProviders providers;
 
-    for (const auto &file : files) {
-      link(env, file, providers);
-    }
+    for (const auto &file : files) { link(env, file, providers); }
 
     print_providers(providers);
 

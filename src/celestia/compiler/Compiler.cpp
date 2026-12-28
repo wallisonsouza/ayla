@@ -5,17 +5,13 @@
 
 namespace celestia::compiler {
 
-Compiler::Compiler(celestia::LanguageDefinition &lang) : environment_(), pipeline_(*this) {
-  environment_.language = lang;
-}
+Compiler::Compiler(celestia::LanguageDefinition &lang) : environment_(), pipeline_(*this) { environment_.language = lang; }
 
 CompilationUnit *Compiler::add_script(const std::string &path) {
   auto normalized = std::filesystem::absolute(path).lexically_normal();
   const auto key = normalized.string();
 
-  if (auto it = units_by_path_.find(key); it != units_by_path_.end()) {
-    return environment_.units.get(it->second);
-  }
+  if (auto it = units_by_path_.find(key); it != units_by_path_.end()) { return environment_.units.get(it->second); }
 
   auto *source = environment_.sources.get_or_create(key);
   if (!source) return nullptr;
@@ -41,18 +37,14 @@ void Compiler::require(CompilationUnit &unit, StageId target, const CompilationR
 
   // Load the complete reachable import graph. The loader records every
   // compilation unit it visits, including the entry unit.
-  if (!module_loader_.load(*this, unit)) {
-    throw std::runtime_error("Compiler: failed to load module dependencies");
-  }
+  if (!module_loader_.load(*this, unit)) { return; }
 
   std::vector<CompilationUnit *> loaded_units;
   loaded_units.reserve(module_loader_.loaded_units().size());
 
   for (const auto id : module_loader_.loaded_units()) {
     auto *loaded = environment_.units.get(id);
-    if (!loaded) {
-      throw std::runtime_error("Compiler: loaded compilation unit not found");
-    }
+    if (!loaded) { throw std::runtime_error("Compiler: loaded compilation unit not found"); }
     loaded_units.push_back(loaded);
   }
 
@@ -63,9 +55,7 @@ void Compiler::require(CompilationUnit &unit, StageId target, const CompilationR
 
 void Compiler::require(CompilationUnitId id, StageId target, const CompilationRules &rules) {
   auto *unit = environment_.units.get(id);
-  if (!unit) {
-    throw std::runtime_error("Compiler: compilation unit not found");
-  }
+  if (!unit) { throw std::runtime_error("Compiler: compilation unit not found"); }
 
   require(*unit, target, rules);
 }
@@ -79,8 +69,6 @@ ir::ModuleId Compiler::get_or_create_ir_module(module::ModuleId module_id, std::
   return ir_id;
 }
 
-CompilerEnvironment &Compiler::environment() {
-  return environment_;
-}
+CompilerEnvironment &Compiler::environment() { return environment_; }
 
 } // namespace celestia::compiler
