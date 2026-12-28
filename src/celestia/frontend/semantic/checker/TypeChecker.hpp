@@ -4,6 +4,7 @@
 #include "celestia/frontend/semantic/flow/FlowAnalyzer.hpp"
 #include "celestia/middleend/hir/HirProgram.hpp"
 
+#include <string_view>
 #include <vector>
 
 namespace celestia::semantic {
@@ -43,6 +44,9 @@ private:
   TypeId check_module(hir::ModuleDeclaration &node);
 
   TypeId check_member_access(hir::MemberAccessExpression &node);
+  TypeId get_member_type(TypeId type, std::string_view name);
+  const EnumVariant *get_enum_variant(TypeId type, std::string_view name) const;
+  TypeId get_array_element_type(TypeId type) const;
   TypeId check_return(hir::ReturnStatement &node);
   TypeId check_binary(hir::BinaryExpression &node);
   TypeId check_call(hir::CallExpression &node);
