@@ -19,6 +19,7 @@ public:
 
   FlowResult analyze(hir::ExprId id);
   FlowResult analyze(hir::StmtId id);
+  bool has_value_return(hir::ExprId id) const;
 
 private:
   FlowResult analyze_expression(hir::ExprId id);
