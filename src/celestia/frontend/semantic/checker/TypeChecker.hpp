@@ -45,7 +45,7 @@ private:
 
   TypeId check_member_access(hir::MemberAccessExpression &node);
   TypeId get_member_type(TypeId type, std::string_view name);
-  const EnumVariant *get_enum_variant(TypeId type, std::string_view name) const;
+  const EnumVariant *resolve_enum_variant(TypeId type, std::string_view name, SourceSlice slice, SymbolId &symbol);
   TypeId get_array_element_type(TypeId type) const;
   TypeId check_return(hir::ReturnStatement &node);
   TypeId check_binary(hir::BinaryExpression &node);
