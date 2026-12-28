@@ -465,6 +465,25 @@ bool is_concrete_type(semantic::TypeId id, const semantic::TypeManager &types) {
   return true;
 }
 
+bool structurally_contains(semantic::TypeId container, semantic::TypeId target,
+                          const semantic::TypeManager &types) {
+  if (container == target) return true;
+  if (!container.is_valid() || !target.is_valid()) return false;
+  const auto &type = types.get(container);
+  if (type.kind == semantic::TypeKind::GenericInstance) {
+    const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
+    return std::any_of(instance.arguments.begin(), instance.arguments.end(),
+                       [&](semantic::TypeId argument) { return structurally_contains(argument, target, types); });
+  }
+  if (type.kind == semantic::TypeKind::Function) {
+    const auto &function = static_cast<const semantic::FunctionType &>(type);
+    if (structurally_contains(function.return_type, target, types)) return true;
+    return std::any_of(function.params.begin(), function.params.end(),
+                       [&](semantic::TypeId parameter) { return structurally_contains(parameter, target, types); });
+  }
+  return false;
+}
+
 bool add_instantiation(hir::HIR &program, semantic::SymbolId function,
                        const std::vector<semantic::TypeId> &arguments,
                        const semantic::TypeManager &types) {
@@ -477,6 +496,22 @@ bool add_instantiation(hir::HIR &program, semantic::SymbolId function,
   const auto found = std::find_if(program.generic_instantiations.begin(), program.generic_instantiations.end(),
                                   [&](const auto &entry) { return key_for(entry.function, entry.arguments) == key; });
   if (found != program.generic_instantiations.end()) return false;
+
+  // Reject strictly growing self-instantiation chains such as f<Int>() ->
+  // f<Box<Int>> -> f<Box<Box<Int>>>. These can never reach a fixed point.
+  for (const auto &existing : program.generic_instantiations) {
+    if (existing.function != function || existing.arguments.size() != arguments.size()) continue;
+    bool grows = false;
+    for (std::size_t i = 0; i < arguments.size(); ++i) {
+      if (arguments[i] != existing.arguments[i] &&
+          structurally_contains(arguments[i], existing.arguments[i], types)) {
+        grows = true;
+        break;
+      }
+    }
+    if (grows) return false;
+  }
+
   program.generic_instantiations.push_back({.function = function, .arguments = arguments});
   return true;
 }
