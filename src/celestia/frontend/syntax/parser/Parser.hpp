@@ -119,6 +119,7 @@ private:
   ast::Expression *parse_binary_expression(int, ast::Expression *);
   ExpressionResult parse_match_expression();
   ExpressionResult parse_struct_literal(celestia::ast::Identifier *name);
+  ExpressionResult parse_struct_literal(ast::Type *type);
   ExpressionResult parse_number_literal();
   ExpressionResult parse_array_literal();
   ExpressionResult parse_null_literal();
