@@ -23,7 +23,7 @@ private:
   void declare_function(const hir::FunctionDeclaration &node);
   void lower_function_body(const hir::FunctionDeclaration &node);
   void lower_variable(const hir::VariableDeclaration &node);
-  void lower_block(const hir::BlockExpression &node);
+  ir::ValueId lower_block(const hir::BlockExpression &node);
   void lower_statement(hir::StmtId id);
   ir::ValueId lower_expression(hir::ExprId id);
   ir::ValueId lower_number(const hir::NumberLiteral &node);
