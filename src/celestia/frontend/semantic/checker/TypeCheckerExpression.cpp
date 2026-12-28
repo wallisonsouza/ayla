@@ -473,6 +473,12 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
         return TypeId::invalid();
       }
     }
+
+    // Preserve the inferred types on the call itself so monomorphization can
+    // materialize and bind the corresponding concrete function.
+    node.inferred_generic_arguments = generic_arguments;
+  } else {
+    node.inferred_generic_arguments.clear();
   }
 
   std::vector<TypeId> parameter_types;
