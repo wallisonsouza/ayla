@@ -157,11 +157,17 @@ Parser::ExpressionResult Parser::parse_if_expression() {
 
   auto *then_block = then_result.value();
 
-  tokens.skip_trivia();
-
   ast::Expression *else_block = nullptr;
 
+  // An `else` may follow the closing brace on the same line or on
+  // the next line. Only consume the intervening newlines when an
+  // `else` is actually present; otherwise the enclosing block parser
+  // must see the newline separating this if-expression from the next item.
+  tokens.add_checkpoint();
+  tokens.skip_trivia();
+
   if (tokens.match(TokenKind::ELSE_KEYWORD)) {
+    tokens.discard_checkpoint();
     tokens.skip_trivia();
 
     auto else_result = tokens.check(TokenKind::IF_KEYWORD) ? parse_if_expression() : parse_block_expression();
@@ -169,6 +175,8 @@ Parser::ExpressionResult Parser::parse_if_expression() {
     if (!else_result.is_ok()) { return ExpressionResult::fail(); }
 
     else_block = else_result.value();
+  } else {
+    tokens.rollback_checkpoint();
   }
 
   auto *node = context.get_ast().alloc<ast::IfExpression>(condition, then_block, else_block);
