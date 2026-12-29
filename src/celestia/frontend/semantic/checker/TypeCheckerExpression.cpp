@@ -75,28 +75,23 @@ TypeId TypeChecker::get_member_type(TypeId type, std::string_view name) {
   if (!type.is_valid()) return TypeId::invalid();
   const auto &base = context.get_env().types.get(type);
   switch (base.kind) {
-  case TypeKind::Struct:
-    return static_cast<const StructType &>(base).get_member(std::string(name));
-  case TypeKind::Object:
-    return static_cast<const ObjectType &>(base).get_member(std::string(name));
+  case TypeKind::Struct: return static_cast<const StructType &>(base).get_member(std::string(name));
+  case TypeKind::Object: return static_cast<const ObjectType &>(base).get_member(std::string(name));
   case TypeKind::GenericInstance: {
     const auto &instance = static_cast<const GenericInstanceType &>(base);
     const auto &constructor = context.get_env().types.get(instance.constructor);
     if (constructor.kind != TypeKind::Generic) return TypeId::invalid();
     const auto &generic = static_cast<const GenericDeclarationType &>(constructor);
     for (const auto &[member_name, member_type] : generic.members) {
-      if (member_name == name)
-        return substitute_generic_type(member_type, generic.parameters, instance.arguments);
+      if (member_name == name) return substitute_generic_type(member_type, generic.parameters, instance.arguments);
     }
     return TypeId::invalid();
   }
-  default:
-    return TypeId::invalid();
+  default: return TypeId::invalid();
   }
 }
 
-const EnumVariant *TypeChecker::resolve_enum_variant(
-    TypeId type, std::string_view name, SourceSlice slice, SymbolId &symbol) {
+const EnumVariant *TypeChecker::resolve_enum_variant(TypeId type, std::string_view name, SourceSlice slice, SymbolId &symbol) {
   if (!type.is_valid()) return nullptr;
 
   const auto &base = context.get_env().types.get(type);
@@ -105,10 +100,7 @@ const EnumVariant *TypeChecker::resolve_enum_variant(
   const auto &enum_type = static_cast<const EnumType &>(base);
   const EnumVariant *variant = enum_type.get_variant(std::string(name));
   if (!variant) {
-    diagnostics::report_invalid_type(
-        context, slice,
-        "enum '" + diagnostics::describe_type(context, type) +
-        "' has no variant named '" + std::string(name) + "'");
+    diagnostics::report_invalid_type(context, slice, "enum '" + diagnostics::describe_type(context, type) + "' has no variant named '" + std::string(name) + "'");
     return nullptr;
   }
 
@@ -121,8 +113,7 @@ TypeId TypeChecker::get_array_element_type(TypeId type) const {
   const auto &base = context.get_env().types.get(type);
   if (base.kind != TypeKind::GenericInstance) return TypeId::invalid();
   const auto &instance = static_cast<const GenericInstanceType &>(base);
-  if (instance.constructor != context.get_env().constructors.array_constructor || instance.arguments.size() != 1)
-    return TypeId::invalid();
+  if (instance.constructor != context.get_env().constructors.array_constructor || instance.arguments.size() != 1) return TypeId::invalid();
   return instance.arguments.front();
 }
 
@@ -132,17 +123,13 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
 
   const auto &base = context.get_env().types.get(base_type);
   if (base.kind == TypeKind::Enum) {
-    if (!resolve_enum_variant(base_type, node.member.text,
-                              node.member.info.slice, node.symbol))
-      return TypeId::invalid();
+    if (!resolve_enum_variant(base_type, node.member.text, node.member.info.slice, node.symbol)) return TypeId::invalid();
     return base_type;
   }
 
   const TypeId member_type = get_member_type(base_type, node.member.text);
   if (!member_type.is_valid()) {
-    diagnostics::report_invalid_type(context, node.member.info.slice,
-        "type '" + diagnostics::describe_type(context, base_type) +
-        "' has no member named '" + node.member.text + "'");
+    diagnostics::report_invalid_type(context, node.member.info.slice, "type '" + diagnostics::describe_type(context, base_type) + "' has no member named '" + node.member.text + "'");
   }
   return member_type;
 }
@@ -324,8 +311,7 @@ TypeId TypeChecker::check_binary(hir::BinaryExpression &node) {
 }
 
 TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::MemberAccessExpression &member, TypeId enum_id) {
-  const EnumVariant *variant = resolve_enum_variant(
-      enum_id, member.member.text, member.member.info.slice, member.symbol);
+  const EnumVariant *variant = resolve_enum_variant(enum_id, member.member.text, member.member.info.slice, member.symbol);
   if (!variant) return TypeId::invalid();
 
   if (variant->payload.size() != node.arguments.size()) {
