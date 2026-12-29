@@ -95,6 +95,30 @@ struct StructType : Type {
   }
 };
 
+struct EnumVariant {
+  StringId name;
+  std::vector<TypeId> payload;
+};
+
+struct EnumType : Type {
+  StringId name;
+  std::vector<EnumVariant> variants;
+
+  EnumType(ModuleId module, StringId name) : Type(module, TypeKind::Enum), name(name) {}
+
+  bool equals(const Type &other) const override {
+    if (other.kind != TypeKind::Enum) return false;
+    const auto &enumeration = static_cast<const EnumType &>(other);
+    return module == enumeration.module && name == enumeration.name;
+  }
+
+  std::size_t hash() const override {
+    std::size_t result = std::hash<uint32_t>{}(module.index());
+    result ^= std::hash<uint32_t>{}(name.index()) + 0x9e3779b9 + (result << 6) + (result >> 2);
+    return result;
+  }
+};
+
 struct InterfaceType : Type {
 
   InterfaceId id;
