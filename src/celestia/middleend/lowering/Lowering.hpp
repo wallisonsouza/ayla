@@ -41,6 +41,12 @@ private:
   ir::ValueId lower_enum_payload(ir::ValueId value, ir::ValueId tag,
                                  int64_t payload_index, semantic::TypeId payload_type);
   ir::TypeId lower_type(semantic::TypeId id);
+  bool has_unresolved_generic(semantic::TypeId id) const;
+  ir::TypeId lower_primitive_type(semantic::TypeId id, const semantic::PrimitiveType &type);
+  ir::TypeId lower_function_type(semantic::TypeId id, const semantic::FunctionType &type);
+  ir::TypeId lower_enum_type(semantic::TypeId id, const semantic::EnumType &type);
+  ir::TypeId lower_struct_type(semantic::TypeId id, const semantic::StructType &type);
+  ir::TypeId lower_generic_instance_type(semantic::TypeId id, const semantic::GenericInstanceType &type);
   ir::InstructionId emit(ir::InstructionKind kind, ir::ValueId result,
                          std::vector<ir::ValueId> operands = {},
                          std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data = {},
