@@ -38,23 +38,28 @@ public:
     return id;
   }
 
-  TypeId get_or_create_enum_definition(SymbolId symbol) {
-    auto it = types_by_symbol.find(symbol);
-
-    if (it != types_by_symbol.end()) {
+  TypeId get_or_create_definition(SymbolId symbol, TypeKind kind) {
+    auto it = definitions_by_symbol.find(symbol);
+    if (it != definitions_by_symbol.end()) {
       TypeId id = it->second;
-
-      if (get(id).kind != TypeKind::Enum) return TypeId::invalid();
-
-      return id;
+      return get(id).kind == kind ? id : TypeId::invalid();
     }
 
-    auto *type = arena.alloc<EnumType>(symbol);
+    Type *type = nullptr;
+    switch (kind) {
+    case TypeKind::Struct: type = arena.alloc<StructType>(symbol); break;
+    case TypeKind::Enum: type = arena.alloc<EnumType>(symbol); break;
+    case TypeKind::Function: type = arena.alloc<FunctionType>(); break;
+    default: return TypeId::invalid();
+    }
+
     TypeId id = insert(type);
-
-    types_by_symbol.emplace(symbol, id);
-
+    definitions_by_symbol.emplace(symbol, id);
     return id;
+  }
+
+  TypeId get_or_create_enum_definition(SymbolId symbol) {
+    return get_or_create_definition(symbol, TypeKind::Enum);
   }
 
   TypeId get_or_create_never() {
@@ -76,6 +81,16 @@ public:
 
     types_by_symbol.emplace(symbol, id);
 
+    return id;
+  }
+
+  TypeId get_or_create_generic_parameter(SymbolId symbol) {
+    auto it = types_by_symbol.find(symbol);
+    if (it != types_by_symbol.end()) return get(it->second).kind == TypeKind::Generic ? it->second : TypeId::invalid();
+
+    auto *type = arena.alloc<GenericParameterType>(symbol);
+    TypeId id = insert(type);
+    types_by_symbol.emplace(symbol, id);
     return id;
   }
 
@@ -138,6 +153,7 @@ private:
   core::memory::Arena arena;
   std::vector<Type *> types;
   std::unordered_map<SymbolId, TypeId> types_by_symbol;
+  std::unordered_map<SymbolId, TypeId> definitions_by_symbol;
 };
 
 } // namespace celestia::semantic
