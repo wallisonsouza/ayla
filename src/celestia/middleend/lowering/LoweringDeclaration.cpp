@@ -39,7 +39,7 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
   auto has_unresolved_generic = [&](auto &&self, semantic::TypeId candidate) -> bool {
     if (!candidate.is_valid()) return true;
     const auto &candidate_type = context_.compiler.environment().types.get(candidate);
-    if (candidate_type.kind == semantic::TypeKind::Generic) return true;
+    if (candidate_type.kind == semantic::TypeKind::Generic || candidate_type.kind == semantic::TypeKind::GenericDefinition) return true;
     if (candidate_type.kind == semantic::TypeKind::GenericInstance) {
       const auto &instance = static_cast<const semantic::GenericInstanceType &>(candidate_type);
       for (auto argument : instance.arguments)
@@ -53,7 +53,7 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
     return false;
   };
 
-  if (type.kind == semantic::TypeKind::Generic || (type.kind == semantic::TypeKind::GenericInstance && has_unresolved_generic(has_unresolved_generic, id))) return ir::TypeId::invalid();
+  if ((type.kind == semantic::TypeKind::Generic || type.kind == semantic::TypeKind::GenericDefinition) || (type.kind == semantic::TypeKind::GenericInstance && has_unresolved_generic(has_unresolved_generic, id))) return ir::TypeId::invalid();
 
   ir::TypeId result = ir::TypeId::invalid();
   auto &global = context_.ir.get_global();
@@ -139,7 +139,7 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
     } else {
       const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
       const auto &constructor_type = context_.compiler.environment().types.get(instance.constructor);
-      if (constructor_type.kind != semantic::TypeKind::Generic) return ir::TypeId::invalid();
+      if (constructor_type.kind != semantic::TypeKind::GenericDefinition) return ir::TypeId::invalid();
       const auto &constructor = static_cast<const semantic::GenericDeclarationType &>(constructor_type);
       const auto &symbol = context_.compiler.environment().symbols.get(constructor.symbol);
       name = symbol.name;
@@ -159,7 +159,7 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
         if (argument_type.kind == semantic::TypeKind::GenericInstance) {
           const auto &nested = static_cast<const semantic::GenericInstanceType &>(argument_type);
           const auto &nested_constructor_type = context_.compiler.environment().types.get(nested.constructor);
-          if (nested_constructor_type.kind != semantic::TypeKind::Generic) return "type";
+          if (nested_constructor_type.kind != semantic::TypeKind::GenericDefinition) return "type";
           const auto &nested_constructor = static_cast<const semantic::GenericDeclarationType &>(nested_constructor_type);
           std::string nested_name = context_.compiler.environment().symbols.get(nested_constructor.symbol).name;
           for (auto nested_argument : nested.arguments) nested_name += "_" + self(self, nested_argument);
