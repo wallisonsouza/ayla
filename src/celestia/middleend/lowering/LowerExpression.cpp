@@ -218,6 +218,42 @@ ir::ValueId Lowering::lower_member_access(const hir::MemberAccessExpression &nod
   return result;
 }
 
+ir::ValueId Lowering::lower_enum_tag(ir::ValueId value) {
+  if (!value.is_valid()) return ir::ValueId::invalid();
+  const auto enum_type = context_.ir.get_module().values.get(value).type;
+  if (!enum_type.is_valid() ||
+      context_.ir.get_global().get_type(enum_type).kind != ir::TypeKind::Enum)
+    return ir::ValueId::invalid();
+
+  const auto tag_type = context_.ir.get_global().create_primitive_type(ir::TypeKind::Int32);
+  const auto result = context_.ir.create_value(tag_type);
+  if (!result.is_valid()) return ir::ValueId::invalid();
+  emit(ir::InstructionKind::GetEnumTag, result, {value});
+  return result;
+}
+
+ir::ValueId Lowering::lower_enum_payload(ir::ValueId value, ir::ValueId tag,
+                                         int64_t payload_index,
+                                         semantic::TypeId payload_type) {
+  if (!value.is_valid() || !tag.is_valid() || payload_index < 0)
+    return ir::ValueId::invalid();
+
+  const auto enum_type = context_.ir.get_module().values.get(value).type;
+  const auto tag_type = context_.ir.get_module().values.get(tag).type;
+  if (!enum_type.is_valid() ||
+      context_.ir.get_global().get_type(enum_type).kind != ir::TypeKind::Enum ||
+      !tag_type.is_valid() ||
+      context_.ir.get_global().get_type(tag_type).kind != ir::TypeKind::Int32)
+    return ir::ValueId::invalid();
+
+  const auto result_type = lower_type(payload_type);
+  if (!result_type.is_valid()) return ir::ValueId::invalid();
+  const auto result = context_.ir.create_value(result_type);
+  if (!result.is_valid()) return ir::ValueId::invalid();
+  emit(ir::InstructionKind::ExtractEnumPayload, result, {value, tag}, payload_index);
+  return result;
+}
+
 ir::ValueId Lowering::lower_binary(const hir::BinaryExpression &node) {
   auto lhs = lower_expression(node.lhs);
   auto rhs = lower_expression(node.rhs);
