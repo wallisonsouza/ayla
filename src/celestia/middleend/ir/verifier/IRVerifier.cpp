@@ -184,6 +184,35 @@ struct FunctionVerifier {
       break;
     }
 
+    case InstructionKind::MakeEnum: {
+      if (!valid_value(instruction.result)) {
+        error(where + " make_enum has no valid result");
+        break;
+      }
+      const auto result_type = module.values.get(instruction.result).type;
+      if (!valid_type(result_type) || program.get_global().get_type(result_type).kind != TypeKind::Enum) {
+        error(where + " make_enum result is not an enum type");
+        break;
+      }
+      const auto &enumeration = static_cast<const EnumType &>(program.get_global().get_type(result_type));
+      const auto *variant_index = std::get_if<int64_t>(&instruction.data);
+      if (!variant_index || *variant_index < 0 || static_cast<size_t>(*variant_index) >= enumeration.variants.size()) {
+        error(where + " make_enum variant index is out of range");
+        break;
+      }
+      const auto &variant = enumeration.variants[static_cast<size_t>(*variant_index)];
+      if (instruction.operands.size() != variant.payload.size()) {
+        error(where + " make_enum payload count does not match the variant");
+        break;
+      }
+      for (size_t i = 0; i < instruction.operands.size(); ++i) {
+        const auto operand = instruction.operands[i];
+        if (valid_value(operand) && module.values.get(operand).type != variant.payload[i])
+          error(where + " make_enum payload " + std::to_string(i) + " has an incompatible type");
+      }
+      break;
+    }
+
     case InstructionKind::MakeStruct: {
       if (!valid_value(instruction.result)) {
         error(where + " make_struct has no valid result");
