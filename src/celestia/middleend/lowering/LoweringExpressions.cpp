@@ -1,5 +1,5 @@
 #include "celestia/middleend/lowering/Lowering.hpp"
-
+#include "celestia/middleend/lowering/TypeUtil.hpp"
 #include <algorithm>
 #include <stdexcept>
 #include <type_traits>
@@ -30,7 +30,8 @@ ir::ValueId Lowering::lower_expression(hir::ExprId id) {
         else if constexpr (std::is_same_v<T, hir::IfExpression>)
           return lower_if(node);
         else if constexpr (std::is_same_v<T, hir::BlockExpression>)
-          return lower_block(node); else
+          return lower_block(node);
+        else
           return ir::ValueId::invalid();
       },
       expression);
@@ -48,7 +49,8 @@ ir::ValueId Lowering::lower_call(const hir::CallExpression &node) {
     const auto *member = std::get_if<hir::MemberAccessExpression>(&context_.hir.expressions.get(node.callee));
     if (!member) return ir::ValueId::invalid();
 
-    const auto *enumeration = get_enum_definition(node.type);
+    const auto *enumeration = semantic::get_type_definition<semantic::EnumType>(context_.compiler.environment().types, node.type, semantic::TypeKind::Enum);
+
     if (!enumeration) return ir::ValueId::invalid();
     const auto *variant = enumeration->get_variant(member->member.text);
     if (!variant || variant->payload.size() != node.arguments.size()) return ir::ValueId::invalid();
@@ -94,34 +96,108 @@ ir::ValueId Lowering::lower_call(const hir::CallExpression &node) {
 }
 
 ir::ValueId Lowering::lower_struct_literal(const hir::StructLiteral &node) {
+
+  const auto *semantic_struct = semantic::get_type_definition<semantic::StructType>(context_.compiler.environment().types, node.type, semantic::TypeKind::Struct);
+
+  if (!semantic_struct) return ir::ValueId::invalid();
+
   const auto type = lower_type(node.type);
   if (!type.is_valid()) return ir::ValueId::invalid();
+
   const auto &ir_type = context_.ir.get_global().get_type(type);
   if (ir_type.kind != ir::TypeKind::Struct) return ir::ValueId::invalid();
+
   const auto &struct_type = static_cast<const ir::StructType &>(ir_type);
   ir::IRContext structure_context(context_.ir.get_program(), struct_type.module);
   const auto &structure = structure_context.get_struct(struct_type.id);
 
   std::vector<ir::ValueId> operands(structure.fields.size(), ir::ValueId::invalid());
+
   for (const auto &field : node.fields) {
     const auto found =
         std::find_if(structure.fields.begin(), structure.fields.end(), [&](const ir::StructField &candidate) { return context_.ir.get_global().get_string(candidate.name) == field.name.text; });
+
     if (found == structure.fields.end()) return ir::ValueId::invalid();
+
     const size_t index = static_cast<size_t>(std::distance(structure.fields.begin(), found));
     if (operands[index].is_valid()) return ir::ValueId::invalid();
+
     operands[index] = lower_expression(field.value);
     if (!operands[index].is_valid()) return ir::ValueId::invalid();
   }
+
   for (const auto value : operands)
     if (!value.is_valid()) return ir::ValueId::invalid();
 
   const auto result = context_.ir.create_value(type);
   if (!result.is_valid()) return ir::ValueId::invalid();
+
   emit(ir::InstructionKind::MakeStruct, result, std::move(operands));
   return result;
 }
 
+ir::ValueId Lowering::lower_struct_field_access(const hir::MemberAccessExpression &node, ir::TypeId lowered_type) {
+  const auto base = context_.hir.expressions.get(node.base);
+  const auto base_type = std::visit([](const auto &expression) { return expression.type; }, base);
+
+  const auto *semantic_struct = semantic::get_type_definition<semantic::StructType>(context_.compiler.environment().types, base_type, semantic::TypeKind::Struct);
+
+  if (!semantic_struct) return ir::ValueId::invalid();
+
+  const auto &struct_type = static_cast<const ir::StructType &>(context_.ir.get_global().get_type(lowered_type));
+
+  ir::IRContext structure_context(context_.ir.get_program(), struct_type.module);
+  const auto &structure = structure_context.get_struct(struct_type.id);
+
+  const auto found = std::find_if(structure.fields.begin(), structure.fields.end(), [&](const ir::StructField &field) { return context_.ir.get_global().get_string(field.name) == node.member.text; });
+
+  if (found == structure.fields.end()) return ir::ValueId::invalid();
+
+  const auto base_value = lower_expression(node.base);
+  if (!base_value.is_valid()) return ir::ValueId::invalid();
+
+  const auto result_type = lower_type(node.type);
+  if (!result_type.is_valid()) return ir::ValueId::invalid();
+
+  const auto result = context_.ir.create_value(result_type);
+  if (!result.is_valid()) return ir::ValueId::invalid();
+
+  const auto index = static_cast<int64_t>(std::distance(structure.fields.begin(), found));
+
+  emit(ir::InstructionKind::ExtractField, result, {base_value}, index);
+  return result;
+}
+
+// ir::ValueId Lowering::lower_struct_literal(const hir::StructLiteral &node) {
+//   const auto type = lower_type(node.type);
+//   if (!type.is_valid()) return ir::ValueId::invalid();
+//   const auto &ir_type = context_.ir.get_global().get_type(type);
+//   if (ir_type.kind != ir::TypeKind::Struct) return ir::ValueId::invalid();
+//   const auto &struct_type = static_cast<const ir::StructType &>(ir_type);
+//   ir::IRContext structure_context(context_.ir.get_program(), struct_type.module);
+//   const auto &structure = structure_context.get_struct(struct_type.id);
+
+//   std::vector<ir::ValueId> operands(structure.fields.size(), ir::ValueId::invalid());
+//   for (const auto &field : node.fields) {
+//     const auto found =
+//         std::find_if(structure.fields.begin(), structure.fields.end(), [&](const ir::StructField &candidate) { return context_.ir.get_global().get_string(candidate.name) == field.name.text; });
+//     if (found == structure.fields.end()) return ir::ValueId::invalid();
+//     const size_t index = static_cast<size_t>(std::distance(structure.fields.begin(), found));
+//     if (operands[index].is_valid()) return ir::ValueId::invalid();
+//     operands[index] = lower_expression(field.value);
+//     if (!operands[index].is_valid()) return ir::ValueId::invalid();
+//   }
+//   for (const auto value : operands)
+//     if (!value.is_valid()) return ir::ValueId::invalid();
+
+//   const auto result = context_.ir.create_value(type);
+//   if (!result.is_valid()) return ir::ValueId::invalid();
+//   emit(ir::InstructionKind::MakeStruct, result, std::move(operands));
+//   return result;
+// }
+
 ir::ValueId Lowering::lower_member_access(const hir::MemberAccessExpression &node) {
+
   const auto base = context_.hir.expressions.get(node.base);
   const auto base_type = std::visit([](const auto &expression) { return expression.type; }, base);
 
@@ -130,17 +206,14 @@ ir::ValueId Lowering::lower_member_access(const hir::MemberAccessExpression &nod
 
   const auto &ir_type = context_.ir.get_global().get_type(lowered_type);
 
-  if (ir_type.kind == ir::TypeKind::Enum)
-    return lower_enum_variant_access(node, lowered_type);
+  if (ir_type.kind == ir::TypeKind::Enum) return lower_enum_variant_access(node, lowered_type);
 
-  if (ir_type.kind == ir::TypeKind::Struct)
-    return lower_struct_field_access(node, lowered_type);
+  if (ir_type.kind == ir::TypeKind::Struct) return lower_struct_field_access(node, lowered_type);
 
   return ir::ValueId::invalid();
 }
 
-ir::ValueId Lowering::lower_enum_variant_access(
-    const hir::MemberAccessExpression &node, ir::TypeId lowered_type) {
+ir::ValueId Lowering::lower_enum_variant_access(const hir::MemberAccessExpression &node, ir::TypeId lowered_type) {
   const auto base = context_.hir.expressions.get(node.base);
   const auto base_type = std::visit([](const auto &expression) { return expression.type; }, base);
   const auto *enumeration = get_enum_definition(base_type);
@@ -153,8 +226,7 @@ ir::ValueId Lowering::lower_enum_variant_access(
   for (; variant_index < enumeration->variants.size(); ++variant_index)
     if (enumeration->variants[variant_index].name == variant->name) break;
 
-  const auto &ir_enum =
-      static_cast<const ir::EnumType &>(context_.ir.get_global().get_type(lowered_type));
+  const auto &ir_enum = static_cast<const ir::EnumType &>(context_.ir.get_global().get_type(lowered_type));
   if (variant_index >= ir_enum.variants.size()) return ir::ValueId::invalid();
 
   const auto result_type = lower_type(node.type);
@@ -167,18 +239,12 @@ ir::ValueId Lowering::lower_enum_variant_access(
   return result;
 }
 
-ir::ValueId Lowering::lower_struct_field_access(
-    const hir::MemberAccessExpression &node, ir::TypeId lowered_type) {
-  const auto &struct_type =
-      static_cast<const ir::StructType &>(context_.ir.get_global().get_type(lowered_type));
+ir::ValueId Lowering::lower_struct_field_access(const hir::MemberAccessExpression &node, ir::TypeId lowered_type) {
+  const auto &struct_type = static_cast<const ir::StructType &>(context_.ir.get_global().get_type(lowered_type));
   ir::IRContext structure_context(context_.ir.get_program(), struct_type.module);
   const auto &structure = structure_context.get_struct(struct_type.id);
 
-  const auto found = std::find_if(
-      structure.fields.begin(), structure.fields.end(),
-      [&](const ir::StructField &field) {
-        return context_.ir.get_global().get_string(field.name) == node.member.text;
-      });
+  const auto found = std::find_if(structure.fields.begin(), structure.fields.end(), [&](const ir::StructField &field) { return context_.ir.get_global().get_string(field.name) == node.member.text; });
   if (found == structure.fields.end()) return ir::ValueId::invalid();
 
   const auto base_value = lower_expression(node.base);
@@ -198,9 +264,7 @@ ir::ValueId Lowering::lower_struct_field_access(
 ir::ValueId Lowering::lower_enum_tag(ir::ValueId value) {
   if (!value.is_valid()) return ir::ValueId::invalid();
   const auto enum_type = context_.ir.get_module().values.get(value).type;
-  if (!enum_type.is_valid() ||
-      context_.ir.get_global().get_type(enum_type).kind != ir::TypeKind::Enum)
-    return ir::ValueId::invalid();
+  if (!enum_type.is_valid() || context_.ir.get_global().get_type(enum_type).kind != ir::TypeKind::Enum) return ir::ValueId::invalid();
 
   const auto tag_type = context_.ir.get_global().create_primitive_type(ir::TypeKind::Int32);
   const auto result = context_.ir.create_value(tag_type);
@@ -209,17 +273,12 @@ ir::ValueId Lowering::lower_enum_tag(ir::ValueId value) {
   return result;
 }
 
-ir::ValueId Lowering::lower_enum_payload(ir::ValueId value, ir::ValueId tag,
-                                         int64_t payload_index,
-                                         semantic::TypeId payload_type) {
-  if (!value.is_valid() || !tag.is_valid() || payload_index < 0)
-    return ir::ValueId::invalid();
+ir::ValueId Lowering::lower_enum_payload(ir::ValueId value, ir::ValueId tag, int64_t payload_index, semantic::TypeId payload_type) {
+  if (!value.is_valid() || !tag.is_valid() || payload_index < 0) return ir::ValueId::invalid();
 
   const auto enum_type = context_.ir.get_module().values.get(value).type;
   const auto tag_type = context_.ir.get_module().values.get(tag).type;
-  if (!enum_type.is_valid() ||
-      context_.ir.get_global().get_type(enum_type).kind != ir::TypeKind::Enum ||
-      !tag_type.is_valid() ||
+  if (!enum_type.is_valid() || context_.ir.get_global().get_type(enum_type).kind != ir::TypeKind::Enum || !tag_type.is_valid() ||
       context_.ir.get_global().get_type(tag_type).kind != ir::TypeKind::Int32)
     return ir::ValueId::invalid();
 
@@ -258,19 +317,17 @@ ir::ValueId Lowering::lower_binary(const hir::BinaryExpression &node) {
   emit(kind, result, {lhs, rhs});
   return result;
 }
+
 ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
   const auto condition = lower_expression(node.condition);
   if (!condition.is_valid()) return ir::ValueId::invalid();
 
   const auto then_block = context_.ir.create_block(context_.function);
   const auto else_block = context_.ir.create_block(context_.function);
-  if (!then_block.is_valid() || !else_block.is_valid())
-    return ir::ValueId::invalid();
+  if (!then_block.is_valid() || !else_block.is_valid()) return ir::ValueId::invalid();
 
-  context_.ir.append_instruction(context_.block, ir::InstructionKind::ConditionalBranch,
-                                 ir::ValueId::invalid(), {condition}, {},
-                                 ir::FunctionId::invalid(), ir::ModuleId::invalid(),
-                                 then_block, else_block);
+  context_.ir.append_instruction(context_.block, ir::InstructionKind::ConditionalBranch, ir::ValueId::invalid(), {condition}, {}, ir::FunctionId::invalid(), ir::ModuleId::invalid(), then_block,
+                                 else_block);
 
   context_.block = then_block;
   const auto then_value = lower_expression(node.then_branch);
@@ -278,9 +335,7 @@ ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
   const bool then_terminated = block_terminated(then_end);
 
   context_.block = else_block;
-  const auto else_value = node.else_branch.is_valid()
-                              ? lower_expression(node.else_branch)
-                              : ir::ValueId::invalid();
+  const auto else_value = node.else_branch.is_valid() ? lower_expression(node.else_branch) : ir::ValueId::invalid();
   const auto else_end = context_.block;
   const bool else_terminated = block_terminated(else_end);
 
@@ -293,19 +348,9 @@ ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
   const auto merge_block = context_.ir.create_block(context_.function);
   if (!merge_block.is_valid()) return ir::ValueId::invalid();
 
-  if (!then_terminated) {
-    context_.ir.append_instruction(then_end, ir::InstructionKind::Branch,
-                                   ir::ValueId::invalid(), {}, {},
-                                   ir::FunctionId::invalid(), ir::ModuleId::invalid(),
-                                   merge_block);
-  }
+  if (!then_terminated) { context_.ir.append_instruction(then_end, ir::InstructionKind::Branch, ir::ValueId::invalid(), {}, {}, ir::FunctionId::invalid(), ir::ModuleId::invalid(), merge_block); }
 
-  if (!else_terminated) {
-    context_.ir.append_instruction(else_end, ir::InstructionKind::Branch,
-                                   ir::ValueId::invalid(), {}, {},
-                                   ir::FunctionId::invalid(), ir::ModuleId::invalid(),
-                                   merge_block);
-  }
+  if (!else_terminated) { context_.ir.append_instruction(else_end, ir::InstructionKind::Branch, ir::ValueId::invalid(), {}, {}, ir::FunctionId::invalid(), ir::ModuleId::invalid(), merge_block); }
 
   context_.block = merge_block;
 
@@ -314,8 +359,7 @@ ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
   // the expression value.
   if (then_terminated) return else_value;
   if (else_terminated) return then_value;
-  if (!then_value.is_valid() || !else_value.is_valid())
-    return ir::ValueId::invalid();
+  if (!then_value.is_valid() || !else_value.is_valid()) return ir::ValueId::invalid();
 
   const auto result_type = lower_type(node.type);
   if (!result_type.is_valid()) return ir::ValueId::invalid();
@@ -323,48 +367,41 @@ ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
   const auto result = context_.ir.create_value(result_type);
   if (!result.is_valid()) return ir::ValueId::invalid();
 
-  context_.ir.append_instruction(context_.block, ir::InstructionKind::Phi,
-                                 result, {then_value, else_value}, {},
-                                 ir::FunctionId::invalid(), ir::ModuleId::invalid(),
-                                 then_end, else_end);
+  context_.ir.append_instruction(context_.block, ir::InstructionKind::Phi, result, {then_value, else_value}, {}, ir::FunctionId::invalid(), ir::ModuleId::invalid(), then_end, else_end);
   return result;
 }
 
-
-
 ir::ValueId Lowering::lower_number(const hir::NumberLiteral &node) {
-  auto type=lower_type(node.type);
-  if(!type.is_valid()) return ir::ValueId::invalid();
-  const auto &semantic_type=context_.compiler.environment().types.get(node.type);
-  if(semantic_type.kind==semantic::TypeKind::Primitive) {
-    const auto primitive=static_cast<const semantic::PrimitiveType &>(semantic_type).primitive;
-    if(primitive==semantic::PrimitiveKind::F32 || primitive==semantic::PrimitiveKind::F64) {
-      auto value=context_.ir.create_value(type);
-      emit(ir::InstructionKind::Constant,value,{},std::stod(node.value));
+  auto type = lower_type(node.type);
+  if (!type.is_valid()) return ir::ValueId::invalid();
+  const auto &semantic_type = context_.compiler.environment().types.get(node.type);
+  if (semantic_type.kind == semantic::TypeKind::Primitive) {
+    const auto primitive = static_cast<const semantic::PrimitiveType &>(semantic_type).primitive;
+    if (primitive == semantic::PrimitiveKind::F32 || primitive == semantic::PrimitiveKind::F64) {
+      auto value = context_.ir.create_value(type);
+      emit(ir::InstructionKind::Constant, value, {}, std::stod(node.value));
       return value;
     }
   }
-  auto value=context_.ir.create_value(type);
-  emit(ir::InstructionKind::Constant,value,{},static_cast<int64_t>(std::stoll(node.value,nullptr,0)));
+  auto value = context_.ir.create_value(type);
+  emit(ir::InstructionKind::Constant, value, {}, static_cast<int64_t>(std::stoll(node.value, nullptr, 0)));
   return value;
 }
 
 ir::ValueId Lowering::lower_string(const hir::StringLiteral &node) {
-  auto type=lower_type(node.type);
-  if(!type.is_valid()) return ir::ValueId::invalid();
-  auto value=context_.ir.create_value(type);
-  emit(ir::InstructionKind::Constant,value,{},node.value);
+  auto type = lower_type(node.type);
+  if (!type.is_valid()) return ir::ValueId::invalid();
+  auto value = context_.ir.create_value(type);
+  emit(ir::InstructionKind::Constant, value, {}, node.value);
   return value;
 }
 
 ir::ValueId Lowering::lower_boolean(const hir::BooleanLiteral &node) {
-  auto type=lower_type(node.type);
-  if(!type.is_valid()) return ir::ValueId::invalid();
-  auto value=context_.ir.create_value(type);
-  emit(ir::InstructionKind::Constant,value,{},node.value);
+  auto type = lower_type(node.type);
+  if (!type.is_valid()) return ir::ValueId::invalid();
+  auto value = context_.ir.create_value(type);
+  emit(ir::InstructionKind::Constant, value, {}, node.value);
   return value;
 }
-
-
 
 } // namespace celestia::lowering

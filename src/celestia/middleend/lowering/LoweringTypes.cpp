@@ -45,36 +45,6 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
   return ir::TypeId::invalid();
 }
 
-const semantic::EnumType *Lowering::get_enum_definition(semantic::TypeId id) const {
-  if (!id.is_valid()) return nullptr;
-
-  const auto &types = context_.compiler.environment().types;
-  const auto &type = types.get(id);
-
-  if (type.kind == semantic::TypeKind::Enum)
-    return &static_cast<const semantic::EnumType &>(type);
-
-  if (type.kind != semantic::TypeKind::GenericInstance)
-    return nullptr;
-
-  const auto &instance =
-      static_cast<const semantic::GenericInstanceType &>(type);
-  if (!instance.constructor.is_valid()) return nullptr;
-
-  const auto &constructor_type = types.get(instance.constructor);
-  if (constructor_type.kind != semantic::TypeKind::GenericDefinition)
-    return nullptr;
-
-  const auto &constructor =
-      static_cast<const semantic::GenericDeclarationType &>(constructor_type);
-  if (!constructor.definition.is_valid()) return nullptr;
-
-  const auto &definition = types.get(constructor.definition);
-  if (definition.kind != semantic::TypeKind::Enum) return nullptr;
-
-  return &static_cast<const semantic::EnumType &>(definition);
-}
-
 bool Lowering::has_unresolved_generic(semantic::TypeId id) const {
   if (!id.is_valid()) return true;
 
