@@ -141,17 +141,76 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
       const auto &constructor_type = context_.compiler.environment().types.get(instance.constructor);
       if (constructor_type.kind != semantic::TypeKind::GenericDefinition) return ir::TypeId::invalid();
       const auto &constructor = static_cast<const semantic::GenericDeclarationType &>(constructor_type);
-      const auto &symbol = context_.compiler.environment().symbols.get(constructor.symbol);
+      const auto &environment = context_.compiler.environment();
+
+      // Built-in array is a generic constructor without a nominal definition.
+      if (instance.constructor == environment.constructors.array_constructor) {
+        if (instance.arguments.size() != 1) return ir::TypeId::invalid();
+        const auto element_type = lower_type(instance.arguments.front());
+        if (!element_type.is_valid()) return ir::TypeId::invalid();
+        result = global.create_array_type(element_type);
+        if (result.is_valid()) context_.types.emplace(id, result);
+        return result;
+      }
+
+      if (!constructor.definition.is_valid()) return ir::TypeId::invalid();
+      const auto &definition_type = environment.types.get(constructor.definition);
+      const auto &symbol = environment.symbols.get(constructor.symbol);
       name = symbol.name;
+
       std::unordered_map<semantic::TypeId, semantic::TypeId> mapping;
       if (constructor.parameters.size() != instance.arguments.size()) return ir::TypeId::invalid();
       for (size_t i = 0; i < constructor.parameters.size(); ++i) mapping.emplace(constructor.parameters[i], instance.arguments[i]);
-      if (!constructor.definition.is_valid() ||
-          context_.compiler.environment().types.get(constructor.definition).kind != semantic::TypeKind::Struct) {
-        return ir::TypeId::invalid();
+
+      if (definition_type.kind == semantic::TypeKind::Enum) {
+        auto concrete_type_name = [&](auto &&self, semantic::TypeId type_id) -> std::string {
+          const auto &argument_type = environment.types.get(type_id);
+          if (argument_type.kind == semantic::TypeKind::Primitive) {
+            return std::string(semantic::primitive_kind_name(static_cast<const semantic::PrimitiveType &>(argument_type).primitive));
+          }
+          if (argument_type.kind == semantic::TypeKind::Struct) {
+            return environment.symbols.get(static_cast<const semantic::StructType &>(argument_type).symbol).name;
+          }
+          if (argument_type.kind == semantic::TypeKind::Enum) {
+            return environment.symbols.get(static_cast<const semantic::EnumType &>(argument_type).symbol).name;
+          }
+          if (argument_type.kind == semantic::TypeKind::GenericInstance) {
+            const auto &nested = static_cast<const semantic::GenericInstanceType &>(argument_type);
+            const auto &nested_wrapper = environment.types.get(nested.constructor);
+            if (nested_wrapper.kind != semantic::TypeKind::GenericDefinition) return "type";
+            const auto &nested_generic = static_cast<const semantic::GenericDeclarationType &>(nested_wrapper);
+            std::string nested_name = environment.symbols.get(nested_generic.symbol).name;
+            for (auto argument : nested.arguments) nested_name += "_" + self(self, argument);
+            return nested_name;
+          }
+          return "type";
+        };
+
+        for (const auto argument : instance.arguments) name += "_" + concrete_type_name(concrete_type_name, argument);
+        const auto enum_id = global.create_enum_type(context_.ir.module_id, global.intern_string(name));
+        if (!enum_id.is_valid()) return ir::TypeId::invalid();
+        context_.types.emplace(id, enum_id);
+
+        const auto &enumeration = static_cast<const semantic::EnumType &>(definition_type);
+        auto &ir_enum = static_cast<ir::EnumType &>(global.get_type(enum_id));
+        if (ir_enum.variants.empty()) {
+          for (const auto &variant : enumeration.variants) {
+            ir::EnumVariant lowered_variant;
+            lowered_variant.name = global.intern_string(variant.name);
+            for (const auto payload : variant.payload) {
+              const auto concrete_payload = substitute(substitute, payload, mapping);
+              const auto lowered_payload = lower_type(concrete_payload);
+              if (!lowered_payload.is_valid()) return ir::TypeId::invalid();
+              lowered_variant.payload.push_back(lowered_payload);
+            }
+            ir_enum.variants.push_back(std::move(lowered_variant));
+          }
+        }
+        return enum_id;
       }
-      const auto &definition = static_cast<const semantic::StructType &>(
-          context_.compiler.environment().types.get(constructor.definition));
+
+      if (definition_type.kind != semantic::TypeKind::Struct) return ir::TypeId::invalid();
+      const auto &definition = static_cast<const semantic::StructType &>(definition_type);
       for (const auto &member : definition.members) {
         members.emplace_back(member.name, substitute(substitute, member.type, mapping));
       }
