@@ -29,6 +29,7 @@ private:
   std::size_t loop_depth = 0;
   FlowAnalyzer flow_analyzer;
 
+  bool register_generic_parameters(std::vector<hir::GenericParameter> &parameters, SourceSlice slice);
   TypeId declare_generic_type(SymbolId symbol, TypeId definition, std::vector<hir::GenericParameter> &parameters, SourceSlice slice);
   TypeId current_function() const;
   TypeId check_declaration(hir::DeclId id);
