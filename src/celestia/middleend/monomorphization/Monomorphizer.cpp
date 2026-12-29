@@ -113,8 +113,16 @@ void hash_type(StableHasher &hasher, semantic::TypeId id, const CompilerEnvironm
     break;
   }
   case semantic::TypeKind::Generic: {
+    const auto &parameter = static_cast<const semantic::GenericParameterType &>(type);
+    hash_symbol(hasher, environment.symbols.get(parameter.symbol), environment);
+    break;
+  }
+  case semantic::TypeKind::GenericDefinition: {
     const auto &generic = static_cast<const semantic::GenericDeclarationType &>(type);
     hash_symbol(hasher, environment.symbols.get(generic.symbol), environment);
+    hasher.add_u64(generic.parameters.size());
+    for (const auto parameter : generic.parameters) hash_type(hasher, parameter, environment);
+    hash_type(hasher, generic.definition, environment);
     break;
   }
   }
@@ -143,7 +151,7 @@ std::string display_type_name(semantic::TypeId id, const CompilerEnvironment &en
   if (type.kind == semantic::TypeKind::GenericInstance) {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
     const auto &constructor_type = environment.types.get(instance.constructor);
-    if (constructor_type.kind != semantic::TypeKind::Generic) return "type";
+    if (constructor_type.kind != semantic::TypeKind::GenericDefinition) return "type";
     const auto &symbol = environment.symbols.get(static_cast<const semantic::GenericDeclarationType &>(constructor_type).symbol);
     std::string result = symbol.name + "_";
     for (std::size_t i = 0; i < instance.arguments.size(); ++i) {
@@ -503,7 +511,7 @@ semantic::SymbolId generic_callee(const hir::HIR &program, hir::ExprId id) {
 bool is_concrete_type(semantic::TypeId id, const semantic::TypeManager &types) {
   if (!id.is_valid()) return false;
   const auto &type = types.get(id);
-  if (type.kind == semantic::TypeKind::Generic) return false;
+  if (type.kind == semantic::TypeKind::Generic || type.kind == semantic::TypeKind::GenericDefinition) return false;
   if (type.kind == semantic::TypeKind::GenericInstance) {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
     return std::all_of(instance.arguments.begin(), instance.arguments.end(), [&](semantic::TypeId argument) { return is_concrete_type(argument, types); });
@@ -687,8 +695,12 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     for (std::size_t i = 0; i < original.generic_parameters.size() && i < instantiation.arguments.size(); ++i) substitutions[original.generic_parameters[i].type] = instantiation.arguments[i];
 
     const auto &source_type = environment.types.get(original.type);
-    if (source_type.kind != semantic::TypeKind::Function) continue;
-    const auto &function_type = static_cast<const semantic::FunctionType &>(source_type);
+    semantic::TypeId function_definition = original.type;
+    if (source_type.kind == semantic::TypeKind::GenericDefinition) {
+      function_definition = static_cast<const semantic::GenericDeclarationType &>(source_type).definition;
+    }
+    if (!function_definition.is_valid() || environment.types.get(function_definition).kind != semantic::TypeKind::Function) continue;
+    const auto &function_type = static_cast<const semantic::FunctionType &>(environment.types.get(function_definition));
     std::vector<semantic::TypeId> parameter_types;
     for (const auto parameter : function_type.params) parameter_types.push_back(substitute_type(parameter, substitutions, environment.types));
     const auto return_type = substitute_type(function_type.return_type, substitutions, environment.types);
