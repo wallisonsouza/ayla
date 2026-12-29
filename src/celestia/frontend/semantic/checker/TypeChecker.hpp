@@ -56,7 +56,7 @@ private:
   TypeId check_binary(hir::BinaryExpression &node);
   TypeId check_call(hir::CallExpression &node);
   TypeId check_generic_application(hir::GenericApplicationExpression &node);
-  TypeId substitute_generic_type(TypeId type, std::vector<TypeId> &parameters, std::vector<TypeId> &arguments);
+  TypeId substitute_generic_type(TypeId type, const std::vector<TypeId> &parameters, const std::vector<TypeId> &arguments);
   TypeId check_enum_constructor(hir::CallExpression &node, hir::MemberAccessExpression &member, TypeId enum_id);
   TypeId check_block(hir::BlockExpression &node, ExpectedType expected);
   TypeId check_array(hir::ArrayLiteral &node, ExpectedType expected);

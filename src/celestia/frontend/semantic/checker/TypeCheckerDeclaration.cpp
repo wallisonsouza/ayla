@@ -45,9 +45,7 @@ void TypeChecker::declare_function_type(hir::FunctionDeclaration &node) {
 
   auto &env = context.get_env();
   auto &types = env.types;
-  const TypeId definition = node.generic_parameters.empty()
-      ? types.get_or_create(node.symbol, TypeKind::Function)
-      : types.get_or_create_definition(node.symbol, TypeKind::Function);
+  const TypeId definition = node.generic_parameters.empty() ? types.get_or_create(node.symbol, TypeKind::Function) : types.get_or_create_definition(node.symbol, TypeKind::Function);
 
   node.type = declare_generic_type(node.symbol, definition, node.generic_parameters, node.info.slice);
   if (node.type.is_valid()) env.symbols.get(node.symbol).type = node.type;
@@ -59,9 +57,7 @@ TypeId TypeChecker::check_function_type(hir::FunctionDeclaration &node) {
   auto &types = context.get_env().types;
   TypeId definition = node.type;
   const auto &declared = types.get(node.type);
-  if (declared.kind == TypeKind::GenericDefinition) {
-    definition = static_cast<const GenericDeclarationType &>(declared).definition;
-  }
+  if (declared.kind == TypeKind::GenericDefinition) { definition = static_cast<const GenericDeclarationType &>(declared).definition; }
 
   if (!definition.is_valid() || types.get(definition).kind != TypeKind::Function) {
     diagnostics::report_invalid_type(context, node.info.slice, "function has an invalid predeclared definition");
@@ -98,9 +94,7 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
   auto &types = context.get_env().types;
   TypeId definition = node.type;
   const auto &declared = types.get(node.type);
-  if (declared.kind == TypeKind::GenericDefinition) {
-    definition = static_cast<const GenericDeclarationType &>(declared).definition;
-  }
+  if (declared.kind == TypeKind::GenericDefinition) { definition = static_cast<const GenericDeclarationType &>(declared).definition; }
   if (!definition.is_valid() || types.get(definition).kind != TypeKind::Function) return TypeId::invalid();
 
   auto &function = static_cast<FunctionType &>(types.get(definition));
@@ -127,8 +121,7 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
     function.return_state = ReturnTypeState::Inferred;
   }
   if (flow.falls_through && function.return_type.is_valid() && function.return_type != context.get_env().builtins.void_type) {
-    const SourceSlice incomplete_path_slice =
-        flow.missing_return_slice.end.offset > flow.missing_return_slice.begin.offset ? flow.missing_return_slice : node.name.info.slice;
+    const SourceSlice incomplete_path_slice = flow.missing_return_slice.end.offset > flow.missing_return_slice.begin.offset ? flow.missing_return_slice : node.name.info.slice;
     diagnostics::report_missing_return(context, node.name.info.slice, incomplete_path_slice, node.symbol);
   }
 
@@ -141,9 +134,7 @@ TypeId TypeChecker::check_struct_type(hir::StructDeclaration &node) {
   auto &env = context.get_env();
   TypeId definition = node.type;
   const auto &declared = env.types.get(node.type);
-  if (declared.kind == TypeKind::GenericDefinition) {
-    definition = static_cast<const GenericDeclarationType &>(declared).definition;
-  }
+  if (declared.kind == TypeKind::GenericDefinition) { definition = static_cast<const GenericDeclarationType &>(declared).definition; }
   if (!definition.is_valid() || env.types.get(definition).kind != TypeKind::Struct) {
     diagnostics::report_invalid_type(context, node.info.slice, "struct has an invalid predeclared definition");
     return TypeId::invalid();
@@ -199,9 +190,7 @@ TypeId TypeChecker::check_enum_type(hir::EnumDeclaration &node) {
   auto &env = context.get_env();
   TypeId definition = node.type;
   const auto &declared = env.types.get(node.type);
-  if (declared.kind == TypeKind::GenericDefinition) {
-    definition = static_cast<const GenericDeclarationType &>(declared).definition;
-  }
+  if (declared.kind == TypeKind::GenericDefinition) { definition = static_cast<const GenericDeclarationType &>(declared).definition; }
   if (!definition.is_valid() || env.types.get(definition).kind != TypeKind::Enum) {
     diagnostics::report_invalid_type(context, node.info.slice, "enum has an invalid predeclared definition");
     return TypeId::invalid();

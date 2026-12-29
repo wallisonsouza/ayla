@@ -78,9 +78,8 @@ void TypeChecker::declare_types(const std::vector<hir::DeclId> &declarations) {
           } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
             declare_enum_type(node);
           } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
-            declare_generic_type(node);
-          } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration> ||
-                               std::is_same_v<T, hir::ImplementationDeclaration>) {
+            // declare_generic_type(node);
+          } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration> || std::is_same_v<T, hir::ImplementationDeclaration>) {
             declare_types(node.members);
           }
         },
@@ -131,9 +130,7 @@ TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
   // Pass 3: check function bodies, initializers and module-level code.
   check_declarations(node.declarations);
 
-  if (node.module.is_valid()) {
-    context.get_env().modules.get(node.module).add_state(module::ModuleState::Checked);
-  }
+  if (node.module.is_valid()) { context.get_env().modules.get(node.module).add_state(module::ModuleState::Checked); }
 
   return context.get_env().builtins.void_type;
 }
