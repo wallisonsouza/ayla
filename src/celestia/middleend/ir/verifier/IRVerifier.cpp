@@ -398,6 +398,19 @@ std::vector<std::string> IRVerifier::verify() const {
   std::vector<std::string> errors;
   const auto &modules = program_.get_modules();
 
+  for (size_t type_index = 0; type_index < program_.get_global().type_count(); ++type_index) {
+    const auto &type = program_.get_global().get_type(TypeId{static_cast<uint32_t>(type_index)});
+    if (type.kind == TypeKind::Enum) {
+      const auto &enumeration = static_cast<const EnumType &>(type);
+      for (const auto &variant : enumeration.variants) {
+        for (const auto payload_type : variant.payload) {
+          if (!payload_type.is_valid() || payload_type.index() >= program_.get_global().type_count())
+            errors.push_back("enum " + program_.get_global().get_string(enumeration.name) + " has a variant with an invalid payload type");
+        }
+      }
+    }
+  }
+
   for (size_t module_index = 0; module_index < modules.size(); ++module_index) {
     if (!modules[module_index]) {
       errors.push_back("program contains a null module");
