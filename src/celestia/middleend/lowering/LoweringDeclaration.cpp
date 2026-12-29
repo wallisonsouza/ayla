@@ -146,7 +146,15 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
       std::unordered_map<semantic::TypeId, semantic::TypeId> mapping;
       if (constructor.parameters.size() != instance.arguments.size()) return ir::TypeId::invalid();
       for (size_t i = 0; i < constructor.parameters.size(); ++i) mapping.emplace(constructor.parameters[i], instance.arguments[i]);
-      for (const auto &[member_name, member_type] : constructor.members) members.emplace_back(member_name, substitute(substitute, member_type, mapping));
+      if (!constructor.definition.is_valid() ||
+          context_.compiler.environment().types.get(constructor.definition).kind != semantic::TypeKind::Struct) {
+        return ir::TypeId::invalid();
+      }
+      const auto &definition = static_cast<const semantic::StructType &>(
+          context_.compiler.environment().types.get(constructor.definition));
+      for (const auto &member : definition.members) {
+        members.emplace_back(member.name, substitute(substitute, member.type, mapping));
+      }
       // Build mangled names from the semantic type structure, never from TypeId.
       // TypeIds are allocation-order dependent and make names such as Pair_96_97.
       auto concrete_type_name = [&](auto &&self, semantic::TypeId type_id) -> std::string {
