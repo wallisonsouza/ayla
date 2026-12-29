@@ -332,15 +332,28 @@ TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::Membe
   const EnumVariant *variant = resolve_enum_variant(enum_id, member.member.text, member.member.info.slice, member.symbol);
   if (!variant) return TypeId::invalid();
 
-  if (variant->payload.size() != node.arguments.size()) {
+  std::vector<TypeId> payload_types = variant->payload;
+  const auto &enum_base = context.get_env().types.get(enum_id);
+  if (enum_base.kind == TypeKind::GenericInstance) {
+    const auto &instance = static_cast<const GenericInstanceType &>(enum_base);
+    const auto &generic_base = context.get_env().types.get(instance.constructor);
+    if (generic_base.kind != TypeKind::GenericDefinition) return TypeId::invalid();
+    const auto &generic = static_cast<const GenericDeclarationType &>(generic_base);
+    for (auto &payload : payload_types) {
+      payload = substitute_generic_type(payload, generic.parameters, instance.arguments);
+      if (!payload.is_valid()) return TypeId::invalid();
+    }
+  }
+
+  if (payload_types.size() != node.arguments.size()) {
     diagnostics::report_invalid_type(context, node.info.slice,
-                                     "enum variant '" + variant->name + "' expects " + std::to_string(variant->payload.size()) + " argument(s), found " + std::to_string(node.arguments.size()));
+        "enum variant '" + variant->name + "' expects " + std::to_string(payload_types.size()) +
+        " argument(s), found " + std::to_string(node.arguments.size()));
     return TypeId::invalid();
   }
 
   for (size_t i = 0; i < node.arguments.size(); ++i) {
-    const TypeId expected = variant->payload[i];
-
+    const TypeId expected = payload_types[i];
     const TypeId actual = check_expression(node.arguments[i], ExpectedType{expected, node.info.slice});
     if (!actual.is_valid()) return TypeId::invalid();
 
