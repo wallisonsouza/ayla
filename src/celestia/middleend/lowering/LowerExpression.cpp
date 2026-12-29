@@ -53,6 +53,41 @@ ir::ValueId Lowering::lower_identifier(const hir::IdentifierExpression &node) {
 }
 
 ir::ValueId Lowering::lower_call(const hir::CallExpression &node) {
+  // Enum constructors are represented as calls in HIR but do not refer to
+  // FunctionDeclarations. Their callee is a MemberAccess on an enum type.
+  if (!node.symbol.is_valid()) {
+    const auto *member = std::get_if<hir::MemberAccessExpression>(&context_.hir.expressions.get(node.callee));
+    if (!member) return ir::ValueId::invalid();
+
+    const auto &semantic_type = context_.compiler.environment().types.get(node.type);
+    if (semantic_type.kind != semantic::TypeKind::Enum) return ir::ValueId::invalid();
+    const auto &enumeration = static_cast<const semantic::EnumType &>(semantic_type);
+    const auto *variant = enumeration.get_variant(member->member.text);
+    if (!variant || variant->payload.size() != node.arguments.size()) return ir::ValueId::invalid();
+
+    const auto result_type = lower_type(node.type);
+    if (!result_type.is_valid()) return ir::ValueId::invalid();
+    const auto &ir_enum = static_cast<const ir::EnumType &>(context_.ir.get_global().get_type(result_type));
+
+    size_t variant_index = 0;
+    for (; variant_index < enumeration.variants.size(); ++variant_index)
+      if (enumeration.variants[variant_index].name == variant->name) break;
+    if (variant_index >= ir_enum.variants.size()) return ir::ValueId::invalid();
+
+    std::vector<ir::ValueId> payload;
+    payload.reserve(node.arguments.size());
+    for (const auto argument : node.arguments) {
+      const auto value = lower_expression(argument);
+      if (!value.is_valid()) return ir::ValueId::invalid();
+      payload.push_back(value);
+    }
+
+    const auto result = context_.ir.create_value(result_type);
+    if (!result.is_valid()) return ir::ValueId::invalid();
+    emit(ir::InstructionKind::MakeEnum, result, std::move(payload), static_cast<int64_t>(variant_index));
+    return result;
+  }
+
   const auto function = context_.compiler.find_ir_function(node.symbol);
   if (!function.module.is_valid() || !function.function.is_valid()) return ir::ValueId::invalid();
   std::vector<ir::ValueId> arguments;
@@ -104,6 +139,29 @@ ir::ValueId Lowering::lower_member_access(const hir::MemberAccessExpression &nod
   const auto lowered_type = lower_type(base_type);
   if (!lowered_type.is_valid()) return ir::ValueId::invalid();
   const auto &ir_type = context_.ir.get_global().get_type(lowered_type);
+
+  // A payload-free enum variant is a value, not a field extraction.
+  if (ir_type.kind == ir::TypeKind::Enum) {
+    const auto &semantic_type = context_.compiler.environment().types.get(base_type);
+    if (semantic_type.kind != semantic::TypeKind::Enum) return ir::ValueId::invalid();
+    const auto &enumeration = static_cast<const semantic::EnumType &>(semantic_type);
+    const auto *variant = enumeration.get_variant(node.member.text);
+    if (!variant || !variant->payload.empty()) return ir::ValueId::invalid();
+
+    size_t variant_index = 0;
+    for (; variant_index < enumeration.variants.size(); ++variant_index)
+      if (enumeration.variants[variant_index].name == variant->name) break;
+    const auto &ir_enum = static_cast<const ir::EnumType &>(ir_type);
+    if (variant_index >= ir_enum.variants.size()) return ir::ValueId::invalid();
+
+    const auto result_type = lower_type(node.type);
+    if (!result_type.is_valid()) return ir::ValueId::invalid();
+    const auto result = context_.ir.create_value(result_type);
+    if (!result.is_valid()) return ir::ValueId::invalid();
+    emit(ir::InstructionKind::MakeEnum, result, {}, static_cast<int64_t>(variant_index));
+    return result;
+  }
+
   if (ir_type.kind != ir::TypeKind::Struct) return ir::ValueId::invalid();
 
   const auto &struct_type = static_cast<const ir::StructType &>(ir_type);
