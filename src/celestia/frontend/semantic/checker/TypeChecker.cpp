@@ -63,29 +63,6 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
       hir_.declarations.get(id));
 }
 
-void TypeChecker::declare_types(const std::vector<hir::DeclId> &declarations) {
-  for (const auto id : declarations) {
-    if (!id.is_valid() || hir_.is_invalid(id)) continue;
-
-    std::visit(
-        [this](auto &node) {
-          using T = std::decay_t<decltype(node)>;
-
-          if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
-            declare_function_type(node);
-          } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
-            declare_struct_type(node);
-          } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
-            declare_enum_type(node);
-          } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
-            // declare_generic_type(node);
-          } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration> || std::is_same_v<T, hir::ImplementationDeclaration>) {
-            declare_types(node.members);
-          }
-        },
-        hir_.declarations.get(id));
-  }
-}
 
 void TypeChecker::check_types(const std::vector<hir::DeclId> &declarations) {
   for (const auto id : declarations) {
