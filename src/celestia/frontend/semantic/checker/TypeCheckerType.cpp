@@ -35,7 +35,7 @@ TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
             return TypeId::invalid();
           }
           const auto &base = context.get_env().types.get(constructor);
-          if (base.kind != TypeKind::Generic) {
+          if (base.kind != TypeKind::GenericDefinition) {
             diagnostics::report_invalid_type(context, node.info.slice, "type '" + node.path.get_str() + "' is not generic");
             return TypeId::invalid();
           }
