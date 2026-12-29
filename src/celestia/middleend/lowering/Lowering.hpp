@@ -37,6 +37,8 @@ private:
   ir::ValueId lower_call(const hir::CallExpression &node);
   ir::ValueId lower_struct_literal(const hir::StructLiteral &node);
   ir::ValueId lower_member_access(const hir::MemberAccessExpression &node);
+  ir::ValueId lower_enum_variant_access(const hir::MemberAccessExpression &node, ir::TypeId lowered_type);
+  ir::ValueId lower_struct_field_access(const hir::MemberAccessExpression &node, ir::TypeId lowered_type);
   ir::ValueId lower_enum_tag(ir::ValueId value);
   ir::ValueId lower_enum_payload(ir::ValueId value, ir::ValueId tag,
                                  int64_t payload_index, semantic::TypeId payload_type);
