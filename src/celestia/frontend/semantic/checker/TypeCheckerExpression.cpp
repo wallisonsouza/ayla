@@ -30,43 +30,49 @@ TypeId TypeChecker::substitute_generic_type(TypeId type, const std::vector<TypeI
 }
 
 TypeId TypeChecker::check_generic_application(hir::GenericApplicationExpression &node) {
-  const TypeId base_type = check_expression(node.expression);
-  if (!base_type.is_valid()) return TypeId::invalid();
+  const TypeId declaration_id = check_expression(node.expression);
+  if (!declaration_id.is_valid()) return TypeId::invalid();
 
-  const auto &base = context.get_env().types.get(base_type);
-  if (base.kind != TypeKind::Function) {
-    diagnostics::report_invalid_type(context, node.info.slice, "generic arguments can only be applied to a generic function");
+  const auto &declared = context.get_env().types.get(declaration_id);
+  if (declared.kind != TypeKind::GenericDefinition) {
+    diagnostics::report_invalid_type(context, node.info.slice, "generic arguments require a generic declaration");
     return TypeId::invalid();
   }
 
-  const auto &function = static_cast<const FunctionType &>(base);
-  if (function.generic_parameters.size() != node.arguments.size()) {
-    diagnostics::report_invalid_type(context, node.info.slice,
-                                     "wrong number of generic arguments: expected " + std::to_string(function.generic_parameters.size()) + ", found " + std::to_string(node.arguments.size()));
-    return TypeId::invalid();
-  }
-  if (function.generic_parameters.empty()) {
-    diagnostics::report_invalid_type(context, node.info.slice, "function is not generic");
+  const auto &generic = static_cast<const GenericDeclarationType &>(declared);
+  if (generic.parameters.size() != node.arguments.size()) {
+    diagnostics::report_invalid_type(
+        context, node.info.slice,
+        "wrong number of generic arguments: expected " + std::to_string(generic.parameters.size()) +
+            ", found " + std::to_string(node.arguments.size()));
     return TypeId::invalid();
   }
 
   std::vector<TypeId> arguments;
   arguments.reserve(node.arguments.size());
-  for (hir::TypeExprId argument : node.arguments) {
-    TypeId argument_type = resolve_type(argument);
-    if (!argument_type.is_valid()) return TypeId::invalid();
-    arguments.push_back(argument_type);
+  for (const auto argument : node.arguments) {
+    const TypeId type = resolve_type(argument);
+    if (!type.is_valid()) return TypeId::invalid();
+    arguments.push_back(type);
   }
 
+  if (!generic.definition.is_valid()) return TypeId::invalid();
+  const auto &definition = context.get_env().types.get(generic.definition);
+  if (definition.kind != TypeKind::Function) {
+    diagnostics::report_invalid_type(context, node.info.slice, "explicit generic application is currently supported only for functions");
+    return TypeId::invalid();
+  }
+
+  const auto &function = static_cast<const FunctionType &>(definition);
   std::vector<TypeId> parameters;
   parameters.reserve(function.params.size());
-  for (TypeId parameter : function.params) {
-    TypeId replacement = substitute_generic_type(parameter, function.generic_parameters, arguments);
+  for (const TypeId parameter : function.params) {
+    const TypeId replacement = substitute_generic_type(parameter, generic.parameters, arguments);
     if (!replacement.is_valid()) return TypeId::invalid();
     parameters.push_back(replacement);
   }
 
-  TypeId return_type = substitute_generic_type(function.return_type, function.generic_parameters, arguments);
+  const TypeId return_type = substitute_generic_type(function.return_type, generic.parameters, arguments);
   if (!return_type.is_valid()) return TypeId::invalid();
   return context.get_env().types.create_function(std::move(parameters), return_type);
 }
@@ -74,30 +80,42 @@ TypeId TypeChecker::check_generic_application(hir::GenericApplicationExpression 
 TypeId TypeChecker::get_member_type(TypeId type, std::string_view name) {
   if (!type.is_valid()) return TypeId::invalid();
   const auto &base = context.get_env().types.get(type);
-  switch (base.kind) {
-  case TypeKind::Struct: return static_cast<const StructType &>(base).get_member(std::string(name));
-  case TypeKind::Object: return static_cast<const ObjectType &>(base).get_member(std::string(name));
-  case TypeKind::GenericInstance: {
-    const auto &instance = static_cast<const GenericInstanceType &>(base);
-    const auto &constructor = context.get_env().types.get(instance.constructor);
-    if (constructor.kind != TypeKind::Generic) return TypeId::invalid();
-    const auto &generic = static_cast<const GenericDeclarationType &>(constructor);
-    for (const auto &[member_name, member_type] : generic.parameters) {
-      if (member_name == name) return substitute_generic_type(member_type, generic.parameters, instance.arguments);
-    }
-    return TypeId::invalid();
+
+  if (base.kind == TypeKind::Struct) {
+    return static_cast<const StructType &>(base).get_member(std::string(name));
   }
-  default: return TypeId::invalid();
+  if (base.kind == TypeKind::Object) {
+    return static_cast<const ObjectType &>(base).get_member(std::string(name));
   }
+  if (base.kind != TypeKind::GenericInstance) return TypeId::invalid();
+
+  const auto &instance = static_cast<const GenericInstanceType &>(base);
+  const auto &constructor = context.get_env().types.get(instance.constructor);
+  if (constructor.kind != TypeKind::GenericDefinition) return TypeId::invalid();
+
+  const auto &generic = static_cast<const GenericDeclarationType &>(constructor);
+  if (!generic.definition.is_valid() || context.get_env().types.get(generic.definition).kind != TypeKind::Struct) return TypeId::invalid();
+
+  const auto &structure = static_cast<const StructType &>(context.get_env().types.get(generic.definition));
+  const TypeId member_type = structure.get_member(std::string(name));
+  if (!member_type.is_valid()) return TypeId::invalid();
+  return substitute_generic_type(member_type, generic.parameters, instance.arguments);
 }
 
 const EnumVariant *TypeChecker::resolve_enum_variant(TypeId type, std::string_view name, SourceSlice slice, SymbolId &symbol) {
   if (!type.is_valid()) return nullptr;
 
   const auto &base = context.get_env().types.get(type);
-  if (base.kind != TypeKind::Enum) return nullptr;
+  TypeId definition = type;
+  if (base.kind == TypeKind::GenericInstance) {
+    const auto &instance = static_cast<const GenericInstanceType &>(base);
+    const auto &constructor = context.get_env().types.get(instance.constructor);
+    if (constructor.kind != TypeKind::GenericDefinition) return nullptr;
+    definition = static_cast<const GenericDeclarationType &>(constructor).definition;
+  }
+  if (!definition.is_valid() || context.get_env().types.get(definition).kind != TypeKind::Enum) return nullptr;
 
-  const auto &enum_type = static_cast<const EnumType &>(base);
+  const auto &enum_type = static_cast<const EnumType &>(context.get_env().types.get(definition));
   const EnumVariant *variant = enum_type.get_variant(std::string(name));
   if (!variant) {
     diagnostics::report_invalid_type(context, slice, "enum '" + diagnostics::describe_type(context, type) + "' has no variant named '" + std::string(name) + "'");
@@ -337,65 +355,61 @@ TypeId TypeChecker::check_enum_constructor(hir::CallExpression &node, hir::Membe
 }
 
 TypeId TypeChecker::check_call(hir::CallExpression &node) {
+  auto &callee_expression = hir_.expressions.get(node.callee);
 
   // Enum constructors are a semantic case of CallExpression, not FunctionTypes.
-  auto &callee_expression = hir_.expressions.get(node.callee);
   if (auto *member = std::get_if<hir::MemberAccessExpression>(&callee_expression)) {
     const TypeId base_type = check_expression(member->base);
     if (!base_type.is_valid()) return TypeId::invalid();
-
     const auto &base = context.get_env().types.get(base_type);
-    if (base.kind == TypeKind::Enum) return check_enum_constructor(node, *member, base_type);
+    if (base.kind == TypeKind::Enum || base.kind == TypeKind::GenericInstance) {
+      SymbolId variant_symbol = SymbolId::invalid();
+      if (resolve_enum_variant(base_type, member->member.text, member->member.info.slice, variant_symbol)) {
+        return check_enum_constructor(node, *member, base_type);
+      }
+    }
   }
 
   const TypeId callee = check_expression(node.callee);
   if (!callee.is_valid()) return TypeId::invalid();
 
-  const auto &base = context.get_env().types.get(callee);
-  if (base.kind != TypeKind::Function) {
+  auto &types = context.get_env().types;
+  const auto &callee_type = types.get(callee);
+  TypeId function_id = callee;
+  std::vector<TypeId> generic_parameters;
+
+  if (callee_type.kind == TypeKind::GenericDefinition) {
+    const auto &generic = static_cast<const GenericDeclarationType &>(callee_type);
+    if (!generic.definition.is_valid() || types.get(generic.definition).kind != TypeKind::Function) {
+      diagnostics::report_invalid_type(context, node.info.slice, "called generic declaration is not a function");
+      return TypeId::invalid();
+    }
+    function_id = generic.definition;
+    generic_parameters = generic.parameters;
+  } else if (callee_type.kind != TypeKind::Function) {
     diagnostics::report_invalid_type(context, node.info.slice, "called expression is not a function");
     return TypeId::invalid();
   }
 
-  const auto &function = static_cast<const FunctionType &>(base);
-
-  // Keep the source location of each explicit generic argument available
-  // while checking the specialized value arguments.
+  const auto &function = static_cast<const FunctionType &>(types.get(function_id));
   std::vector<SourceSlice> expected_type_slices(node.arguments.size(), node.info.slice);
-  if (auto *generic_application = std::get_if<hir::GenericApplicationExpression>(&callee_expression)) {
-    const TypeId generic_callee = check_expression(generic_application->expression);
-    if (generic_callee.is_valid()) {
-      const auto &generic_callee_type = context.get_env().types.get(generic_callee);
-      if (generic_callee_type.kind == TypeKind::Function) {
-        const auto &generic_function = static_cast<const FunctionType &>(generic_callee_type);
-        std::vector<SourceSlice> generic_argument_slices;
-        generic_argument_slices.reserve(generic_application->arguments.size());
 
-        for (hir::TypeExprId argument : generic_application->arguments) {
-          generic_argument_slices.push_back(std::visit([](const auto &type) { return type.info.slice; }, hir_.types.get(argument)));
-        }
-
-        auto find_generic_source = [&](auto &&self, TypeId pattern) -> SourceSlice {
-          for (size_t i = 0; i < generic_function.generic_parameters.size(); ++i) {
-            if (pattern == generic_function.generic_parameters[i] && i < generic_argument_slices.size()) { return generic_argument_slices[i]; }
-          }
-
-          const auto &pattern_type = context.get_env().types.get(pattern);
-          if (pattern_type.kind != TypeKind::GenericInstance) return SourceSlice::EMPTY;
-
-          const auto &instance = static_cast<const GenericInstanceType &>(pattern_type);
-          for (TypeId argument : instance.arguments) {
-            SourceSlice source = self(self, argument);
-            if (source.end.offset > source.begin.offset) return source;
-          }
-          return SourceSlice::EMPTY;
-        };
-
-        for (size_t i = 0; i < expected_type_slices.size() && i < generic_function.params.size(); ++i) {
-          const SourceSlice source = find_generic_source(find_generic_source, generic_function.params[i]);
-          if (source.end.offset > source.begin.offset) expected_type_slices[i] = source;
-        }
-      }
+  // Explicit type arguments are attached to the call so monomorphization can
+  // specialize the original declaration even though the callee signature is concrete.
+  if (auto *application = std::get_if<hir::GenericApplicationExpression>(&callee_expression)) {
+    node.inferred_generic_arguments.clear();
+    for (const auto argument : application->arguments) {
+      const TypeId type = resolve_type(argument);
+      if (!type.is_valid()) return TypeId::invalid();
+      node.inferred_generic_arguments.push_back(type);
+    }
+    std::vector<SourceSlice> argument_slices;
+    argument_slices.reserve(application->arguments.size());
+    for (const auto argument : application->arguments) {
+      argument_slices.push_back(std::visit([](const auto &type) { return type.info.slice; }, hir_.types.get(argument)));
+    }
+    for (size_t i = 0; i < expected_type_slices.size() && i < argument_slices.size(); ++i) {
+      if (argument_slices[i].end.offset > argument_slices[i].begin.offset) expected_type_slices[i] = argument_slices[i];
     }
   }
 
@@ -404,16 +418,14 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
     return TypeId::invalid();
   }
 
-  // Infer generic arguments from value arguments before checking them against
-  // the specialized parameter types. Otherwise T is treated as a concrete type
-  // and calls such as identity(10) incorrectly report T != int.
-  std::vector<TypeId> generic_arguments(function.generic_parameters.size(), TypeId::invalid());
+  std::vector<TypeId> generic_arguments(generic_parameters.size(), TypeId::invalid());
   std::vector<TypeId> actual_argument_types;
-  if (!function.generic_parameters.empty()) {
+  if (!generic_parameters.empty()) {
     actual_argument_types.reserve(node.arguments.size());
+
     auto infer = [&](auto &&self, TypeId pattern, TypeId actual) -> bool {
-      for (size_t i = 0; i < function.generic_parameters.size(); ++i) {
-        if (pattern != function.generic_parameters[i]) continue;
+      for (size_t i = 0; i < generic_parameters.size(); ++i) {
+        if (pattern != generic_parameters[i]) continue;
         if (!generic_arguments[i].is_valid()) {
           generic_arguments[i] = actual;
           return true;
@@ -421,20 +433,19 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
         return is_same_type(generic_arguments[i], actual);
       }
 
-      const auto &pattern_type = context.get_env().types.get(pattern);
+      const auto &pattern_type = types.get(pattern);
       if (pattern_type.kind == TypeKind::GenericInstance) {
         const auto &pattern_instance = static_cast<const GenericInstanceType &>(pattern_type);
-        const auto &actual_type = context.get_env().types.get(actual);
+        const auto &actual_type = types.get(actual);
         if (actual_type.kind != TypeKind::GenericInstance) return false;
-
         const auto &actual_instance = static_cast<const GenericInstanceType &>(actual_type);
-        if (pattern_instance.constructor != actual_instance.constructor || pattern_instance.arguments.size() != actual_instance.arguments.size()) return false;
-
-        for (size_t i = 0; i < pattern_instance.arguments.size(); ++i)
+        if (pattern_instance.constructor != actual_instance.constructor ||
+            pattern_instance.arguments.size() != actual_instance.arguments.size()) return false;
+        for (size_t i = 0; i < pattern_instance.arguments.size(); ++i) {
           if (!self(self, pattern_instance.arguments[i], actual_instance.arguments[i])) return false;
+        }
         return true;
       }
-
       return is_assignable(pattern, actual);
     };
 
@@ -442,10 +453,10 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
       const TypeId actual = check_expression(node.arguments[i]);
       if (!actual.is_valid()) return TypeId::invalid();
       actual_argument_types.push_back(actual);
-
       if (!infer(infer, function.params[i], actual)) {
-        diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.arguments[i])), function.params[i], actual,
-                                          expected_type_slices[i]);
+        diagnostics::report_type_mismatch(
+            context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.arguments[i])),
+            function.params[i], actual, expected_type_slices[i]);
         return TypeId::invalid();
       }
     }
@@ -456,23 +467,24 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
         return TypeId::invalid();
       }
     }
-
-    // Preserve the inferred types on the call itself so monomorphization can
-    // materialize and bind the corresponding concrete function.
     node.inferred_generic_arguments = generic_arguments;
-  } else {
+  } else if (!std::holds_alternative<hir::GenericApplicationExpression>(callee_expression)) {
     node.inferred_generic_arguments.clear();
   }
 
   std::vector<TypeId> parameter_types;
   parameter_types.reserve(function.params.size());
-  for (TypeId parameter : function.params) {
-    TypeId specialized = function.generic_parameters.empty() ? parameter : substitute_generic_type(parameter, function.generic_parameters, generic_arguments);
+  for (const TypeId parameter : function.params) {
+    const TypeId specialized = generic_parameters.empty()
+        ? parameter
+        : substitute_generic_type(parameter, generic_parameters, generic_arguments);
     if (!specialized.is_valid()) return TypeId::invalid();
     parameter_types.push_back(specialized);
   }
 
-  const TypeId return_type = function.generic_parameters.empty() ? function.return_type : substitute_generic_type(function.return_type, function.generic_parameters, generic_arguments);
+  const TypeId return_type = generic_parameters.empty()
+      ? function.return_type
+      : substitute_generic_type(function.return_type, generic_parameters, generic_arguments);
   if (!return_type.is_valid()) {
     if (function.return_state == ReturnTypeState::Pending) {
       diagnostics::report_invalid_type(context, node.info.slice, "recursive function requires an explicit return type (for example, '-> Int')");
@@ -481,11 +493,11 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   }
 
   for (size_t i = 0; i < node.arguments.size(); ++i) {
-
-    if (!function.generic_parameters.empty()) {
+    if (!generic_parameters.empty()) {
       if (!is_assignable(parameter_types[i], actual_argument_types[i])) {
-        diagnostics::report_type_mismatch(context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.arguments[i])), parameter_types[i], actual_argument_types[i],
-                                          expected_type_slices[i]);
+        diagnostics::report_type_mismatch(
+            context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.arguments[i])),
+            parameter_types[i], actual_argument_types[i], expected_type_slices[i]);
         return TypeId::invalid();
       }
       continue;
