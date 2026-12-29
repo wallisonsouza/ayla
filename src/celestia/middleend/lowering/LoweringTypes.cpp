@@ -8,38 +8,27 @@ namespace celestia::lowering {
 ir::TypeId Lowering::lower_type(semantic::TypeId id) {
   if (!id.is_valid()) return ir::TypeId::invalid();
 
-  if (const auto it = context_.types.find(id); it != context_.types.end())
-    return it->second;
+  if (const auto it = context_.types.find(id); it != context_.types.end()) return it->second;
 
   const auto &type = context_.compiler.environment().types.get(id);
 
-  if (type.kind == semantic::TypeKind::Generic ||
-      type.kind == semantic::TypeKind::GenericDefinition)
-    return ir::TypeId::invalid();
+  if (type.kind == semantic::TypeKind::Generic || type.kind == semantic::TypeKind::GenericDefinition) return ir::TypeId::invalid();
 
-  if (type.kind == semantic::TypeKind::GenericInstance &&
-      has_unresolved_generic(id))
-    return ir::TypeId::invalid();
+  if (type.kind == semantic::TypeKind::GenericInstance && has_unresolved_generic(id)) return ir::TypeId::invalid();
 
   switch (type.kind) {
-  case semantic::TypeKind::Primitive:
-    return lower_primitive_type(id, static_cast<const semantic::PrimitiveType &>(type));
+  case semantic::TypeKind::Primitive: return lower_primitive_type(id, static_cast<const semantic::PrimitiveType &>(type));
 
-  case semantic::TypeKind::Function:
-    return lower_function_type(id, static_cast<const semantic::FunctionType &>(type));
+  case semantic::TypeKind::Function: return lower_function_type(id, static_cast<const semantic::FunctionType &>(type));
 
-  case semantic::TypeKind::Enum:
-    return lower_enum_type(id, static_cast<const semantic::EnumType &>(type));
+  case semantic::TypeKind::Enum: return lower_enum_type(id, static_cast<const semantic::EnumType &>(type));
 
-  case semantic::TypeKind::Struct:
-    return lower_struct_type(id, static_cast<const semantic::StructType &>(type));
+  case semantic::TypeKind::Struct: return lower_struct_type(id, static_cast<const semantic::StructType &>(type));
 
-  case semantic::TypeKind::GenericInstance:
-    return lower_generic_instance_type(id, static_cast<const semantic::GenericInstanceType &>(type));
+  case semantic::TypeKind::GenericInstance: return lower_generic_instance_type(id, static_cast<const semantic::GenericInstanceType &>(type));
 
   case semantic::TypeKind::Generic:
-  case semantic::TypeKind::GenericDefinition:
-    return ir::TypeId::invalid();
+  case semantic::TypeKind::GenericDefinition: return ir::TypeId::invalid();
   }
 
   return ir::TypeId::invalid();
@@ -49,9 +38,7 @@ bool Lowering::has_unresolved_generic(semantic::TypeId id) const {
   if (!id.is_valid()) return true;
 
   const auto &type = context_.compiler.environment().types.get(id);
-  if (type.kind == semantic::TypeKind::Generic ||
-      type.kind == semantic::TypeKind::GenericDefinition)
-    return true;
+  if (type.kind == semantic::TypeKind::Generic || type.kind == semantic::TypeKind::GenericDefinition) return true;
 
   if (type.kind == semantic::TypeKind::GenericInstance) {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
@@ -67,8 +54,7 @@ bool Lowering::has_unresolved_generic(semantic::TypeId id) const {
   return false;
 }
 
-ir::TypeId Lowering::lower_primitive_type(semantic::TypeId id,
-                                           const semantic::PrimitiveType &type) {
+ir::TypeId Lowering::lower_primitive_type(semantic::TypeId id, const semantic::PrimitiveType &type) {
   using P = semantic::PrimitiveKind;
   using I = ir::TypeKind;
 
@@ -97,8 +83,7 @@ ir::TypeId Lowering::lower_primitive_type(semantic::TypeId id,
   return result;
 }
 
-ir::TypeId Lowering::lower_function_type(semantic::TypeId id,
-                                          const semantic::FunctionType &type) {
+ir::TypeId Lowering::lower_function_type(semantic::TypeId id, const semantic::FunctionType &type) {
   std::vector<ir::TypeId> parameters;
   parameters.reserve(type.params.size());
 
@@ -111,20 +96,17 @@ ir::TypeId Lowering::lower_function_type(semantic::TypeId id,
   const auto return_type = lower_type(type.return_type);
   if (!return_type.is_valid()) return ir::TypeId::invalid();
 
-  const auto result = context_.ir.get_global().create_function_type(
-      std::move(parameters), return_type);
+  const auto result = context_.ir.get_global().create_function_type(std::move(parameters), return_type);
   if (result.is_valid()) context_.types.emplace(id, result);
   return result;
 }
 
-ir::TypeId Lowering::lower_enum_type(semantic::TypeId id,
-                                      const semantic::EnumType &type) {
+ir::TypeId Lowering::lower_enum_type(semantic::TypeId id, const semantic::EnumType &type) {
   const auto &environment = context_.compiler.environment();
   const auto &symbol = environment.symbols.get(type.symbol);
   auto &global = context_.ir.get_global();
 
-  const auto result = global.create_enum_type(
-      context_.ir.module_id, global.intern_string(symbol.name));
+  const auto result = global.create_enum_type(context_.ir.module_id, global.intern_string(symbol.name));
   if (!result.is_valid()) return ir::TypeId::invalid();
 
   // Cache before lowering payloads so recursive enum references reuse this type.
@@ -149,14 +131,12 @@ ir::TypeId Lowering::lower_enum_type(semantic::TypeId id,
   return result;
 }
 
-ir::TypeId Lowering::lower_struct_type(semantic::TypeId id,
-                                        const semantic::StructType &type) {
+ir::TypeId Lowering::lower_struct_type(semantic::TypeId id, const semantic::StructType &type) {
   const auto &environment = context_.compiler.environment();
   const auto &symbol = environment.symbols.get(type.symbol);
   auto &global = context_.ir.get_global();
 
-  const auto [struct_id, created] =
-      context_.ir.get_or_create_struct(global.intern_string(symbol.name));
+  const auto [struct_id, created] = context_.ir.get_or_create_struct(global.intern_string(symbol.name));
   if (!struct_id.is_valid()) return ir::TypeId::invalid();
 
   const auto result = global.create_struct_type(context_.ir.module_id, struct_id);
@@ -170,23 +150,19 @@ ir::TypeId Lowering::lower_struct_type(semantic::TypeId id,
       const auto lowered = lower_type(member.type);
       if (!lowered.is_valid()) return ir::TypeId::invalid();
 
-      context_.ir.add_struct_field(
-          struct_id, global.intern_string(member.name), lowered);
+      context_.ir.add_struct_field(struct_id, global.intern_string(member.name), lowered);
     }
   }
 
   return result;
 }
 
-ir::TypeId Lowering::lower_generic_instance_type(
-    semantic::TypeId id, const semantic::GenericInstanceType &type) {
-  const auto &environment = context_.compiler.environment();
+ir::TypeId Lowering::lower_generic_instance_type(semantic::TypeId id, const semantic::GenericInstanceType &type) {
+  auto &environment = context_.compiler.environment();
   const auto &constructor_type = environment.types.get(type.constructor);
-  if (constructor_type.kind != semantic::TypeKind::GenericDefinition)
-    return ir::TypeId::invalid();
+  if (constructor_type.kind != semantic::TypeKind::GenericDefinition) return ir::TypeId::invalid();
 
-  const auto &constructor =
-      static_cast<const semantic::GenericDeclarationType &>(constructor_type);
+  const auto &constructor = static_cast<const semantic::GenericDeclarationType &>(constructor_type);
   auto &global = context_.ir.get_global();
 
   // Built-in array is a generic constructor without a nominal declaration.
@@ -204,17 +180,14 @@ ir::TypeId Lowering::lower_generic_instance_type(
   if (!constructor.definition.is_valid()) return ir::TypeId::invalid();
 
   const auto &definition_type = environment.types.get(constructor.definition);
-  if (constructor.parameters.size() != type.arguments.size())
-    return ir::TypeId::invalid();
+  if (constructor.parameters.size() != type.arguments.size()) return ir::TypeId::invalid();
 
   std::unordered_map<semantic::TypeId, semantic::TypeId> mapping;
-  for (std::size_t i = 0; i < constructor.parameters.size(); ++i)
-    mapping.emplace(constructor.parameters[i], type.arguments[i]);
+  for (std::size_t i = 0; i < constructor.parameters.size(); ++i) mapping.emplace(constructor.parameters[i], type.arguments[i]);
 
   auto substitute = [&](auto &&self, semantic::TypeId source) -> semantic::TypeId {
     if (!source.is_valid()) return semantic::TypeId::invalid();
-    if (const auto found = mapping.find(source); found != mapping.end())
-      return found->second;
+    if (const auto found = mapping.find(source); found != mapping.end()) return found->second;
 
     const auto &source_type = environment.types.get(source);
     if (source_type.kind != semantic::TypeKind::GenericInstance) return source;
@@ -222,46 +195,35 @@ ir::TypeId Lowering::lower_generic_instance_type(
     const auto &nested = static_cast<const semantic::GenericInstanceType &>(source_type);
     std::vector<semantic::TypeId> arguments;
     arguments.reserve(nested.arguments.size());
-    for (const auto argument : nested.arguments)
-      arguments.push_back(self(self, argument));
+    for (const auto argument : nested.arguments) arguments.push_back(self(self, argument));
 
-    return environment.types.get_or_create_generic_instance(
-        nested.constructor, std::move(arguments));
+    return environment.types.get_or_create_generic_instance(nested.constructor, std::move(arguments));
   };
 
   auto concrete_type_name = [&](auto &&self, semantic::TypeId type_id) -> std::string {
     if (!type_id.is_valid()) return "type";
     const auto &argument_type = environment.types.get(type_id);
 
-    if (argument_type.kind == semantic::TypeKind::Primitive) {
-      return std::string(semantic::primitive_kind_name(
-          static_cast<const semantic::PrimitiveType &>(argument_type).primitive));
-    }
+    if (argument_type.kind == semantic::TypeKind::Primitive) { return std::string(semantic::primitive_kind_name(static_cast<const semantic::PrimitiveType &>(argument_type).primitive)); }
 
     if (argument_type.kind == semantic::TypeKind::Struct) {
-      const auto &argument_struct =
-          static_cast<const semantic::StructType &>(argument_type);
+      const auto &argument_struct = static_cast<const semantic::StructType &>(argument_type);
       return environment.symbols.get(argument_struct.symbol).name;
     }
 
     if (argument_type.kind == semantic::TypeKind::Enum) {
-      const auto &argument_enum =
-          static_cast<const semantic::EnumType &>(argument_type);
+      const auto &argument_enum = static_cast<const semantic::EnumType &>(argument_type);
       return environment.symbols.get(argument_enum.symbol).name;
     }
 
     if (argument_type.kind == semantic::TypeKind::GenericInstance) {
-      const auto &nested =
-          static_cast<const semantic::GenericInstanceType &>(argument_type);
+      const auto &nested = static_cast<const semantic::GenericInstanceType &>(argument_type);
       const auto &nested_constructor_type = environment.types.get(nested.constructor);
-      if (nested_constructor_type.kind != semantic::TypeKind::GenericDefinition)
-        return "type";
+      if (nested_constructor_type.kind != semantic::TypeKind::GenericDefinition) return "type";
 
-      const auto &nested_constructor =
-          static_cast<const semantic::GenericDeclarationType &>(nested_constructor_type);
+      const auto &nested_constructor = static_cast<const semantic::GenericDeclarationType &>(nested_constructor_type);
       std::string name = environment.symbols.get(nested_constructor.symbol).name;
-      for (const auto argument : nested.arguments)
-        name += "_" + self(self, argument);
+      for (const auto argument : nested.arguments) name += "_" + self(self, argument);
       return name;
     }
 
@@ -271,14 +233,11 @@ ir::TypeId Lowering::lower_generic_instance_type(
 
   const auto &constructor_symbol = environment.symbols.get(constructor.symbol);
   std::string name = constructor_symbol.name;
-  for (const auto argument : type.arguments)
-    name += "_" + concrete_type_name(concrete_type_name, argument);
+  for (const auto argument : type.arguments) name += "_" + concrete_type_name(concrete_type_name, argument);
 
   if (definition_type.kind == semantic::TypeKind::Enum) {
-    const auto &enumeration =
-        static_cast<const semantic::EnumType &>(definition_type);
-    const auto result = global.create_enum_type(
-        context_.ir.module_id, global.intern_string(name));
+    const auto &enumeration = static_cast<const semantic::EnumType &>(definition_type);
+    const auto result = global.create_enum_type(context_.ir.module_id, global.intern_string(name));
     if (!result.is_valid()) return ir::TypeId::invalid();
 
     context_.types.emplace(id, result);
@@ -303,13 +262,10 @@ ir::TypeId Lowering::lower_generic_instance_type(
     return result;
   }
 
-  if (definition_type.kind != semantic::TypeKind::Struct)
-    return ir::TypeId::invalid();
+  if (definition_type.kind != semantic::TypeKind::Struct) return ir::TypeId::invalid();
 
-  const auto &definition =
-      static_cast<const semantic::StructType &>(definition_type);
-  const auto [struct_id, created] =
-      context_.ir.get_or_create_struct(global.intern_string(name));
+  const auto &definition = static_cast<const semantic::StructType &>(definition_type);
+  const auto [struct_id, created] = context_.ir.get_or_create_struct(global.intern_string(name));
   if (!struct_id.is_valid()) return ir::TypeId::invalid();
 
   const auto result = global.create_struct_type(context_.ir.module_id, struct_id);
@@ -323,8 +279,7 @@ ir::TypeId Lowering::lower_generic_instance_type(
       const auto lowered = lower_type(concrete_member_type);
       if (!lowered.is_valid()) return ir::TypeId::invalid();
 
-      context_.ir.add_struct_field(
-          struct_id, global.intern_string(member.name), lowered);
+      context_.ir.add_struct_field(struct_id, global.intern_string(member.name), lowered);
     }
   }
 
