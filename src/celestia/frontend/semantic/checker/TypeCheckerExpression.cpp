@@ -56,10 +56,17 @@ TypeId TypeChecker::check_generic_application(hir::GenericApplicationExpression 
     arguments.push_back(type);
   }
 
-  if (!generic.definition.is_valid()) return TypeId::invalid();
+  if (!generic.definition.is_valid()) {
+    // Built-in generic constructors such as array<T> have no nominal definition.
+    return context.get_env().types.get_or_create_generic_instance(declaration_id, arguments);
+  }
+
   const auto &definition = context.get_env().types.get(generic.definition);
+  if (definition.kind == TypeKind::Struct || definition.kind == TypeKind::Enum) {
+    return context.get_env().types.get_or_create_generic_instance(declaration_id, arguments);
+  }
   if (definition.kind != TypeKind::Function) {
-    diagnostics::report_invalid_type(context, node.info.slice, "explicit generic application is currently supported only for functions");
+    diagnostics::report_invalid_type(context, node.info.slice, "generic application requires a function, struct, or enum declaration");
     return TypeId::invalid();
   }
 
@@ -140,9 +147,12 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
   if (!base_type.is_valid()) return TypeId::invalid();
 
   const auto &base = context.get_env().types.get(base_type);
-  if (base.kind == TypeKind::Enum) {
-    if (!resolve_enum_variant(base_type, node.member.text, node.member.info.slice, node.symbol)) return TypeId::invalid();
-    return base_type;
+  if (base.kind == TypeKind::Enum || base.kind == TypeKind::GenericInstance) {
+    SymbolId variant_symbol = SymbolId::invalid();
+    if (resolve_enum_variant(base_type, node.member.text, node.member.info.slice, variant_symbol)) {
+      node.symbol = variant_symbol;
+      return base_type;
+    }
   }
 
   const TypeId member_type = get_member_type(base_type, node.member.text);
