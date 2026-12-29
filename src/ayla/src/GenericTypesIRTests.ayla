@@ -1,97 +1,28 @@
+module GenericEnumTests
 
-module EnumLoweringTests
-
-// ============================================================
-// 1. Enums com payload e sem payload
-// ============================================================
-
-Token: enum {
-    Identifier(String),
-    Number(Int),
-    Plus,
-    Minus,
-    EndOfFile
+Option: enum<T> {
+    Some(T),
+    None
 }
 
-// ============================================================
-// 2. Enum aninhado
-// ============================================================
-
-Value: enum {
-    Integer(Int),
-    Text(String)
+Result: enum<T, E> {
+    Ok(T),
+    Err(E)
 }
 
-Expression: enum {
-    Literal(Value),
-    Add,
-    Subtract
+identity: fun<T>(value: T) -> Option<T> {
+    return Option<T>.Some(value)
 }
-
-// ============================================================
-// 3. Construtores de variantes
-// ============================================================
-
-make_identifier: fun() -> Token {
-    return Token.Identifier("hello")
-}
-
-make_number: fun() -> Token {
-    return Token.Number(123)
-}
-
-make_plus: fun() -> Token {
-    return Token.Plus
-}
-
-make_eof: fun() -> Token {
-    return Token.EndOfFile
-}
-
-// ============================================================
-// 4. Passagem de enum como argumento
-// ============================================================
-
-identity: fun(value: Token) -> Token {
-    return value
-}
-
-test_argument: fun() -> Token {
-    let token = Token.Identifier("test")
-    return identity(token)
-}
-
-// ============================================================
-// 5. Enum aninhado
-// ============================================================
-
-make_expression: fun() -> Expression {
-    let value = Value.Integer(123)
-    return Expression.Literal(value)
-}
-
-// ============================================================
-// 6. Vários valores no mesmo escopo
-// ============================================================
 
 main: fun() {
-    let a = Token.Identifier("hello")
-    let b = Token.Number(123)
-    let c = Token.Plus
-    let d = Token.Minus
-    let e = Token.EndOfFile
+    let a = Option<Int>.Some(10)
+    let b = Option<String>.Some("hello")
 
-    let f = Value.Integer(10)
-    let g = Value.Text("hello")
+    let c = Option<Int>.None
+    let d = Option<String>.None
 
-    let h = Expression.Literal(f)
-    let i = Expression.Literal(g)
+    let e = Result<Int, String>.Ok(123)
+    let f = Result<Int, String>.Err("error")
 
-    let j = make_identifier()
-    let k = make_number()
-    let l = make_plus()
-    let m = make_eof()
-
-    let n = test_argument()
-    let o = make_expression()
+    let g = identity<Int>(42)
 }

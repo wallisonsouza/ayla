@@ -82,7 +82,7 @@ TypeId TypeChecker::get_member_type(TypeId type, std::string_view name) {
     const auto &constructor = context.get_env().types.get(instance.constructor);
     if (constructor.kind != TypeKind::Generic) return TypeId::invalid();
     const auto &generic = static_cast<const GenericDeclarationType &>(constructor);
-    for (const auto &[member_name, member_type] : generic.members) {
+    for (const auto &[member_name, member_type] : generic.parameters) {
       if (member_name == name) return substitute_generic_type(member_type, generic.parameters, instance.arguments);
     }
     return TypeId::invalid();

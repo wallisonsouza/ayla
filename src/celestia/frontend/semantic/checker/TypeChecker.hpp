@@ -29,6 +29,7 @@ private:
   std::size_t loop_depth = 0;
   FlowAnalyzer flow_analyzer;
 
+  TypeId declare_generic_type(SymbolId symbol, TypeId definition, std::vector<hir::GenericParameter> &parameters, SourceSlice slice);
   TypeId current_function() const;
   TypeId check_declaration(hir::DeclId id);
   void declare_types(const std::vector<hir::DeclId> &declarations);
@@ -54,19 +55,19 @@ private:
   TypeId check_binary(hir::BinaryExpression &node);
   TypeId check_call(hir::CallExpression &node);
   TypeId check_generic_application(hir::GenericApplicationExpression &node);
-  TypeId substitute_generic_type(TypeId type, const std::vector<TypeId> &parameters, const std::vector<TypeId> &arguments);
+  TypeId substitute_generic_type(TypeId type, std::vector<TypeId> &parameters, std::vector<TypeId> &arguments);
   TypeId check_enum_constructor(hir::CallExpression &node, hir::MemberAccessExpression &member, TypeId enum_id);
   TypeId check_block(hir::BlockExpression &node, ExpectedType expected);
   TypeId check_array(hir::ArrayLiteral &node, ExpectedType expected);
   TypeId check_struct_literal(hir::StructLiteral &node, ExpectedType expected);
   TypeId check_if(hir::IfExpression &node, ExpectedType expected);
 
-  void register_generic_parameters(std::vector<hir::GenericParameter> &parameters);
+  // void register_generic_parameters(std::vector<hir::GenericParameter> &parameters);
   void declare_function_type(hir::FunctionDeclaration &node);
   TypeId check_function_type(hir::FunctionDeclaration &node);
   void declare_struct_type(hir::StructDeclaration &node);
   void declare_enum_type(hir::EnumDeclaration &node);
-  void declare_generic_type(hir::TypeDeclaration &node);
+  // void declare_generic_type(hir::TypeDeclaration &node);
   TypeId check_expected(TypeId actual, ExpectedType expected, SourceSlice actual_slice);
   TypeId binary_result_type(BinaryOperation operation, TypeId lhs, TypeId rhs) const;
   bool is_same_type(TypeId lhs, TypeId rhs) const;
