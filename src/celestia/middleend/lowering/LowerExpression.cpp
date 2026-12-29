@@ -89,7 +89,7 @@ ir::ValueId Lowering::lower_call(const hir::CallExpression &node) {
 
     size_t variant_index = 0;
     for (; variant_index < enumeration->variants.size(); ++variant_index)
-      if (enumeration.variants[variant_index].name == variant->name) break;
+      if (enumeration->variants[variant_index].name == variant->name) break;
     if (variant_index >= ir_enum.variants.size()) return ir::ValueId::invalid();
 
     std::vector<ir::ValueId> payload;
@@ -187,7 +187,7 @@ ir::ValueId Lowering::lower_member_access(const hir::MemberAccessExpression &nod
 
     size_t variant_index = 0;
     for (; variant_index < enumeration->variants.size(); ++variant_index)
-      if (enumeration.variants[variant_index].name == variant->name) break;
+      if (enumeration->variants[variant_index].name == variant->name) break;
     const auto &ir_enum = static_cast<const ir::EnumType &>(ir_type);
     if (variant_index >= ir_enum.variants.size()) return ir::ValueId::invalid();
 
