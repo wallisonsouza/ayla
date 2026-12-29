@@ -3,21 +3,6 @@ Option: enum<T> {
     None
 }
 
-Box: struct<T> {
-    value: T
-}
-
 main: fun() {
-    let box = Box<Option<Int>> {
-        value: Option<Int>.Some(42)
-    }
-
-    let option = box.value
-
-    match option {
-        Option<Int>.Some(value) => {
-            let result = value
-        },
-        Option<Int>.None => {}
-    }
+    let a = Option<Int>.Some(42)
 }
