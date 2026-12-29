@@ -138,6 +138,62 @@ ir::ValueId Lowering::lower_struct_literal(const hir::StructLiteral &node) {
   return result;
 }
 
+ir::ValueId Lowering::lower_member_access(const hir::MemberAccessExpression &node) {
+  const auto base = context_.hir.expressions.get(node.base);
+  const auto base_type = std::visit(
+      [](const auto &expression) { return expression.type; }, base);
+
+  const auto lowered_type = lower_type(base_type);
+  if (!lowered_type.is_valid()) return ir::ValueId::invalid();
+
+  const auto &ir_type = context_.ir.get_global().get_type(lowered_type);
+
+  if (ir_type.kind == ir::TypeKind::Enum)
+    return lower_enum_variant_access(node, lowered_type);
+
+  if (ir_type.kind == ir::TypeKind::Struct)
+    return lower_struct_field_access(node, lowered_type);
+
+  return ir::ValueId::invalid();
+}
+
+ir::ValueId Lowering::lower_enum_variant_access(
+    const hir::MemberAccessExpression &node, ir::TypeId lowered_type) {
+  const auto base = context_.hir.expressions.get(node.base);
+  const auto base_type = std::visit(
+      [](const auto &expression) { return expression.type; }, base);
+
+  const auto *enumeration =
+      semantic::get_type_definition<semantic::EnumType>(
+          context_.compiler.environment().types, base_type);
+
+  if (!enumeration) return ir::ValueId::invalid();
+
+  const auto *variant = enumeration->get_variant(node.member.text);
+  if (!variant || !variant->payload.empty()) return ir::ValueId::invalid();
+
+  size_t variant_index = 0;
+  for (; variant_index < enumeration->variants.size(); ++variant_index)
+    if (enumeration->variants[variant_index].name == variant->name) break;
+
+  const auto &ir_enum =
+      static_cast<const ir::EnumType &>(
+          context_.ir.get_global().get_type(lowered_type));
+
+  if (variant_index >= ir_enum.variants.size())
+    return ir::ValueId::invalid();
+
+  const auto result_type = lower_type(node.type);
+  if (!result_type.is_valid()) return ir::ValueId::invalid();
+
+  const auto result = context_.ir.create_value(result_type);
+  if (!result.is_valid()) return ir::ValueId::invalid();
+
+  emit(ir::InstructionKind::MakeEnum, result, {},
+       static_cast<int64_t>(variant_index));
+  return result;
+}
+
 ir::ValueId Lowering::lower_struct_field_access(
     const hir::MemberAccessExpression &node, ir::TypeId lowered_type) {
   const auto base = context_.hir.expressions.get(node.base);
