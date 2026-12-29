@@ -41,7 +41,7 @@ struct Type {
 
     case TypeKind::GenericDefinition: return "GenericDefinition";
 
-    case TypeKind::Generic: return "Generic";
+    case TypeKind::Generic: return "GenericParameter";
     }
 
     return "Invalid";
@@ -80,6 +80,12 @@ struct ObjectType : Type {
 
 struct ModuleType : ObjectType {};
 
+struct GenericParameterType : Type {
+  SymbolId symbol;
+
+  explicit GenericParameterType(SymbolId symbol) : Type(TypeKind::Generic), symbol(symbol) {}
+};
+
 struct GenericDeclarationType : Type {
   SymbolId symbol;
   TypeId definition = TypeId::invalid();
@@ -87,7 +93,7 @@ struct GenericDeclarationType : Type {
 
   size_t arity;
 
-  GenericDeclarationType(SymbolId symbol, size_t arity) : Type(TypeKind::Generic), symbol(symbol), arity(arity) {}
+  GenericDeclarationType(SymbolId symbol, size_t arity) : Type(TypeKind::GenericDefinition), symbol(symbol), arity(arity) {}
 };
 
 struct GenericInstanceType : Type {
