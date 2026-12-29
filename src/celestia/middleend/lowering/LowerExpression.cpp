@@ -59,10 +59,28 @@ ir::ValueId Lowering::lower_call(const hir::CallExpression &node) {
     const auto *member = std::get_if<hir::MemberAccessExpression>(&context_.hir.expressions.get(node.callee));
     if (!member) return ir::ValueId::invalid();
 
-    const auto &semantic_type = context_.compiler.environment().types.get(node.type);
-    if (semantic_type.kind != semantic::TypeKind::Enum) return ir::ValueId::invalid();
-    const auto &enumeration = static_cast<const semantic::EnumType &>(semantic_type);
-    const auto *variant = enumeration.get_variant(member->member.text);
+    const auto &types = context_.compiler.environment().types;
+    const auto &semantic_type = types.get(node.type);
+    const semantic::EnumType *enumeration = nullptr;
+
+    if (semantic_type.kind == semantic::TypeKind::Enum) {
+      enumeration = &static_cast<const semantic::EnumType &>(semantic_type);
+    } else if (semantic_type.kind == semantic::TypeKind::GenericInstance) {
+      const auto &instance = static_cast<const semantic::GenericInstanceType &>(semantic_type);
+      const auto &constructor_type = types.get(instance.constructor);
+      if (constructor_type.kind != semantic::TypeKind::GenericDefinition)
+        return ir::ValueId::invalid();
+
+      const auto &constructor = static_cast<const semantic::GenericDeclarationType &>(constructor_type);
+      if (!constructor.definition.is_valid()) return ir::ValueId::invalid();
+
+      const auto &definition = types.get(constructor.definition);
+      if (definition.kind != semantic::TypeKind::Enum) return ir::ValueId::invalid();
+      enumeration = &static_cast<const semantic::EnumType &>(definition);
+    } else {
+      return ir::ValueId::invalid();
+    }
+    const auto *variant = enumeration->get_variant(member->member.text);
     if (!variant || variant->payload.size() != node.arguments.size()) return ir::ValueId::invalid();
 
     const auto result_type = lower_type(node.type);
@@ -70,7 +88,7 @@ ir::ValueId Lowering::lower_call(const hir::CallExpression &node) {
     const auto &ir_enum = static_cast<const ir::EnumType &>(context_.ir.get_global().get_type(result_type));
 
     size_t variant_index = 0;
-    for (; variant_index < enumeration.variants.size(); ++variant_index)
+    for (; variant_index < enumeration->variants.size(); ++variant_index)
       if (enumeration.variants[variant_index].name == variant->name) break;
     if (variant_index >= ir_enum.variants.size()) return ir::ValueId::invalid();
 
@@ -142,14 +160,33 @@ ir::ValueId Lowering::lower_member_access(const hir::MemberAccessExpression &nod
 
   // A payload-free enum variant is a value, not a field extraction.
   if (ir_type.kind == ir::TypeKind::Enum) {
-    const auto &semantic_type = context_.compiler.environment().types.get(base_type);
-    if (semantic_type.kind != semantic::TypeKind::Enum) return ir::ValueId::invalid();
-    const auto &enumeration = static_cast<const semantic::EnumType &>(semantic_type);
-    const auto *variant = enumeration.get_variant(node.member.text);
+    const auto &types = context_.compiler.environment().types;
+    const auto &semantic_type = types.get(base_type);
+    const semantic::EnumType *enumeration = nullptr;
+
+    if (semantic_type.kind == semantic::TypeKind::Enum) {
+      enumeration = &static_cast<const semantic::EnumType &>(semantic_type);
+    } else if (semantic_type.kind == semantic::TypeKind::GenericInstance) {
+      const auto &instance = static_cast<const semantic::GenericInstanceType &>(semantic_type);
+      const auto &constructor_type = types.get(instance.constructor);
+      if (constructor_type.kind != semantic::TypeKind::GenericDefinition)
+        return ir::ValueId::invalid();
+
+      const auto &constructor = static_cast<const semantic::GenericDeclarationType &>(constructor_type);
+      if (!constructor.definition.is_valid()) return ir::ValueId::invalid();
+
+      const auto &definition = types.get(constructor.definition);
+      if (definition.kind != semantic::TypeKind::Enum) return ir::ValueId::invalid();
+      enumeration = &static_cast<const semantic::EnumType &>(definition);
+    } else {
+      return ir::ValueId::invalid();
+    }
+
+    const auto *variant = enumeration->get_variant(node.member.text);
     if (!variant || !variant->payload.empty()) return ir::ValueId::invalid();
 
     size_t variant_index = 0;
-    for (; variant_index < enumeration.variants.size(); ++variant_index)
+    for (; variant_index < enumeration->variants.size(); ++variant_index)
       if (enumeration.variants[variant_index].name == variant->name) break;
     const auto &ir_enum = static_cast<const ir::EnumType &>(ir_type);
     if (variant_index >= ir_enum.variants.size()) return ir::ValueId::invalid();
