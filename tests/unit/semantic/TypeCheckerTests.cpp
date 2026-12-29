@@ -219,6 +219,7 @@ main: fun() {
     let a = Option<Int>.Some(number)
     let b = Option<String>.None
     let c = identity<Int>(42)
+    let d = identity(43)
 }
 )");
 
