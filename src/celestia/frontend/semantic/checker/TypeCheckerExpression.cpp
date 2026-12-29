@@ -147,12 +147,18 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
   if (!base_type.is_valid()) return TypeId::invalid();
 
   const auto &base = context.get_env().types.get(base_type);
-  if (base.kind == TypeKind::Enum || base.kind == TypeKind::GenericInstance) {
-    SymbolId variant_symbol = SymbolId::invalid();
-    if (resolve_enum_variant(base_type, node.member.text, node.member.info.slice, variant_symbol)) {
-      node.symbol = variant_symbol;
-      return base_type;
+  bool is_enum = base.kind == TypeKind::Enum;
+  if (base.kind == TypeKind::GenericInstance) {
+    const auto &instance = static_cast<const GenericInstanceType &>(base);
+    const auto &constructor = context.get_env().types.get(instance.constructor);
+    if (constructor.kind == TypeKind::GenericDefinition) {
+      const auto definition = static_cast<const GenericDeclarationType &>(constructor).definition;
+      is_enum = definition.is_valid() && context.get_env().types.get(definition).kind == TypeKind::Enum;
     }
+  }
+  if (is_enum) {
+    if (!resolve_enum_variant(base_type, node.member.text, node.member.info.slice, node.symbol)) return TypeId::invalid();
+    return base_type;
   }
 
   const TypeId member_type = get_member_type(base_type, node.member.text);
@@ -385,12 +391,16 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
     const TypeId base_type = check_expression(member->base);
     if (!base_type.is_valid()) return TypeId::invalid();
     const auto &base = context.get_env().types.get(base_type);
-    if (base.kind == TypeKind::Enum || base.kind == TypeKind::GenericInstance) {
-      SymbolId variant_symbol = SymbolId::invalid();
-      if (resolve_enum_variant(base_type, member->member.text, member->member.info.slice, variant_symbol)) {
-        return check_enum_constructor(node, *member, base_type);
+    bool is_enum = base.kind == TypeKind::Enum;
+    if (base.kind == TypeKind::GenericInstance) {
+      const auto &instance = static_cast<const GenericInstanceType &>(base);
+      const auto &constructor = context.get_env().types.get(instance.constructor);
+      if (constructor.kind == TypeKind::GenericDefinition) {
+        const auto definition = static_cast<const GenericDeclarationType &>(constructor).definition;
+        is_enum = definition.is_valid() && context.get_env().types.get(definition).kind == TypeKind::Enum;
       }
     }
+    if (is_enum) return check_enum_constructor(node, *member, base_type);
   }
 
   const TypeId callee = check_expression(node.callee);
