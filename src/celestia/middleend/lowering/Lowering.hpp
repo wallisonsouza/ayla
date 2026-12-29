@@ -42,6 +42,7 @@ private:
                                  int64_t payload_index, semantic::TypeId payload_type);
   ir::TypeId lower_type(semantic::TypeId id);
   bool has_unresolved_generic(semantic::TypeId id) const;
+  const semantic::EnumType *get_enum_definition(semantic::TypeId id) const;
   ir::TypeId lower_primitive_type(semantic::TypeId id, const semantic::PrimitiveType &type);
   ir::TypeId lower_function_type(semantic::TypeId id, const semantic::FunctionType &type);
   ir::TypeId lower_enum_type(semantic::TypeId id, const semantic::EnumType &type);
