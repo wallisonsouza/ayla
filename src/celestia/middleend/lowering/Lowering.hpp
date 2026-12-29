@@ -26,6 +26,7 @@ private:
   void bind_pattern(hir::PatternId id, ir::ValueId value);
   ir::ValueId lower_block(const hir::BlockExpression &node);
   void lower_statement(hir::StmtId id);
+  bool block_terminated(ir::BlockId block) const;
   ir::ValueId lower_expression(hir::ExprId id);
   ir::ValueId lower_number(const hir::NumberLiteral &node);
   ir::ValueId lower_string(const hir::StringLiteral &node);
