@@ -1,6 +1,8 @@
 #include "celestia/frontend/semantic/resolver/Resolver.hpp"
+#include "celestia/frontend/semantic/id/ids.hpp"
 #include "celestia/frontend/semantic/resolver/ResolverDiagnostics.hpp"
 #include "celestia/frontend/semantic/scope/ScopeLookup.hpp"
+#include "celestia/middleend/hir/HirNode.hpp"
 #include "debug/Trace.hpp"
 
 #include <string>
@@ -69,6 +71,27 @@ SymbolId Resolver::resolve_qualified_symbol(const hir::Path &path) {
 
   return ScopeLookup::lookup(env, scope, path.last().text);
 }
+
+// SymbolId Resolver::resolve_enum_variant(const hir::Path &path) {
+//   if (path.size() != 2) { return SymbolId::invalid(); }
+
+//   auto &env = context.get_env();
+
+//   // Resolve Option no escopo atual.
+//   const auto enum_symbol = ScopeLookup::lookup(env, stack.current(), path.segments.front().text);
+
+//   if (!enum_symbol.is_valid()) { return SymbolId::invalid(); }
+
+//   const auto &symbol = env.symbols.get(enum_symbol);
+
+//   if (symbol.kind != SymbolKind::Enum) { return SymbolId::invalid(); }
+
+//   // Recupera o escopo pertencente ao enum.
+//   const auto enum_scope = /* obter escopo do enum */;
+
+//   return ScopeLookup::find_local(env, enum_scope, path.last().text);
+// }
+
 void Resolver::set_owner(SymbolId symbol) {
   if (!symbol.is_valid() || !current_module.is_valid()) return;
   context.get_env().symbols.get(symbol).module = current_module;

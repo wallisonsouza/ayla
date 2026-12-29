@@ -28,7 +28,11 @@ public:
 
   void unlink_module_scope(module::ModuleId module) { module_scopes_.erase(module); }
 
-  void clear() { module_scopes_.clear(); }
+  void clear() {
+    module_scopes_.clear();
+    module_aliases_.clear();
+    symbol_scopes_.clear();
+  }
 
   void link_module_alias(module::ModuleId owner, std::string alias, module::ModuleId target) {
     if (!owner.is_valid() || !target.is_valid() || alias.empty()) return;
@@ -50,8 +54,27 @@ public:
 
   bool has_module_alias(module::ModuleId owner, std::string_view alias) const { return get_module_alias(owner, alias).is_valid(); }
 
+  void link_symbol_scope(SymbolId symbol, ScopeId scope) {
+    if (!symbol.is_valid() || !scope.is_valid()) return;
+
+    symbol_scopes_[symbol] = scope;
+  }
+
+  ScopeId get_symbol_scope(SymbolId symbol) const {
+    auto it = symbol_scopes_.find(symbol);
+
+    if (it == symbol_scopes_.end()) return ScopeId::invalid();
+
+    return it->second;
+  }
+
+  bool has_symbol_scope(SymbolId symbol) const { return symbol_scopes_.contains(symbol); }
+
+  void unlink_symbol_scope(SymbolId symbol) { symbol_scopes_.erase(symbol); }
+
 private:
   std::unordered_map<module::ModuleId, ScopeId> module_scopes_;
+  std::unordered_map<SymbolId, ScopeId> symbol_scopes_;
   std::unordered_map<module::ModuleId, std::unordered_map<std::string, module::ModuleId>> module_aliases_;
 };
 

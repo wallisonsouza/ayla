@@ -2,6 +2,7 @@
 #include <stdexcept>
 
 namespace celestia::lowering {
+
 ir::ValueId Lowering::lower_number(const hir::NumberLiteral &node) {
   auto type=lower_type(node.type);
   if(!type.is_valid()) return ir::ValueId::invalid();
@@ -34,4 +35,5 @@ ir::ValueId Lowering::lower_boolean(const hir::BooleanLiteral &node) {
   emit(ir::InstructionKind::Constant,value,{},node.value);
   return value;
 }
+
 } // namespace celestia::lowering

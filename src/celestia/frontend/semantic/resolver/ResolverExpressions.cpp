@@ -96,7 +96,6 @@ void Resolver::resolve_expression(hir::ExprId id) {
         }
 
         else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
-
           for (const auto &field : node.fields) resolve_expression(field.value);
         }
 

@@ -1,5 +1,6 @@
 #include "celestia/frontend/semantic/resolver/Resolver.hpp"
 
+#include <iostream>
 #include <type_traits>
 #include <variant>
 namespace celestia::semantic {
@@ -18,7 +19,10 @@ void Resolver::resolve_pattern(hir::PatternId id) {
           resolve_type(node.annotation);
 
         } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
-          node.symbol = require_symbol(node.path, stack.current());
+
+          std::cout << "aaaaaaaaaaaaaaaaaaaaa" << node.path.get_str();
+
+          // node.symbol = require_symbol(node.path, stack.current());
 
           for (const auto argument : node.arguments) { resolve_pattern(argument); }
         }

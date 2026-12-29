@@ -81,6 +81,7 @@ struct NamedPattern {
 
 struct EnumVariantPattern {
   NodeInfo info{};
+  semantic::SymbolId parent = semantic::SymbolId::invalid();
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
