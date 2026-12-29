@@ -38,6 +38,7 @@ const char *instruction_kind_name(ir::InstructionKind kind) {
   case ir::InstructionKind::Call: return "call";
   case ir::InstructionKind::Return: return "return";
   case ir::InstructionKind::MakeStruct: return "make_struct";
+  case ir::InstructionKind::MakeEnum: return "make_enum";
   case ir::InstructionKind::ExtractField: return "extract_field";
   case ir::InstructionKind::Branch: return "branch";
   case ir::InstructionKind::ConditionalBranch: return "cond_branch";
@@ -174,6 +175,11 @@ void IRDumper::dump_type(const ir::IRGlobalContext &global, ir::TypeId id) {
     dump_type(global, function.return_type);
     break;
   }
+  case ir::TypeKind::Enum: {
+    const auto &enumeration = static_cast<const ir::EnumType &>(type);
+    out << "enum<" << enumeration.module.index() << ":" << global.get_string(enumeration.name) << ">";
+    break;
+  }
   case ir::TypeKind::Struct: {
     const auto &structure = static_cast<const ir::StructType &>(type);
     out << "struct<" << structure.module.index() << ":" << structure.id.index() << ">";
@@ -215,6 +221,20 @@ void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRM
     out << ", bb" << instruction.false_target.index() << ":";
     if (instruction.operands.size() > 1) out << " %" << instruction.operands[1].index();
     out << "]";
+  }
+
+  if (instruction.kind == ir::InstructionKind::MakeEnum) {
+    if (const auto *index = std::get_if<int64_t>(&instruction.data)) {
+      if (instruction.result.is_valid()) {
+        const auto result_type = module.values.get(instruction.result).type;
+        if (result_type.is_valid() && global.get_type(result_type).kind == ir::TypeKind::Enum) {
+          const auto &enumeration = static_cast<const ir::EnumType &>(global.get_type(result_type));
+          if (*index >= 0 && static_cast<size_t>(*index) < enumeration.variants.size())
+            out << " variant=" << global.get_string(enumeration.variants[static_cast<size_t>(*index)].name) << "#" << *index;
+          else out << " variant#" << *index;
+        }
+      }
+    }
   }
 
   if (instruction.kind == ir::InstructionKind::ExtractField) {
