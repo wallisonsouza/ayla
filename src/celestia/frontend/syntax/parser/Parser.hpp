@@ -1,6 +1,7 @@
 #pragma once
 
 #include "celestia/frontend/ast/ASTFwd.hpp"
+#include "celestia/frontend/ast/expression/MatchExpression.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
 #include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
 #include "celestia/frontend/ast/statements/StatementNode.hpp"
@@ -22,6 +23,7 @@ class Parser {
 
   using ExpressionResult = Match<ast::Expression *>;
   using ParserStatementResult = Match<ast::Statement *>;
+  using MatchArmResult = Match<ast::MatchArm *>;
 
 public:
   explicit Parser(ParseContext &context);
@@ -118,6 +120,8 @@ private:
 
   ExpressionResult parse_unary_expression();
   ast::Expression *parse_binary_expression(int, ast::Expression *);
+
+  Parser::MatchArmResult parse_match_arm();
   ExpressionResult parse_match_expression();
 
   ExpressionResult parse_number_literal();

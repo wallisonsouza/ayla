@@ -49,26 +49,12 @@ Parser::ExpressionResult Parser::parse_match_expression() {
 
   std::vector<ast::MatchArm *> arms;
 
-  while (!tokens.is_end()) {
-    if (tokens.check(TokenKind::CLOSE_BRACE)) break;
+  while (!tokens.is_end() && !tokens.check(TokenKind::CLOSE_BRACE)) {
+    auto arm_result = parse_match_arm();
 
-    auto pattern_result = parse_pattern();
+    if (!arm_result.is_ok()) { return ExpressionResult::fail(); }
 
-    if (!pattern_result.is_ok()) { return ExpressionResult::fail(); }
-
-    auto *pattern = pattern_result.value();
-
-    tokens.skip_trivia();
-
-    if (!tokens.match(TokenKind::ARROW)) { return ExpressionResult::fail(); }
-
-    tokens.skip_trivia();
-
-    auto body_result = parse_expression();
-
-    if (!body_result.is_ok()) { return ExpressionResult::fail(); }
-
-    arms.push_back(context.get_ast().alloc<ast::MatchArm>(pattern, body_result.value()));
+    arms.push_back(arm_result.value());
 
     tokens.skip_trivia();
   }
@@ -83,6 +69,37 @@ Parser::ExpressionResult Parser::parse_match_expression() {
   node->slice.extend_to(close->slice);
 
   return ExpressionResult::ok(node);
+}
+
+Parser::MatchArmResult Parser::parse_match_arm() {
+  auto &tokens = context.tokens();
+
+  auto *start = tokens.current();
+
+  auto pattern_result = parse_pattern();
+
+  if (!pattern_result.is_ok()) { return MatchArmResult::fail(); }
+
+  auto *pattern = pattern_result.value();
+
+  tokens.skip_trivia();
+
+  if (!tokens.match(TokenKind::ARROW)) { return MatchArmResult::fail(); }
+
+  tokens.skip_trivia();
+
+  auto body_result = parse_expression();
+
+  if (!body_result.is_ok()) { return MatchArmResult::fail(); }
+
+  auto *body = body_result.value();
+
+  auto *arm = context.get_ast().alloc<ast::MatchArm>(pattern, body);
+
+  arm->slice = start->slice;
+  arm->slice.extend_to(body->slice);
+
+  return MatchArmResult::ok(arm);
 }
 
 Parser::ExpressionResult Parser::parse_while_expression() {
@@ -648,7 +665,7 @@ Parser::ExpressionResult Parser::parse_unary_expression() {
 // ------------------------------------------------------------
 
 Parser::ExpressionResult Parser::parse_identifier_expression() {
-  
+
   auto &tokens = context.tokens();
 
   auto name_result = parse_name();

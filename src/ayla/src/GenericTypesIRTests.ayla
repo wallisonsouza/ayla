@@ -5,4 +5,13 @@ Option: enum<T> {
 
 main: fun() {
     let a = Option<Int>.Some(42)
+
+    match a {
+        Option.Some(value) -> {
+            let result = value
+        }
+
+        Option.None -> {
+        }
+    }
 }
