@@ -213,6 +213,66 @@ struct FunctionVerifier {
       break;
     }
 
+    case InstructionKind::GetEnumTag: {
+      if (instruction.operands.size() != 1 || !valid_value(instruction.result)) {
+        error(where + " get_enum_tag requires one operand and a result");
+        break;
+      }
+      const auto operand = instruction.operands.front();
+      if (!valid_value(operand)) break;
+      const auto enum_type = module.values.get(operand).type;
+      const auto result_type = module.values.get(instruction.result).type;
+      if (!valid_type(enum_type) || program.get_global().get_type(enum_type).kind != TypeKind::Enum) {
+        error(where + " get_enum_tag operand is not an enum");
+        break;
+      }
+      if (!valid_type(result_type) || program.get_global().get_type(result_type).kind != TypeKind::Int32)
+        error(where + " get_enum_tag result must be int32");
+      if (!std::holds_alternative<std::monostate>(instruction.data))
+        error(where + " get_enum_tag must not have immediate data");
+      break;
+    }
+
+    case InstructionKind::ExtractEnumPayload: {
+      if (instruction.operands.size() != 2 || !valid_value(instruction.result)) {
+        error(where + " extract_enum_payload requires an enum, its tag, and a result");
+        break;
+      }
+      const auto enum_value = instruction.operands[0];
+      const auto tag_value = instruction.operands[1];
+      if (!valid_value(enum_value) || !valid_value(tag_value)) break;
+      const auto enum_type = module.values.get(enum_value).type;
+      const auto tag_type = module.values.get(tag_value).type;
+      const auto result_type = module.values.get(instruction.result).type;
+      if (!valid_type(enum_type) || program.get_global().get_type(enum_type).kind != TypeKind::Enum) {
+        error(where + " extract_enum_payload first operand is not an enum");
+        break;
+      }
+      if (!valid_type(tag_type) || program.get_global().get_type(tag_type).kind != TypeKind::Int32)
+        error(where + " extract_enum_payload tag must be int32");
+      const auto *payload_index = std::get_if<int64_t>(&instruction.data);
+      if (!payload_index || *payload_index < 0) {
+        error(where + " extract_enum_payload has an invalid payload index");
+        break;
+      }
+      if (!valid_type(result_type)) {
+        error(where + " extract_enum_payload result has an invalid type");
+        break;
+      }
+      const auto &enumeration = static_cast<const EnumType &>(program.get_global().get_type(enum_type));
+      bool compatible = false;
+      for (const auto &variant : enumeration.variants) {
+        const auto index = static_cast<size_t>(*payload_index);
+        if (index < variant.payload.size() && variant.payload[index] == result_type) {
+          compatible = true;
+          break;
+        }
+      }
+      if (!compatible)
+        error(where + " extract_enum_payload index or result type does not match any enum variant payload");
+      break;
+    }
+
     case InstructionKind::MakeStruct: {
       if (!valid_value(instruction.result)) {
         error(where + " make_struct has no valid result");
