@@ -1,28 +1,23 @@
-module GenericEnumTests
-
 Option: enum<T> {
     Some(T),
     None
 }
 
-Result: enum<T, E> {
-    Ok(T),
-    Err(E)
-}
-
-identity: fun<T>(value: T) -> Option<T> {
-    return Option<T>.Some(value)
+Box: struct<T> {
+    value: T
 }
 
 main: fun() {
-    let a = Option<Int>.Some(10)
-    let b = Option<String>.Some("hello")
+    let box = Box<Option<Int>> {
+        value: Option<Int>.Some(42)
+    }
 
-    let c = Option<Int>.None
-    let d = Option<String>.None
+    let option = box.value
 
-    let e = Result<Int, String>.Ok(123)
-    let f = Result<Int, String>.Err("error")
-
-    let g = identity<Int>(42)
+    match option {
+        Option<Int>.Some(value) => {
+            let result = value
+        },
+        Option<Int>.None => {}
+    }
 }

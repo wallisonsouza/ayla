@@ -56,12 +56,13 @@ int AylaApplication::run(const CommandLine &cmd) {
 
   for (auto &unit : compiler.environment().units.all()) {
 
-    celestia::debug::AstDumper ast_dump;
-    ast_dump.dump(unit->root);
+    // celestia::debug::AstDumper ast_dump;
+    // ast_dump.dump(unit->root);
 
-     celestia::debug::HirDumper hir_dump;
-      if (unit->hir) hir_dump.dump(compiler.environment(), *unit->hir);
-    //celestia::debug::TokenDumper token_dump;
+    //  celestia::debug::HirDumper hir_dump;
+    //   if (unit->hir) hir_dump.dump(compiler.environment(), *unit->hir);
+
+    celestia::debug::TokenDumper token_dump;
 
    
     // token_dump.dump(unit->tokens, unit->source.buffer);
