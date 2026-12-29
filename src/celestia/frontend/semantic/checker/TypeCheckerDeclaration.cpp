@@ -38,42 +38,39 @@ TypeId TypeChecker::check_variable(hir::VariableDeclaration &node) {
 }
 
 void TypeChecker::declare_function_type(hir::FunctionDeclaration &node) {
-  register_generic_parameters(node.generic_parameters);
   if (!node.symbol.is_valid()) {
     diagnostics::report_invalid_type(context, node.info.slice, "function declaration has no symbol");
     return;
   }
 
-  const TypeId type_id = context.get_env().types.get_or_create(node.symbol, TypeKind::Function);
-  if (!type_id.is_valid()) return;
+  auto &env = context.get_env();
+  auto &types = env.types;
+  const TypeId definition = node.generic_parameters.empty()
+      ? types.get_or_create(node.symbol, TypeKind::Function)
+      : types.get_or_create_definition(node.symbol, TypeKind::Function);
 
-  auto &base = context.get_env().types.get(type_id);
-  if (base.kind != TypeKind::Function) {
-    diagnostics::report_invalid_type(context, node.info.slice, "function symbol is associated with a non-function type");
-    return;
-  }
-
-  node.type = type_id;
-  context.get_env().symbols.get(node.symbol).type = type_id;
+  node.type = declare_generic_type(node.symbol, definition, node.generic_parameters, node.info.slice);
+  if (node.type.is_valid()) env.symbols.get(node.symbol).type = node.type;
 }
 
 TypeId TypeChecker::check_function_type(hir::FunctionDeclaration &node) {
   if (!node.type.is_valid()) return TypeId::invalid();
 
-  auto &base = context.get_env().types.get(node.type);
-  if (base.kind != TypeKind::Function) {
-    diagnostics::report_invalid_type(context, node.info.slice, "function symbol is associated with a non-function type");
+  auto &types = context.get_env().types;
+  TypeId definition = node.type;
+  const auto &declared = types.get(node.type);
+  if (declared.kind == TypeKind::GenericDefinition) {
+    definition = static_cast<const GenericDeclarationType &>(declared).definition;
+  }
+
+  if (!definition.is_valid() || types.get(definition).kind != TypeKind::Function) {
+    diagnostics::report_invalid_type(context, node.info.slice, "function has an invalid predeclared definition");
     return TypeId::invalid();
   }
 
-  auto &function = static_cast<FunctionType &>(base);
-  function.generic_parameters.clear();
-  for (const auto &parameter : node.generic_parameters) {
-    if (!parameter.type.is_valid()) return TypeId::invalid();
-    function.generic_parameters.push_back(parameter.type);
-  }
-
+  auto &function = static_cast<FunctionType &>(types.get(definition));
   function.params.clear();
+
   for (auto parameter : node.parameters) {
     const TypeId parameter_type = check_pattern(parameter, ExpectedType::none());
     if (!parameter_type.is_valid()) {
@@ -96,20 +93,22 @@ TypeId TypeChecker::check_function_type(hir::FunctionDeclaration &node) {
 }
 
 TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
+  if (!node.type.is_valid()) return TypeId::invalid();
 
-  TypeId function_id = node.type;
-  if (!function_id.is_valid()) return TypeId::invalid();
+  auto &types = context.get_env().types;
+  TypeId definition = node.type;
+  const auto &declared = types.get(node.type);
+  if (declared.kind == TypeKind::GenericDefinition) {
+    definition = static_cast<const GenericDeclarationType &>(declared).definition;
+  }
+  if (!definition.is_valid() || types.get(definition).kind != TypeKind::Function) return TypeId::invalid();
 
-  auto &function = static_cast<FunctionType &>(context.get_env().types.get(function_id));
-  function_stack.push_back(function_id);
+  auto &function = static_cast<FunctionType &>(types.get(definition));
+  function_stack.push_back(definition);
 
-  // A nested function starts a new control-flow context. It cannot break or
-  // continue a loop belonging to the function that contains its declaration.
   const std::size_t enclosing_loop_depth = loop_depth;
   loop_depth = 0;
 
-  // Resolve implicit void returns before checking the body when it contains
-  // no value-returning statement. This makes recursive void calls typeable.
   if (function.return_state == ReturnTypeState::Pending && !flow_analyzer.has_value_return(node.body)) {
     function.return_type = context.get_env().builtins.void_type;
     function.return_state = ReturnTypeState::Inferred;
@@ -128,57 +127,46 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
     function.return_state = ReturnTypeState::Inferred;
   }
   if (flow.falls_through && function.return_type.is_valid() && function.return_type != context.get_env().builtins.void_type) {
-
-    const SourceSlice incomplete_path_slice = flow.missing_return_slice.end.offset > flow.missing_return_slice.begin.offset ? flow.missing_return_slice : node.name.info.slice;
+    const SourceSlice incomplete_path_slice =
+        flow.missing_return_slice.end.offset > flow.missing_return_slice.begin.offset ? flow.missing_return_slice : node.name.info.slice;
     diagnostics::report_missing_return(context, node.name.info.slice, incomplete_path_slice, node.symbol);
   }
 
-  return function_id;
+  return node.type;
 }
 
 TypeId TypeChecker::check_struct_type(hir::StructDeclaration &node) {
   if (!node.type.is_valid()) return TypeId::invalid();
 
   auto &env = context.get_env();
-  auto &base = env.types.get(node.type);
-  const bool is_generic = !node.generic_parameters.empty();
-
-  if ((is_generic && base.kind != TypeKind::Generic) || (!is_generic && base.kind != TypeKind::Struct)) {
-    diagnostics::report_invalid_type(context, node.info.slice, "struct has an invalid predeclared type");
+  TypeId definition = node.type;
+  const auto &declared = env.types.get(node.type);
+  if (declared.kind == TypeKind::GenericDefinition) {
+    definition = static_cast<const GenericDeclarationType &>(declared).definition;
+  }
+  if (!definition.is_valid() || env.types.get(definition).kind != TypeKind::Struct) {
+    diagnostics::report_invalid_type(context, node.info.slice, "struct has an invalid predeclared definition");
     return TypeId::invalid();
   }
 
-  StructType *structure = is_generic ? nullptr : &static_cast<StructType &>(base);
-  GenericDeclarationType *generic = is_generic ? &static_cast<GenericDeclarationType &>(base) : nullptr;
-
-  if (structure) {
-    structure->members.clear();
-    structure->member_lookup.clear();
-  } else {
-    generic->members.clear();
-  }
+  auto &structure = static_cast<StructType &>(env.types.get(definition));
+  structure.members.clear();
+  structure.member_lookup.clear();
 
   for (const auto &field : node.fields) {
     const TypeId field_type = resolve_type(field.type_expression);
     if (!field_type.is_valid()) return TypeId::invalid();
 
-    const bool duplicate =
-        structure ? structure->has_member(field.name.text) : std::any_of(generic->members.begin(), generic->members.end(), [&](const auto &member) { return member.first == field.name.text; });
-    if (duplicate) {
+    if (structure.has_member(field.name.text)) {
       diagnostics::report_invalid_type(context, field.info.slice, "duplicate struct field '" + field.name.text + "'");
       return TypeId::invalid();
     }
-
-    if (structure)
-      structure->add_member(field.name.text, field_type);
-    else
-      generic->members.emplace_back(field.name.text, field_type);
-
+    structure.add_member(field.name.text, field_type);
     if (field.symbol.is_valid()) env.symbols.get(field.symbol).type = field_type;
   }
 
   for (const auto composition_id : node.compositions) {
-    if (is_generic) {
+    if (!node.generic_parameters.empty()) {
       diagnostics::report_invalid_type(context, node.info.slice, "generic struct composition is not yet supported");
       return TypeId::invalid();
     }
@@ -194,11 +182,11 @@ TypeId TypeChecker::check_struct_type(hir::StructDeclaration &node) {
 
     const auto &parent = static_cast<const StructType &>(composed);
     for (const auto &member : parent.members) {
-      if (structure->has_member(member.name)) {
+      if (structure.has_member(member.name)) {
         diagnostics::report_invalid_type(context, node.info.slice, "duplicate field '" + member.name + "'");
         return TypeId::invalid();
       }
-      structure->add_member(member.name, member.type);
+      structure.add_member(member.name, member.type);
     }
   }
 
@@ -209,13 +197,17 @@ TypeId TypeChecker::check_enum_type(hir::EnumDeclaration &node) {
   if (!node.type.is_valid()) return TypeId::invalid();
 
   auto &env = context.get_env();
-  auto &base = env.types.get(node.type);
-  if (base.kind != TypeKind::Enum) {
-    diagnostics::report_invalid_type(context, node.info.slice, "enum has an invalid predeclared type");
+  TypeId definition = node.type;
+  const auto &declared = env.types.get(node.type);
+  if (declared.kind == TypeKind::GenericDefinition) {
+    definition = static_cast<const GenericDeclarationType &>(declared).definition;
+  }
+  if (!definition.is_valid() || env.types.get(definition).kind != TypeKind::Enum) {
+    diagnostics::report_invalid_type(context, node.info.slice, "enum has an invalid predeclared definition");
     return TypeId::invalid();
   }
 
-  auto &enum_type = static_cast<EnumType &>(base);
+  auto &enum_type = static_cast<EnumType &>(env.types.get(definition));
   enum_type.variants.clear();
   enum_type.variant_lookup.clear();
 
@@ -233,12 +225,7 @@ TypeId TypeChecker::check_enum_type(hir::EnumDeclaration &node) {
     }
 
     if (variant.symbol.is_valid()) env.symbols.get(variant.symbol).type = node.type;
-
-    enum_type.add_variant({
-        .name = variant.name.text,
-        .symbol = variant.symbol,
-        .payload = std::move(payload_types),
-    });
+    enum_type.add_variant({.name = variant.name.text, .symbol = variant.symbol, .payload = std::move(payload_types)});
   }
 
   return node.type;
@@ -276,51 +263,56 @@ void TypeChecker::declare_enum_type(hir::EnumDeclaration &node) {
   if (node.type.is_valid()) { env.symbols.get(node.symbol).type = node.type; }
 }
 
-TypeId TypeChecker::declare_generic_type(SymbolId symbol, TypeId definition, std::vector<hir::GenericParameter> &parameters, SourceSlice slice) {
-
-  if (!definition.is_valid()) { return TypeId::invalid(); }
-
-  if (parameters.empty()) { return definition; }
-
+bool TypeChecker::register_generic_parameters(std::vector<hir::GenericParameter> &parameters, SourceSlice slice) {
   auto &env = context.get_env();
   auto &types = env.types;
 
-  // Register generic parameters.
+  // Register every parameter before resolving constraints, since constraints
+  // may refer to parameters declared later in the same generic list.
   for (auto &parameter : parameters) {
-    if (!parameter.symbol.is_valid()) { continue; }
-
-    parameter.type = types.get_or_create_generic(parameter.symbol, 0);
-
+    if (!parameter.symbol.is_valid()) {
+      diagnostics::report_invalid_type(context, slice, "generic parameter has no symbol");
+      return false;
+    }
+    parameter.type = types.get_or_create_generic_parameter(parameter.symbol);
+    if (!parameter.type.is_valid()) return false;
     env.symbols.get(parameter.symbol).type = parameter.type;
   }
 
-  // Resolve generic parameter constraints.
   for (auto &parameter : parameters) {
-    for (auto constraint : parameter.constraints) { resolve_type(constraint); }
+    for (const auto constraint : parameter.constraints) {
+      if (!resolve_type(constraint).is_valid()) return false;
+    }
   }
+  return true;
+}
 
-  TypeId type_id = types.get_or_create_generic(symbol, parameters.size());
+TypeId TypeChecker::declare_generic_type(SymbolId symbol, TypeId definition, std::vector<hir::GenericParameter> &parameters, SourceSlice slice) {
+  if (!definition.is_valid()) return TypeId::invalid();
+  if (parameters.empty()) return definition;
+  if (!register_generic_parameters(parameters, slice)) return TypeId::invalid();
 
-  if (!type_id.is_valid()) { return TypeId::invalid(); }
+  auto &env = context.get_env();
+  auto &types = env.types;
+  const TypeId type_id = types.get_or_create_generic(symbol, parameters.size());
+  if (!type_id.is_valid()) return TypeId::invalid();
 
   auto &base = types.get(type_id);
-
-  if (base.kind != TypeKind::Generic) {
-    diagnostics::report_invalid_type(context, slice, "type symbol is associated with an incompatible type");
+  if (base.kind != TypeKind::GenericDefinition) {
+    diagnostics::report_invalid_type(context, slice, "symbol is associated with an incompatible generic declaration");
     return TypeId::invalid();
   }
 
   auto &generic = static_cast<GenericDeclarationType &>(base);
-
   generic.definition = definition;
   generic.parameters.clear();
+  generic.parameters.reserve(parameters.size());
 
   for (const auto &parameter : parameters) {
-    if (!parameter.type.is_valid()) { return TypeId::invalid(); }
-
+    if (!parameter.type.is_valid()) return TypeId::invalid();
     generic.parameters.push_back(parameter.type);
   }
-
   return type_id;
 }
+
 } // namespace celestia::semantic
