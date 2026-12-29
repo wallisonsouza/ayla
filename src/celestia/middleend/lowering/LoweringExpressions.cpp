@@ -4,19 +4,6 @@
 #include <stdexcept>
 #include <type_traits>
 
-namespace {
-bool block_terminated(celestia::ir::IRContext &ir, celestia::ir::BlockId block) {
-  if (!block.is_valid()) return true;
-  const auto &instructions = ir.get_module().blocks.get(block).instructions;
-  if (instructions.empty()) return false;
-  const auto kind = ir.get_module().instructions.get(instructions.back()).kind;
-  return kind == celestia::ir::InstructionKind::Return ||
-         kind == celestia::ir::InstructionKind::Branch ||
-         kind == celestia::ir::InstructionKind::ConditionalBranch;
-}
-}
-
-
 namespace celestia::lowering {
 ir::ValueId Lowering::lower_expression(hir::ExprId id) {
   if (!id.is_valid()) return ir::ValueId::invalid();
@@ -300,14 +287,14 @@ ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
   context_.block = then_block;
   const auto then_value = lower_expression(node.then_branch);
   const auto then_end = context_.block;
-  const bool then_terminated = block_terminated(context_.ir, then_end);
+  const bool then_terminated = block_terminated(then_end);
 
   context_.block = else_block;
   const auto else_value = node.else_branch.is_valid()
                               ? lower_expression(node.else_branch)
                               : ir::ValueId::invalid();
   const auto else_end = context_.block;
-  const bool else_terminated = block_terminated(context_.ir, else_end);
+  const bool else_terminated = block_terminated(else_end);
 
   // Both branches terminate: the if-expression has no continuation.
   if (then_terminated && else_terminated) {
