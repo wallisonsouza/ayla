@@ -317,7 +317,7 @@ struct Cloner {
     if (resolved.kind == semantic::TypeKind::GenericInstance) {
       const auto &instance = static_cast<const semantic::GenericInstanceType &>(resolved);
       const auto &constructor = types.get(instance.constructor);
-      if (constructor.kind == semantic::TypeKind::Generic) {
+      if (constructor.kind == semantic::TypeKind::GenericDefinition) {
         const auto constructor_symbol = static_cast<const semantic::GenericDeclarationType &>(constructor).symbol;
         hir::GenericType generic;
         generic.symbol = constructor_symbol;
