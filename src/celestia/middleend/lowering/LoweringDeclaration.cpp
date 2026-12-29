@@ -93,6 +93,29 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
     auto return_type = lower_type(function.return_type);
     if (!return_type.is_valid()) return ir::TypeId::invalid();
     result = global.create_function_type(std::move(parameters), return_type);
+  } else if (type.kind == semantic::TypeKind::Enum) {
+    const auto &enumeration = static_cast<const semantic::EnumType &>(type);
+    const auto &symbol = context_.compiler.environment().symbols.get(enumeration.symbol);
+    const auto name = global.intern_string(symbol.name);
+    result = global.create_enum_type(context_.ir.module_id, name);
+    if (!result.is_valid()) return ir::TypeId::invalid();
+
+    // Cache the nominal type before lowering payloads so recursive enum
+    // references resolve to the same IR TypeId.
+    context_.types.emplace(id, result);
+    auto &ir_enum = static_cast<ir::EnumType &>(global.get_type(result));
+    if (ir_enum.variants.empty()) {
+      for (const auto &variant : enumeration.variants) {
+        ir::EnumVariant lowered_variant;
+        lowered_variant.name = global.intern_string(variant.name);
+        for (const auto payload_type : variant.payload) {
+          const auto lowered_payload = lower_type(payload_type);
+          if (!lowered_payload.is_valid()) return ir::TypeId::invalid();
+          lowered_variant.payload.push_back(lowered_payload);
+        }
+        ir_enum.variants.push_back(std::move(lowered_variant));
+      }
+    }
   } else if (type.kind == semantic::TypeKind::Struct || type.kind == semantic::TypeKind::GenericInstance) {
     std::vector<std::pair<std::string, semantic::TypeId>> members;
     std::string name;
