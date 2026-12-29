@@ -3,19 +3,19 @@
 #include <stdexcept>
 #include <type_traits>
 
-namespace {
-bool block_terminated(celestia::ir::IRContext &ir, celestia::ir::BlockId block) {
+namespace celestia::lowering {
+
+bool Lowering::block_terminated(ir::BlockId block) const {
   if (!block.is_valid()) return true;
-  const auto &instructions = ir.get_module().blocks.get(block).instructions;
+  const auto &instructions = context_.ir.get_module().blocks.get(block).instructions;
   if (instructions.empty()) return false;
-  const auto kind = ir.get_module().instructions.get(instructions.back()).kind;
-  return kind == celestia::ir::InstructionKind::Return ||
-         kind == celestia::ir::InstructionKind::Branch ||
-         kind == celestia::ir::InstructionKind::ConditionalBranch;
-}
+
+  const auto kind = context_.ir.get_module().instructions.get(instructions.back()).kind;
+  return kind == ir::InstructionKind::Return ||
+         kind == ir::InstructionKind::Branch ||
+         kind == ir::InstructionKind::ConditionalBranch;
 }
 
-namespace celestia::lowering {
 
 ir::InstructionId Lowering::emit(ir::InstructionKind kind,
                                  ir::ValueId result,
@@ -102,7 +102,7 @@ void Lowering::lower_function_body(const hir::FunctionDeclaration &node) {
 
   // Void functions may legally fall through (for example, after an if
   // without an else). Every basic block must still end with a terminator.
-  if (!block_terminated(context_.ir, context_.block)) {
+  if (!block_terminated(context_.block)) {
     const auto return_type = context_.ir.get_module().functions.get(context_.function).return_type;
     if (context_.ir.get_global().get_type(return_type).kind == ir::TypeKind::Void) {
       context_.ir.append_instruction(context_.block, ir::InstructionKind::Return);
@@ -123,7 +123,7 @@ void Lowering::lower_variable(const hir::VariableDeclaration &node) {
 ir::ValueId Lowering::lower_block(const hir::BlockExpression &node) {
   for (const auto &item : node.items) {
     // Do not emit unreachable instructions after a terminator (return/branch).
-    if (block_terminated(context_.ir, context_.block)) break;
+    if (block_terminated(context_.block)) break;
     std::visit(
         [&](auto id) {
           using T = decltype(id);
@@ -137,7 +137,7 @@ ir::ValueId Lowering::lower_block(const hir::BlockExpression &node) {
         item.value);
   }
 
-  if (node.value.is_valid() && !block_terminated(context_.ir, context_.block))
+  if (node.value.is_valid() && !block_terminated(context_.block))
     return lower_expression(node.value);
 
   return ir::ValueId::invalid();
