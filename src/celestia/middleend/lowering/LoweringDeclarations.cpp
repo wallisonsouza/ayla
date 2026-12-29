@@ -94,7 +94,7 @@ void Lowering::lower_function_body(const hir::FunctionDeclaration &node) {
       auto parameter_name = context_.ir.get_global().intern_string(parameter->name.text);
       auto value = context_.ir.create_value(type);
       context_.ir.add_function_parameter(context_.function, parameter_name, value);
-      context_.values[parameter->symbol] = value;
+      bind_pattern(node.parameters[i], value);
     }
   }
 
