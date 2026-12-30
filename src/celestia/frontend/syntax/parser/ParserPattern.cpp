@@ -11,6 +11,12 @@ Match<ast::PatternNode *> Parser::parse_pattern() {
 
   if (!current) return Match<ast::PatternNode *>::no_match();
 
+  if (auto *wildcard = tokens.match(TokenKind::UNDERSCORE)) {
+    auto *pattern = context.get_ast().alloc<ast::WildcardPattern>();
+    pattern->slice = wildcard->slice;
+    return Match<ast::PatternNode *>::ok(pattern);
+  }
+
   if (current->kind() != TokenKind::IDENTIFIER) return Match<ast::PatternNode *>::no_match();
 
   auto name_result = parse_identifier();
