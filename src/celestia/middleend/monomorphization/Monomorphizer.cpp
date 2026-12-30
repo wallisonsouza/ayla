@@ -320,6 +320,15 @@ struct Cloner {
       return hir.types.add(std::move(named));
     }
 
+    if (resolved.kind == semantic::TypeKind::Reference) {
+      const auto &reference = static_cast<const semantic::ReferenceType &>(resolved);
+      hir::ReferenceType result;
+      result.type = id;
+      result.is_mutable = reference.is_mutable;
+      result.target = concrete_type_expression(reference.target);
+      return hir.types.add(std::move(result));
+    }
+
     if (resolved.kind == semantic::TypeKind::Struct || resolved.kind == semantic::TypeKind::Enum) {
       const auto symbol_id = resolved.kind == semantic::TypeKind::Struct ? static_cast<const semantic::StructType &>(resolved).symbol : static_cast<const semantic::EnumType &>(resolved).symbol;
       hir::NamedType named;
