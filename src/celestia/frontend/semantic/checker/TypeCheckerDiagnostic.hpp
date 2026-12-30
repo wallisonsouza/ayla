@@ -31,6 +31,10 @@ inline std::string describe_type(SemanticContext &context, TypeId id) {
     const auto &generic = static_cast<const GenericDeclarationType &>(type);
     return context.get_env().symbols.get(generic.symbol).name;
   }
+  if (type.kind == TypeKind::Reference) {
+    const auto &reference = static_cast<const ReferenceType &>(type);
+    return std::string(reference.is_mutable ? "&mut " : "&") + describe_type(context, reference.target);
+  }
   if (type.kind == TypeKind::GenericInstance) {
     const auto &instance = static_cast<const GenericInstanceType &>(type);
     std::string result = describe_type(context, instance.constructor) + "<";
