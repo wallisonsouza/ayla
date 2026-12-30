@@ -4,6 +4,7 @@
 #include "celestia/compiler/Compiler.hpp"
 #include "celestia/compiler/Stage.hpp"
 #include "celestia/middleend/lowering/Lowering.hpp"
+#include "celestia/middleend/ir/opt/CFGSimplifier.hpp"
 
 namespace celestia::compiler {
 class LoweringStage : public Stage {
@@ -39,6 +40,9 @@ public:
       lowering::Lowering lowering(context);
       lowering.lower_module(module_id);
     }
+
+    // Remove forwarding blocks after all function bodies have been lowered.
+    ir::CFGSimplifier(compiler.ir_program()).run();
   }
 };
 } // namespace celestia::compiler
