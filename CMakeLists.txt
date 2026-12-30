@@ -23,6 +23,7 @@ set(AYLA_COMPILER_SOURCES
 )
 
 set(AYLA_LOWERING_SOURCES
+    src/celestia/middleend/ir/opt/CFGSimplifier.cpp
     src/celestia/middleend/lowering/LoweringTypes.cpp
     src/celestia/middleend/lowering/LoweringExpressions.cpp
     src/celestia/middleend/lowering/LoweringDeclarations.cpp
