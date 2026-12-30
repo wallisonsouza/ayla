@@ -209,6 +209,26 @@ TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
             return TypeId::invalid();
           }
 
+          TypeId enum_definition = expected.type;
+          const auto &scrutinee_type = context.get_env().types.get(expected.type);
+          if (scrutinee_type.kind == TypeKind::GenericInstance) {
+            const auto &instance =
+                static_cast<const GenericInstanceType &>(scrutinee_type);
+            const auto &constructor =
+                context.get_env().types.get(instance.constructor);
+            if (constructor.kind == TypeKind::GenericDefinition)
+              enum_definition =
+                  static_cast<const GenericDeclarationType &>(constructor).definition;
+          }
+          if (!enum_definition.is_valid() ||
+              context.get_env().types.get(enum_definition).kind != TypeKind::Enum) {
+            diagnostics::report_invalid_type(
+                context, node.info.slice,
+                "enum variant pattern cannot match value of type '" +
+                    diagnostics::describe_type(context, expected.type) + "'");
+            return TypeId::invalid();
+          }
+
           const auto *variant = resolve_enum_variant(
               expected.type, node.path.last().text, node.info.slice, node.symbol);
           if (!variant) return TypeId::invalid();
