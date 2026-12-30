@@ -8,7 +8,6 @@ enum class TypeKind {
     Never,
     Function,
     Reference,
-    Reference,
     GenericDefinition,
     GenericInstance,
     Generic,
