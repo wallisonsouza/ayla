@@ -2,6 +2,7 @@
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostic.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
+#include <algorithm>
 #include <type_traits>
 #include <variant>
 
@@ -170,41 +171,92 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
 
 TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
   if (!id.is_valid()) return TypeId::invalid();
-  TypeId result = std::visit(
+
+  return std::visit(
       [this, expected](auto &node) -> TypeId {
         using T = std::decay_t<decltype(node)>;
+
         if constexpr (std::is_same_v<T, hir::NamedPattern>) {
           TypeId type = expected.type;
           if (node.annotation.is_valid()) {
-            TypeId annotated = resolve_type(node.annotation);
+            const TypeId annotated = resolve_type(node.annotation);
             if (!annotated.is_valid()) return TypeId::invalid();
             if (type.is_valid() && !is_assignable(type, annotated)) {
-              const SourceSlice annotation_slice = std::visit([](const auto &type_node) { return type_node.info.slice; }, hir_.types.get(node.annotation));
-              diagnostics::report_type_mismatch(context, annotation_slice, type, annotated, expected.slice);
+              const SourceSlice annotation_slice =
+                  std::visit([](const auto &type_node) { return type_node.info.slice; },
+                             hir_.types.get(node.annotation));
+              diagnostics::report_type_mismatch(
+                  context, annotation_slice, type, annotated, expected.slice);
               return TypeId::invalid();
             }
             type = annotated;
           }
-          if (!type.is_valid() && node.symbol.is_valid()) type = context.get_env().symbols.get(node.symbol).type;
+
+          if (!type.is_valid() && node.symbol.is_valid())
+            type = context.get_env().symbols.get(node.symbol).type;
+
           if (type.is_valid()) {
             node.type = type;
-            if (node.symbol.is_valid()) context.get_env().symbols.get(node.symbol).type = type;
-
-          } else {
+            if (node.symbol.is_valid())
+              context.get_env().symbols.get(node.symbol).type = type;
           }
           return type;
         } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
-          if (!node.symbol.is_valid()) return TypeId::invalid();
-          TypeId type = context.get_env().symbols.get(node.symbol).type;
-          node.type = type;
-          for (auto argument : node.arguments) check_pattern(argument, ExpectedType::none());
-          return type;
+          if (!expected.type.is_valid() || node.path.empty()) {
+            diagnostics::report_invalid_type(
+                context, node.info.slice,
+                "enum variant pattern requires an expected enum type");
+            return TypeId::invalid();
+          }
+
+          const auto *variant = resolve_enum_variant(
+              expected.type, node.path.last().text, node.info.slice, node.symbol);
+          if (!variant) return TypeId::invalid();
+
+          node.type = expected.type;
+          std::vector<TypeId> payload_types = variant->payload;
+
+          const auto &matched_type = context.get_env().types.get(expected.type);
+          if (matched_type.kind == TypeKind::GenericInstance) {
+            const auto &instance =
+                static_cast<const GenericInstanceType &>(matched_type);
+            const auto &constructor =
+                context.get_env().types.get(instance.constructor);
+            if (constructor.kind != TypeKind::GenericDefinition)
+              return TypeId::invalid();
+
+            const auto &generic =
+                static_cast<const GenericDeclarationType &>(constructor);
+            for (auto &payload_type : payload_types) {
+              payload_type = substitute_generic_type(
+                  payload_type, generic.parameters, instance.arguments);
+              if (!payload_type.is_valid()) return TypeId::invalid();
+            }
+          }
+
+          if (payload_types.size() != node.arguments.size()) {
+            diagnostics::report_invalid_type(
+                context, node.info.slice,
+                "enum variant pattern '" + variant->name + "' expects " +
+                    std::to_string(payload_types.size()) + " payload pattern(s), found " +
+                    std::to_string(node.arguments.size()));
+            return TypeId::invalid();
+          }
+
+          for (size_t i = 0; i < node.arguments.size(); ++i) {
+            const TypeId argument_type = check_pattern(
+                node.arguments[i], ExpectedType{payload_types[i], node.info.slice});
+            if (!argument_type.is_valid() ||
+                !is_assignable(payload_types[i], argument_type))
+              return TypeId::invalid();
+          }
+
+          return expected.type;
         } else {
           return expected.type;
         }
       },
       hir_.patterns.get(id));
-  return result;
 }
 
 void TypeChecker::bind_pattern(hir::PatternId id, TypeId type) {
@@ -302,15 +354,95 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
           diagnostics::report_invalid_type(context, node.info.slice, "object literal type inference is not implemented");
           return TypeId::invalid();
         } else if constexpr (std::is_same_v<T, hir::MatchExpression>) {
-          TypeId value = check_expression(node.value);
-          TypeId common = TypeId::invalid();
-          for (auto &arm : node.arms) {
-            check_pattern(arm.pattern, ExpectedType::none());
-            TypeId arm_type = check_expression(arm.body, expected);
-            if (!arm_type.is_valid()) return TypeId::invalid();
-            common = common.is_valid() ? (is_assignable(common, arm_type) ? common : arm_type) : arm_type;
+          const TypeId value_type = check_expression(node.value);
+          if (!value_type.is_valid()) return TypeId::invalid();
+          if (node.arms.empty()) {
+            diagnostics::report_invalid_type(context, node.info.slice,
+                                             "match expression must contain at least one arm");
+            return TypeId::invalid();
           }
-          (void)value;
+
+          TypeId common = TypeId::invalid();
+          bool has_irrefutable_arm = false;
+          std::vector<SymbolId> covered_variants;
+
+          for (auto &arm : node.arms) {
+            if (!check_pattern(arm.pattern,
+                               ExpectedType{value_type, arm.info.slice}).is_valid())
+              return TypeId::invalid();
+
+            const auto &pattern = hir_.patterns.get(arm.pattern);
+            if (std::holds_alternative<hir::NamedPattern>(pattern) ||
+                std::holds_alternative<hir::WildcardPattern>(pattern)) {
+              has_irrefutable_arm = true;
+            } else if (const auto *variant_pattern =
+                           std::get_if<hir::EnumVariantPattern>(&pattern)) {
+              // A variant arm covers the whole variant only when its payload
+              // patterns are irrefutable bindings or wildcards.
+              const bool payload_is_irrefutable =
+                  std::all_of(variant_pattern->arguments.begin(),
+                              variant_pattern->arguments.end(),
+                              [this](hir::PatternId argument) {
+                                const auto &payload_pattern = hir_.patterns.get(argument);
+                                return std::holds_alternative<hir::NamedPattern>(payload_pattern) ||
+                                       std::holds_alternative<hir::WildcardPattern>(payload_pattern);
+                              });
+
+              if (payload_is_irrefutable) {
+                if (std::find(covered_variants.begin(), covered_variants.end(),
+                              variant_pattern->symbol) != covered_variants.end()) {
+                  diagnostics::report_invalid_type(
+                      context, arm.info.slice,
+                      "duplicate match arm for enum variant '" +
+                          variant_pattern->path.last().text + "'");
+                  return TypeId::invalid();
+                }
+                covered_variants.push_back(variant_pattern->symbol);
+              }
+            }
+
+            const TypeId arm_type = check_expression(arm.body, expected);
+            if (!arm_type.is_valid()) return TypeId::invalid();
+            common = common.is_valid()
+                         ? (is_assignable(common, arm_type) ? common : arm_type)
+                         : arm_type;
+          }
+
+          if (!has_irrefutable_arm) {
+            TypeId definition = value_type;
+            const auto &matched_type = context.get_env().types.get(value_type);
+            if (matched_type.kind == TypeKind::GenericInstance) {
+              const auto &instance =
+                  static_cast<const GenericInstanceType &>(matched_type);
+              const auto &constructor =
+                  context.get_env().types.get(instance.constructor);
+              if (constructor.kind == TypeKind::GenericDefinition)
+                definition =
+                    static_cast<const GenericDeclarationType &>(constructor).definition;
+            }
+
+            if (!definition.is_valid() ||
+                context.get_env().types.get(definition).kind != TypeKind::Enum) {
+              diagnostics::report_invalid_type(
+                  context, node.info.slice,
+                  "match expression is not exhaustive; add a wildcard arm");
+              return TypeId::invalid();
+            }
+
+            const auto &enumeration =
+                static_cast<const EnumType &>(context.get_env().types.get(definition));
+            for (const auto &variant : enumeration.variants) {
+              if (std::find(covered_variants.begin(), covered_variants.end(),
+                            variant.symbol) == covered_variants.end()) {
+                diagnostics::report_invalid_type(
+                    context, node.info.slice,
+                    "non-exhaustive match: missing enum variant '" +
+                        variant.name + "'");
+                return TypeId::invalid();
+              }
+            }
+          }
+
           return common;
         }
         return TypeId::invalid();
