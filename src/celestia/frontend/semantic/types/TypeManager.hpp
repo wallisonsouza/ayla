@@ -128,6 +128,20 @@ public:
     return insert(type);
   }
 
+  TypeId get_or_create_reference(TypeId target, bool is_mutable) {
+    if (!target.is_valid()) return TypeId::invalid();
+
+    for (size_t i = 0; i < types.size(); ++i) {
+      const auto &base = *types[i];
+      if (base.kind != TypeKind::Reference) continue;
+      const auto &reference = static_cast<const ReferenceType &>(base);
+      if (reference.target == target && reference.is_mutable == is_mutable)
+        return TypeId(static_cast<TypeId::ValueType>(i));
+    }
+
+    return insert(arena.alloc<ReferenceType>(target, is_mutable));
+  }
+
   TypeId create_function(std::vector<TypeId> parameters, TypeId return_type) {
 
     auto *function = arena.alloc<FunctionType>();
