@@ -271,9 +271,16 @@ FlowResult FlowAnalyzer::analyze_expression(hir::ExprId id) {
       result.continues |= arm_flow.continues;
     }
 
-    // Enquanto a exaustividade não estiver implementada,
-    // consideramos que o match pode continuar.
-    result.falls_through = true;
+    // The TypeChecker guarantees that every value selects an arm.
+    // Therefore the match can fall through exactly when at least one
+    // reachable arm can fall through.
+    result.falls_through = false;
+    for (const auto &arm : match->arms) {
+      if (analyze_expression(arm.body).falls_through) {
+        result.falls_through = true;
+        break;
+      }
+    }
 
     return result;
   }
