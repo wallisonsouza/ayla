@@ -52,6 +52,11 @@ TypeId TypeChecker::resolve_type(hir::TypeExprId id) {
           }
           node.type = context.get_env().types.get_or_create_generic_instance(constructor, arguments);
           return node.type;
+        } else if constexpr (std::is_same_v<T, hir::ReferenceType>) {
+          const TypeId target = resolve_type(node.target);
+          if (!target.is_valid()) return TypeId::invalid();
+          node.type = context.get_env().types.get_or_create_reference(target, node.is_mutable);
+          return node.type;
         } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
           diagnostics::report_invalid_type(context, node.info.slice, "function type expressions are not yet supported by the type manager");
           return TypeId::invalid();
