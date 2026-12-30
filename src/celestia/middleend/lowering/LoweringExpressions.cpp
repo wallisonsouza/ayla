@@ -214,6 +214,7 @@ ir::ValueId Lowering::lower_struct_field_access(const hir::MemberAccessExpressio
   emit(ir::InstructionKind::ExtractField, result, {base_value}, index);
   return result;
 }
+
 ir::ValueId Lowering::lower_enum_tag(ir::ValueId value) {
   if (!value.is_valid()) return ir::ValueId::invalid();
   const auto enum_type = context_.ir.get_module().values.get(value).type;
