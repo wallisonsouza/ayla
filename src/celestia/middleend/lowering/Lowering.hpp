@@ -26,16 +26,12 @@ private:
   void bind_pattern(hir::PatternId id, ir::ValueId value);
   bool lower_pattern_test(hir::PatternId id, ir::ValueId value,
                           ir::BlockId success, ir::BlockId failure);
-  bool lower_pattern_bind(hir::PatternId id, ir::ValueId value,
-                          ir::BlockId success);
   bool lower_named_pattern(const hir::NamedPattern &pattern,
                            ir::ValueId value, ir::BlockId success);
   bool lower_wildcard_pattern(ir::BlockId success);
   bool lower_enum_pattern_test(const hir::EnumVariantPattern &pattern,
                                ir::ValueId value, ir::BlockId success,
                                ir::BlockId failure);
-  bool lower_enum_pattern_bind(const hir::EnumVariantPattern &pattern,
-                               ir::ValueId value, ir::BlockId success);
   ir::ValueId lower_block(const hir::BlockExpression &node);
   void lower_statement(hir::StmtId id);
   bool block_terminated(ir::BlockId block) const;
