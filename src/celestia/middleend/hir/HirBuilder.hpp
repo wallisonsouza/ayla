@@ -40,7 +40,6 @@
 #include "celestia/frontend/ast/types/GenericType.hpp"
 #include "celestia/frontend/ast/types/NamedType.hpp"
 #include "celestia/frontend/ast/types/ReferenceType.hpp"
-#include "celestia/frontend/ast/types/ReferenceType.hpp"
 #include "celestia/frontend/semantic/id/ids.hpp"
 #include "celestia/middleend/hir/HirNode.hpp"
 #include "celestia/middleend/hir/HirProgram.hpp"
@@ -186,15 +185,6 @@ private:
       }
 
       return hir_->types.add(std::move(result));
-    }
-
-    case ast::NodeKind::ReferenceType: {
-      const auto *type = static_cast<const ast::ReferenceType *>(node);
-      return hir_->types.add(ReferenceType{
-          .info = node_info(type),
-          .target = build_type(type->target),
-          .is_mutable = type->is_mutable,
-      });
     }
 
     case ast::NodeKind::ReferenceType: {
