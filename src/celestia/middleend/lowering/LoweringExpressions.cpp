@@ -362,15 +362,13 @@ ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
     if (i + 1 < node.arms.size()) {
       next_arm = context_.ir.create_block(context_.function);
       if (!next_arm.is_valid()) return ir::ValueId::invalid();
-      if (!lower_pattern(arm.pattern, scrutinee, arm_block, next_arm,
-                         PatternMode::Test))
+      if (!lower_pattern_test(arm.pattern, scrutinee, arm_block, next_arm))
         return ir::ValueId::invalid();
       context_.block = arm_block;
     } else {
       // Exhaustiveness is checked by the TypeChecker. The last arm is the
       // fallback for all values not handled by previous arms.
-      if (!lower_pattern(arm.pattern, scrutinee, arm_block,
-                         ir::BlockId::invalid(), PatternMode::Bind))
+      if (!lower_pattern_bind(arm.pattern, scrutinee, arm_block))
         return ir::ValueId::invalid();
       context_.block = arm_block;
     }
