@@ -1,4 +1,5 @@
 #include "celestia/middleend/lowering/Lowering.hpp"
+#include "celestia/middleend/lowering/TypeUtil.hpp"
 
 #include <type_traits>
 #include <variant>

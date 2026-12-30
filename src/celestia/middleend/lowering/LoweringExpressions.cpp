@@ -334,10 +334,7 @@ ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
   if (!scrutinee.is_valid()) return ir::ValueId::invalid();
 
   const auto append_branch = [&](ir::BlockId from, ir::BlockId to) {
-    return context_.ir.append_instruction(from, ir::InstructionKind::Branch,
-                                          ir::ValueId::invalid(), {}, {},
-                                          ir::FunctionId::invalid(),
-                                          ir::ModuleId::invalid(), to);
+    return context_.ir.append_instruction(from, ir::InstructionKind::Branch, ir::ValueId::invalid(), {}, {}, ir::FunctionId::invalid(), ir::ModuleId::invalid(), to);
   };
 
   struct Incoming {
@@ -363,15 +360,13 @@ ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
     // impossible, so terminate that path explicitly with Unreachable.
     const auto next_arm = context_.ir.create_block(context_.function);
     if (!next_arm.is_valid()) return ir::ValueId::invalid();
-    if (!lower_pattern_test(arm.pattern, scrutinee, arm_block, next_arm))
-      return ir::ValueId::invalid();
+    if (!lower_pattern_test(arm.pattern, scrutinee, arm_block, next_arm)) return ir::ValueId::invalid();
 
     context_.block = arm_block;
 
     const auto value = lower_expression(arm.body);
     const auto end_block = context_.block;
-    if (!block_terminated(end_block))
-      incoming.push_back({.block = end_block, .value = value});
+    if (!block_terminated(end_block)) incoming.push_back({.block = end_block, .value = value});
 
     // Do not let symbols introduced by this arm (including bindings from
     // partially tested nested patterns) become visible in later arms.
@@ -392,8 +387,7 @@ ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
 
   const auto result_type = lower_type(node.type);
   if (!result_type.is_valid()) return ir::ValueId::invalid();
-  const bool produces_value =
-      context_.ir.get_global().get_type(result_type).kind != ir::TypeKind::Void;
+  const bool produces_value = context_.ir.get_global().get_type(result_type).kind != ir::TypeKind::Void;
 
   auto merged_block = incoming.front().block;
   auto merged_value = incoming.front().value;
@@ -406,14 +400,10 @@ ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
     append_branch(incoming[i].block, join);
 
     if (produces_value) {
-      if (!merged_value.is_valid() || !incoming[i].value.is_valid())
-        return ir::ValueId::invalid();
+      if (!merged_value.is_valid() || !incoming[i].value.is_valid()) return ir::ValueId::invalid();
       const auto phi = context_.ir.create_value(result_type);
       if (!phi.is_valid()) return ir::ValueId::invalid();
-      context_.ir.append_instruction(
-          join, ir::InstructionKind::Phi, phi,
-          {merged_value, incoming[i].value}, {}, ir::FunctionId::invalid(),
-          ir::ModuleId::invalid(), merged_block, incoming[i].block);
+      context_.ir.append_instruction(join, ir::InstructionKind::Phi, phi, {merged_value, incoming[i].value}, {}, ir::FunctionId::invalid(), ir::ModuleId::invalid(), merged_block, incoming[i].block);
       merged_value = phi;
     } else {
       merged_value = ir::ValueId::invalid();
