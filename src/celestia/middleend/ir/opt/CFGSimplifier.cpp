@@ -1,7 +1,6 @@
 #include "celestia/middleend/ir/opt/CFGSimplifier.hpp"
 
 #include <algorithm>
-#include <unordered_set>
 #include <vector>
 
 namespace celestia::ir {
@@ -9,12 +8,6 @@ namespace {
 
 bool is_branch(const Instruction &instruction) {
   return instruction.kind == InstructionKind::Branch;
-}
-
-bool is_terminator(const Instruction &instruction) {
-  return instruction.kind == InstructionKind::Branch ||
-         instruction.kind == InstructionKind::ConditionalBranch ||
-         instruction.kind == InstructionKind::Return;
 }
 
 } // namespace
@@ -113,6 +106,9 @@ bool CFGSimplifier::simplify_function(IRModule &module, Function &function) {
             instruction_id.index() >= module.instructions.size())
           continue;
         auto &instruction = module.instructions.get(instruction_id);
+        if (instruction.kind != InstructionKind::Branch &&
+            instruction.kind != InstructionKind::ConditionalBranch)
+          continue;
         if (instruction.true_target == candidate)
           instruction.true_target = target;
         if (instruction.false_target == candidate)
