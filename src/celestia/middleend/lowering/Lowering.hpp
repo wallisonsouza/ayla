@@ -24,6 +24,16 @@ private:
   void lower_function_body(const hir::FunctionDeclaration &node);
   void lower_variable(const hir::VariableDeclaration &node);
   void bind_pattern(hir::PatternId id, ir::ValueId value);
+  enum class PatternMode { Test, Bind };
+  bool lower_pattern(hir::PatternId id, ir::ValueId value,
+                     ir::BlockId success, ir::BlockId failure,
+                     PatternMode mode);
+  bool lower_named_pattern(const hir::NamedPattern &pattern,
+                           ir::ValueId value, ir::BlockId success);
+  bool lower_wildcard_pattern(ir::BlockId success);
+  bool lower_enum_pattern(const hir::EnumVariantPattern &pattern,
+                          ir::ValueId value, ir::BlockId success,
+                          ir::BlockId failure, PatternMode mode);
   ir::ValueId lower_block(const hir::BlockExpression &node);
   void lower_statement(hir::StmtId id);
   bool block_terminated(ir::BlockId block) const;
