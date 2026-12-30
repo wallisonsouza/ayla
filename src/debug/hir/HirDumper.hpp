@@ -98,6 +98,9 @@ private:
         for (auto a : n.arguments) {
           dump_type(env, p, a, d + 1);
         }
+      } else if constexpr (std::is_same_v<T, hir::ReferenceType>) {
+        line(d, std::string(n.is_mutable ? "MutableReferenceType" : "ReferenceType") + " [type=" + type(env, n.type) + "]");
+        dump_type(env, p, n.target, d + 1);
       } else {
         line(d, "FunctionType [type=" + type(env, n.type) + "]");
         for (auto a : n.parameters) {
