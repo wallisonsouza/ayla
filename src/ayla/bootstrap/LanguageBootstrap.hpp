@@ -54,7 +54,6 @@ public:
     env.constructors.array_constructor = bind_generic(env, scope_id, constructors::Array, 1);
     env.constructors.map_constructor = bind_generic(env, scope_id, constructors::Map, 2);
     env.constructors.set_constructor = bind_generic(env, scope_id, constructors::Set, 1);
-    env.constructors.ref_constructor = bind_generic(env, scope_id, constructors::Ref, 1);
   }
 
 private:

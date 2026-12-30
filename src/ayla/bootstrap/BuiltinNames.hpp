@@ -33,8 +33,7 @@ namespace constructors {
 inline constexpr std::string_view Array = "Array";
 inline constexpr std::string_view Map = "Map";
 inline constexpr std::string_view Set = "Set";
-inline constexpr std::string_view Ref = "Ref";
 
-} // namespace intrinsics
+} // namespace constructors
 
 } // namespace ayla::language

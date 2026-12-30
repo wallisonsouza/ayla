@@ -10,6 +10,7 @@
 #include "celestia/module/ModuleIndex.hpp"
 #include "celestia/module/ModuleManager.hpp"
 
+namespace celestia::compiler {
 struct BuiltinTypes {
   celestia::semantic::TypeId int_type = celestia::semantic::TypeId::invalid();
   celestia::semantic::TypeId uint_type = celestia::semantic::TypeId::invalid();
@@ -38,8 +39,8 @@ struct BuiltinConstructors {
   celestia::semantic::TypeId array_constructor = celestia::semantic::TypeId::invalid();
   celestia::semantic::TypeId map_constructor = celestia::semantic::TypeId::invalid();
   celestia::semantic::TypeId set_constructor = celestia::semantic::TypeId::invalid();
-  celestia::semantic::TypeId ref_constructor = celestia::semantic::TypeId::invalid();
 };
+} // namespace celestia::compiler
 
 struct CompilerEnvironment {
 
@@ -53,16 +54,14 @@ struct CompilerEnvironment {
 
   celestia::source::SourceManager sources;
 
-  BuiltinTypes builtins;
-
+  celestia::compiler::BuiltinTypes builtins;
+  celestia::compiler::BuiltinConstructors constructors;
   celestia::compiler::UnitManager units;
 
   celestia::semantic::SymbolManager symbols;
   celestia::semantic::ScopeManager scopes;
   celestia::semantic::SemanticLinks semantic_links;
   celestia::semantic::TypeManager types;
-
-  BuiltinConstructors constructors;
 
   CompilerEnvironment() {}
 };
