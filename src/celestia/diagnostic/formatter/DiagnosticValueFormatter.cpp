@@ -125,6 +125,11 @@ std::string DiagnosticValueFormatter::format(celestia::semantic::TypeId id, cons
     return env.symbols.get(structure.symbol).name;
   }
 
+  case celestia::semantic::TypeKind::Reference: {
+    const auto &reference = static_cast<const celestia::semantic::ReferenceType &>(type);
+    return std::string(reference.is_mutable ? "&mut " : "&") + format(reference.target, context);
+  }
+
   case celestia::semantic::TypeKind::GenericInstance: {
     const auto &generic = static_cast<const celestia::semantic::GenericInstanceType &>(type);
 
