@@ -455,6 +455,11 @@ ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
         std::get_if<hir::EnumVariantPattern>(&pattern);
     if (!enumeration_pattern) return false;
 
+    // A variant without payload has nothing to bind. Its tag was already
+    // established by the preceding pattern tests, so extracting it again
+    // would only emit an unused GetEnumTag instruction.
+    if (enumeration_pattern->arguments.empty()) return true;
+
     const auto tag = lower_enum_tag(value);
     if (!tag.is_valid()) return false;
     for (size_t i = 0; i < enumeration_pattern->arguments.size(); ++i) {
