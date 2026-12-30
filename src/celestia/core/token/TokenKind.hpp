@@ -26,6 +26,8 @@ enum class TokenKind : uint8_t {
   IF_KEYWORD,
   ELSE_KEYWORD,
   RETURN_KEYWORD,
+  BREAK_KEYWORD,
+  CONTINUE_KEYWORD,
   WHILE_KEYWORD,
   REF_KEYWORD,
   TRUE,
@@ -68,6 +70,7 @@ enum class TokenKind : uint8_t {
 
   SEMI_COLON,
   DOT,
+  DOUBLE_COLON,
 
   Alias,
   IDENTIFIER,
@@ -147,6 +150,7 @@ constexpr std::string_view token_kind_name(TokenKind kind) noexcept {
 
   case TokenKind::SEMI_COLON: return "SEMI_COLON";
   case TokenKind::DOT: return "DOT";
+  case TokenKind::DOUBLE_COLON: return "DOUBLE_COLON";
 
   case TokenKind::Alias: return "ALIAS";
 
@@ -166,6 +170,8 @@ constexpr std::string_view token_kind_name(TokenKind kind) noexcept {
   case TokenKind::ENUM_KEYWORD: return "ENUM_KEYWORD";
   case TokenKind::MATCH: return "MATCH";
   case TokenKind::UNDERSCORE: return "UNDERSCORE";
+  case TokenKind::BREAK_KEYWORD: return "BREAK_KEYWORD";
+  case TokenKind::CONTINUE_KEYWORD: return "CONTINUE_KEYWORD";
   }
 
   return "UNKNOWN";

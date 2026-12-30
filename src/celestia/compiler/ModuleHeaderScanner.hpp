@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "celestia/core/source/Source.hpp"
@@ -58,8 +57,6 @@ private:
 
       result.has_explicit_modules = true;
 
-      // O Parser também exige um identificador imediatamente
-      // após MODULE_KEYWORD.
       if (!tokens.check(TokenKind::IDENTIFIER)) continue;
 
       std::string name;
@@ -75,10 +72,12 @@ private:
 
         name += source.buffer.get_text(part->slice.get_span());
 
-        if (!tokens.check(TokenKind::DOT)) break;
+        if (!tokens.check(TokenKind::DOUBLE_COLON)) break;
 
         tokens.consume();
-        name += ".";
+
+        // Keep the canonical internal module path separated by ::.
+        name += "::";
 
         if (!tokens.check(TokenKind::IDENTIFIER)) {
           valid = false;
@@ -86,7 +85,7 @@ private:
         }
       }
 
-      if (valid && !name.empty()) result.modules.push_back(std::move(name));
+      if (valid && !name.empty()) { result.modules.push_back(std::move(name)); }
     }
 
     return result;

@@ -195,3 +195,34 @@ example: fun() -> Int {
   EXPECT_EQ(diagnostic.severity, diagnostic::Severity::Warning);
   EXPECT_EQ(diagnostic.primary.slice.begin.line, 5u);
 }
+
+
+TEST(TypeChecker, SupportsGenericDeclarationsThroughSharedWrapper) {
+  TestCompilation compilation(R"(module main
+
+Box: struct<T> {
+    value: T
+}
+
+Option: enum<T> {
+    Some(T),
+    None
+}
+
+identity: fun<T>(value: T) -> Option<T> {
+    return Option<T>.Some(value)
+}
+
+main: fun() {
+    let box = Box<Int> { value: 10 }
+    let number = box.value
+    let a = Option<Int>.Some(number)
+    let b = Option<String>.None
+    let c = identity<Int>(42)
+    let d = identity(43)
+}
+)");
+
+  compilation.run_typechecker();
+  EXPECT_TRUE(compilation.diagnostics().empty());
+}

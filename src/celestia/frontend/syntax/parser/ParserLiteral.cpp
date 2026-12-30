@@ -4,7 +4,6 @@
 #include "celestia/frontend/ast/expression/NumberLiteral.hpp"
 #include "celestia/frontend/ast/expression/StringLiteral.hpp"
 #include "celestia/frontend/ast/expression/StructLiteral.hpp"
-#include "celestia/frontend/ast/types/NamedType.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 
 namespace celestia::syntax {
@@ -67,60 +66,63 @@ Parser::ExpressionResult Parser::parse_bool_literal() {
   return ExpressionResult::ok(node);
 }
 
-Parser::ExpressionResult Parser::parse_struct_literal(ast::Identifier *name) {
-
+Parser::ExpressionResult Parser::parse_struct_literal(ast::Type *type) {
   auto &tokens = context.tokens();
 
-  auto *open = tokens.match(TokenKind::OPEN_BRACE);
+  if (!tokens.check(TokenKind::OPEN_BRACE)) { return ExpressionResult::no_match(); }
 
-  if (!open) return ExpressionResult::no_match();
+  tokens.add_checkpoint();
+
+  tokens.consume(); // {
+
+  tokens.skip_trivia();
+
+  const bool empty_struct = tokens.check(TokenKind::CLOSE_BRACE);
+
+  const bool has_field = tokens.check(TokenKind::IDENTIFIER) && tokens.check(TokenKind::COLON, 1);
+
+  tokens.rollback_checkpoint();
+
+  if (!empty_struct && !has_field) { return ExpressionResult::no_match(); }
+
+  auto *open = tokens.match(TokenKind::OPEN_BRACE);
 
   std::vector<ast::StructField *> fields;
 
   tokens.skip_trivia();
 
-  while (!tokens.check(TokenKind::CLOSE_BRACE)) {
-
+  while (!tokens.check(TokenKind::CLOSE_BRACE) && !tokens.is_end()) {
     auto field_name_result = parse_identifier();
 
-    if (!field_name_result.is_ok()) return ExpressionResult::fail();
+    if (!field_name_result.is_ok()) { return ExpressionResult::fail(); }
 
     auto *field_name = field_name_result.value();
 
-    if (!tokens.match(TokenKind::COLON)) return ExpressionResult::fail();
+    if (!tokens.match(TokenKind::COLON)) { return ExpressionResult::fail(); }
 
     auto value_result = parse_expression();
 
-    if (!value_result.is_ok()) return ExpressionResult::fail();
+    if (!value_result.is_ok()) { return ExpressionResult::fail(); }
 
-    auto *value = value_result.value();
-
-    fields.push_back(context.get_ast().alloc<ast::StructField>(field_name, value));
+    fields.push_back(context.get_ast().alloc<ast::StructField>(field_name, value_result.value()));
 
     tokens.skip_trivia();
 
-    // Vírgula opcional.
     if (tokens.match(TokenKind::COMMA)) {
-
       tokens.skip_trivia();
-
-      // Trailing comma.
-      if (tokens.check(TokenKind::CLOSE_BRACE)) break;
-
       continue;
     }
 
-    // Sem vírgula, o próximo campo deve começar com um identificador.
-    if (tokens.check(TokenKind::IDENTIFIER)) continue;
+    if (tokens.check(TokenKind::CLOSE_BRACE)) { break; }
 
-    break;
+    if (tokens.check(TokenKind::IDENTIFIER)) { continue; }
+
+    return ExpressionResult::fail();
   }
 
   auto *close = tokens.match(TokenKind::CLOSE_BRACE);
 
-  if (!close) return ExpressionResult::fail();
-
-  auto *type = context.get_ast().alloc<ast::NamedType>(name);
+  if (!close) { return ExpressionResult::fail(); }
 
   auto *node = context.get_ast().alloc<ast::StructLiteral>(type, std::move(fields));
 
@@ -128,6 +130,11 @@ Parser::ExpressionResult Parser::parse_struct_literal(ast::Identifier *name) {
   node->slice.end = close->slice.end;
 
   return ExpressionResult::ok(node);
+}
+
+Parser::ExpressionResult Parser::parse_object_literal(ast::Type *type) {
+  // not implemented
+  return ExpressionResult::fail();
 }
 
 Parser::ExpressionResult Parser::parse_array_literal() {

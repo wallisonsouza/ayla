@@ -1,0 +1,291 @@
+Option: enum<T> {
+    Some(T),
+    None
+}
+
+Pair: enum<T> {
+    Values(T, T),
+    Empty
+}
+
+Result: enum<T, E> {
+    Ok(T),
+    Err(E),
+    Pending
+}
+
+// 1. Option.Some: construção e extração de payload.
+test_option_some: fun() -> Int {
+    let option = Option<Int>.Some(42)
+
+    return match option {
+        Option.Some(value) -> value
+        Option.None -> 0
+    }
+}
+
+// 2. Option.None: variante sem payload.
+test_option_none: fun() -> Int {
+    let option = Option<Int>.None
+
+    return match option {
+        Option.Some(value) -> value
+        Option.None -> 10
+    }
+}
+
+// 3. Wildcard com Some.
+test_wildcard_some: fun() -> Int {
+    let option = Option<Int>.Some(42)
+
+    return match option {
+        Option.Some(value) -> value
+        _ -> 0
+    }
+}
+
+// 4. Wildcard com None.
+test_wildcard_none: fun() -> Int {
+    let option = Option<Int>.None
+
+    return match option {
+        Option.Some(value) -> value
+        _ -> 99
+    }
+}
+
+// 5. Enum com dois payloads.
+test_multiple_payloads: fun() -> Int {
+    let pair = Pair<Int>.Values(10, 32)
+
+    return match pair {
+        Pair.Values(a, b) -> a + b
+        Pair.Empty -> 0
+    }
+}
+
+// 6. Enum com dois parâmetros genéricos.
+test_different_generic_types: fun() -> Int {
+    let result = Result<Int, String>.Ok(42)
+
+    return match result {
+        Result.Ok(value) -> value
+        Result.Err(message) -> 0
+        Result.Pending -> 1
+    }
+}
+
+// 7. Match como statement, sem valor de retorno.
+test_match_statement: fun() {
+    let option = Option<Int>.Some(42)
+
+    match option {
+        Option.Some(value) -> {
+            let result = value
+        }
+
+        Option.None -> {
+            let result = 0
+        }
+    }
+}
+
+// 8. Enum com três variantes.
+test_multiple_variants: fun() -> Int {
+    let result = Result<Int, String>.Err("failed")
+
+    return match result {
+        Result.Ok(value) -> value
+        Result.Err(message) -> 10
+        Result.Pending -> 20
+    }
+}
+
+// 9. Match com Phi.
+test_phi: fun() -> Int {
+    let option = Option<Int>.None
+
+    let selected = match option {
+        Option.Some(value) -> value + 10
+        Option.None -> 100
+    }
+
+    return selected
+}
+
+// 10. Expressão usando payload.
+test_payload_expression: fun() -> Int {
+    let option = Option<Int>.Some(21)
+
+    return match option {
+        Option.Some(value) -> value * 2
+        Option.None -> 0
+    }
+}
+
+// 11. Duas instanciações genéricas independentes.
+test_multiple_generic_instances: fun() -> Int {
+    let integer = Option<Int>.Some(42)
+    let string = Option<String>.Some("hello")
+
+    let first = match integer {
+        Option.Some(value) -> value
+        Option.None -> 0
+    }
+
+    let second = match string {
+        Option.Some(value) -> 1
+        Option.None -> 0
+    }
+
+    return first + second
+}
+
+// 12. Match aninhado.
+test_nested_match: fun() -> Int {
+    let outer = Option<Option<Int>>.Some(
+        Option<Int>.Some(42)
+    )
+
+    return match outer {
+        Option.Some(inner) -> {
+            match inner {
+                Option.Some(value) -> value
+                Option.None -> 0
+            }
+        }
+
+        Option.None -> 0
+    }
+}
+
+// 13. Match aninhado com None interno.
+test_nested_none: fun() -> Int {
+    let outer = Option<Option<Int>>.Some(
+        Option<Int>.None
+    )
+
+    return match outer {
+        Option.Some(inner) -> {
+            match inner {
+                Option.Some(value) -> value
+                Option.None -> 50
+            }
+        }
+
+        Option.None -> 0
+    }
+}
+
+// 14. Match aninhado com None externo.
+test_outer_none: fun() -> Int {
+    let outer = Option<Option<Int>>.None
+
+    return match outer {
+        Option.Some(inner) -> {
+            match inner {
+                Option.Some(value) -> value
+                Option.None -> 50
+            }
+        }
+
+        Option.None -> 100
+    }
+}
+
+// 15. Payload utilizado em múltiplas expressões.
+test_payload_multiple_uses: fun() -> Int {
+    let option = Option<Int>.Some(20)
+
+    return match option {
+        Option.Some(value) -> value + value + 2
+        Option.None -> 0
+    }
+}
+
+// 16. Construção e matching de Err.
+test_result_error: fun() -> Int {
+    let result = Result<Int, String>.Err("error")
+
+    return match result {
+        Result.Ok(value) -> value
+        Result.Err(message) -> 42
+        Result.Pending -> 0
+    }
+}
+
+// 17. Construção e matching de Pending.
+test_result_pending: fun() -> Int {
+    let result = Result<Int, String>.Pending
+
+    return match result {
+        Result.Ok(value) -> value
+        Result.Err(message) -> 0
+        Result.Pending -> 42
+    }
+}
+
+// 18. Match com diferentes expressões em cada braço.
+test_different_arm_expressions: fun() -> Int {
+    let option = Option<Int>.Some(10)
+
+    return match option {
+        Option.Some(value) -> value * 4 + 2
+        Option.None -> 100
+    }
+}
+
+// 19. Match com resultado utilizado posteriormente.
+test_match_result_usage: fun() -> Int {
+    let option = Option<Int>.Some(20)
+
+    let selected = match option {
+        Option.Some(value) -> value
+        Option.None -> 0
+    }
+
+    let result = selected + 22
+
+    return result
+}
+
+// 20. Vários matches sobre a mesma instância.
+test_repeated_matches: fun() -> Int {
+    let option = Option<Int>.Some(42)
+
+    let first = match option {
+        Option.Some(value) -> value
+        Option.None -> 0
+    }
+
+    let second = match option {
+        Option.Some(value) -> value + 1
+        Option.None -> 0
+    }
+
+    return first + second
+}
+
+// Entrada principal.
+main: fun() -> Int {
+    let a = test_option_some()
+    let b = test_option_none()
+    let c = test_wildcard_some()
+    let d = test_wildcard_none()
+    let e = test_multiple_payloads()
+    let f = test_different_generic_types()
+    let g = test_phi()
+    let h = test_payload_expression()
+    let i = test_multiple_generic_instances()
+    let j = test_nested_match()
+    let k = test_nested_none()
+    let l = test_outer_none()
+    let m = test_payload_multiple_uses()
+    let n = test_result_error()
+    let o = test_result_pending()
+    let p = test_different_arm_expressions()
+    let q = test_match_result_usage()
+    let r = test_repeated_matches()
+
+    return a + b + c + d + e + f + g + h + i + j + k + l + m + n + o + p + q + r
+}

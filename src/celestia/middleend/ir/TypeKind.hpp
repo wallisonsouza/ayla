@@ -32,6 +32,7 @@ enum class TypeKind : uint8_t {
    Interface,
   Array,
   Struct,
+  Enum,
   Function
 };
 
@@ -65,6 +66,7 @@ constexpr const char *type_kind_name(TypeKind kind) {
   case TypeKind::Pointer: return "pointer";
   case TypeKind::Array: return "array";
   case TypeKind::Struct: return "struct";
+  case TypeKind::Enum: return "enum";
   case TypeKind::Function: return "function";
   case TypeKind::Interface: break;
   }

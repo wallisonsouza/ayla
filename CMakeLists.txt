@@ -23,9 +23,12 @@ set(AYLA_COMPILER_SOURCES
 )
 
 set(AYLA_LOWERING_SOURCES
-    src/celestia/middleend/lowering/LowerExpression.cpp
-    src/celestia/middleend/lowering/LowerLiteral.cpp
-    src/celestia/middleend/lowering/LoweringDeclaration.cpp
+    src/celestia/middleend/ir/opt/CFGSimplifier.cpp
+    src/celestia/middleend/lowering/LoweringTypes.cpp
+    src/celestia/middleend/lowering/LoweringExpressions.cpp
+    src/celestia/middleend/lowering/LoweringDeclarations.cpp
+    src/celestia/middleend/lowering/LoweringPatterns.cpp
+    src/celestia/middleend/ir/verifier/IRVerifier.cpp
 )
 
 set(AYLA_MONOMORPHIZATION_SOURCES

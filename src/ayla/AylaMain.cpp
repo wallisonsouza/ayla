@@ -31,22 +31,42 @@ int AylaApplication::run(const CommandLine &cmd) {
     return 1;
   }
 
-  compiler.require(*user, celestia::compiler::StageId::Lowering, celestia::compiler::CompilationRules::normal());
+  compiler.require(*user, celestia::compiler::StageId::IRVerify, celestia::compiler::CompilationRules::normal());
+
+  bool has_errors = false;
+  for (auto &unit : compiler.environment().units.all()) {
+    if (!unit) continue;
+    has_errors |= unit->diagnostics.has_errors();
+    for (auto &diag : unit->diagnostics.all()) {
+      diagnostic::print_diagnostic(diag, unit->source, compiler.environment());
+    }
+  }
+
+  // Do not print or expose a partial IR when any compilation unit failed.
+  if (has_errors) return 1;
+
+  const auto &ir_errors = compiler.ir_verification_errors();
+  if (!ir_errors.empty()) {
+    std::cerr << "error: generated IR is invalid; backend execution was stopped\n";
+    return 1;
+  }
 
   celestia::debug::IRDumper ir_dump(std::cout);
   ir_dump.dump(compiler.ir_program());
 
   for (auto &unit : compiler.environment().units.all()) {
 
-    celestia::debug::AstDumper ast_dump;
-    celestia::debug::HirDumper hir_dump;
+    // celestia::debug::AstDumper ast_dump;
+    // ast_dump.dump(unit->root);
+
+    //  celestia::debug::HirDumper hir_dump;
+    //   if (unit->hir) hir_dump.dump(compiler.environment(), *unit->hir);
+
     celestia::debug::TokenDumper token_dump;
 
-    ast_dump.dump(unit->root);
-    if (unit->hir) hir_dump.dump(*unit->hir);
-    token_dump.dump(unit->tokens, unit->source.buffer);
+   
+    // token_dump.dump(unit->tokens, unit->source.buffer);
 
-    for (auto &diag : unit->diagnostics.all()) { diagnostic::print_diagnostic(diag, unit->source, compiler.environment()); }
   }
 
   // celestia::debug::AstDumper dump;`

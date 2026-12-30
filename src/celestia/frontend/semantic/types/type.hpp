@@ -38,8 +38,10 @@ struct Type {
     case TypeKind::Enum: return "Enum";
 
     case TypeKind::GenericInstance: return "GenericInstance";
-    case TypeKind::GenericDefinition:
-    case TypeKind::Generic: break;
+
+    case TypeKind::GenericDefinition: return "GenericDefinition";
+
+    case TypeKind::Generic: return "GenericParameter";
     }
 
     return "Invalid";
@@ -78,19 +80,20 @@ struct ObjectType : Type {
 
 struct ModuleType : ObjectType {};
 
-struct FunctionType : Type {
-  std::vector<TypeId> generic_parameters;
-  std::vector<TypeId> params;
-  TypeId return_type = TypeId::invalid();
+struct GenericParameterType : Type {
+  SymbolId symbol;
 
-  FunctionType() : Type(TypeKind::Function) {}
+  explicit GenericParameterType(SymbolId symbol) : Type(TypeKind::Generic), symbol(symbol) {}
 };
 
 struct GenericDeclarationType : Type {
   SymbolId symbol;
+  TypeId definition = TypeId::invalid();
+  std::vector<TypeId> parameters;
+
   size_t arity;
 
-  GenericDeclarationType(SymbolId symbol, size_t arity) : Type(TypeKind::Generic), symbol(symbol), arity(arity) {}
+  GenericDeclarationType(SymbolId symbol, size_t arity) : Type(TypeKind::GenericDefinition), symbol(symbol), arity(arity) {}
 };
 
 struct GenericInstanceType : Type {
@@ -103,6 +106,20 @@ struct GenericInstanceType : Type {
 struct StructMember {
   std::string name;
   TypeId type;
+};
+
+
+struct EnumVariant {
+  std::string name;
+  SymbolId symbol;
+  std::vector<TypeId> payload;
+};
+
+struct FunctionType : Type {
+  std::vector<TypeId> params;
+  TypeId return_type = TypeId::invalid();
+
+  FunctionType() : Type(TypeKind::Function) {}
 };
 
 struct StructType : Type {
@@ -134,12 +151,6 @@ struct StructType : Type {
 
     member_lookup.emplace(members[index].name, index);
   }
-};
-
-struct EnumVariant {
-  std::string name;
-  SymbolId symbol;
-  std::vector<TypeId> payload;
 };
 
 struct EnumType : Type {

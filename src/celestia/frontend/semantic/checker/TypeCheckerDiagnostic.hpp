@@ -24,6 +24,10 @@ inline std::string describe_type(SemanticContext &context, TypeId id) {
   }
   if (type.kind == TypeKind::Function) return "Function";
   if (type.kind == TypeKind::Generic) {
+    const auto &parameter = static_cast<const GenericParameterType &>(type);
+    return context.get_env().symbols.get(parameter.symbol).name;
+  }
+  if (type.kind == TypeKind::GenericDefinition) {
     const auto &generic = static_cast<const GenericDeclarationType &>(type);
     return context.get_env().symbols.get(generic.symbol).name;
   }

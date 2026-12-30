@@ -1,4 +1,4 @@
-#include "celestia/frontend/ast/names/Qualified.hpp"
+#include "celestia/frontend/ast/names/Path.hpp"
 #include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 
@@ -10,6 +10,12 @@ Match<ast::PatternNode *> Parser::parse_pattern() {
   auto *current = tokens.current();
 
   if (!current) return Match<ast::PatternNode *>::no_match();
+
+  if (auto *wildcard = tokens.match(TokenKind::UNDERSCORE)) {
+    auto *pattern = context.get_ast().alloc<ast::WildcardPattern>();
+    pattern->slice = wildcard->slice;
+    return Match<ast::PatternNode *>::ok(pattern);
+  }
 
   if (current->kind() != TokenKind::IDENTIFIER) return Match<ast::PatternNode *>::no_match();
 
@@ -91,7 +97,7 @@ Match<ast::EnumVariantPattern *> Parser::parse_enum_variant_pattern(ast::Identif
   }
 
   // Aqui você monta o QualifiedName a partir dos parts.
-  auto *name = context.get_ast().alloc<ast::QualifiedName>(std::move(parts));
+  auto *name = context.get_ast().alloc<ast::Path>(std::move(parts));
 
   std::vector<ast::PatternNode *> arguments;
 

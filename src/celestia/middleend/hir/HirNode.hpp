@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include "celestia/core/operators/BinaryOperation.hpp"
@@ -6,21 +7,59 @@
 #include "celestia/frontend/semantic/id/ids.hpp"
 #include "celestia/middleend/hir/HIRIds.hpp"
 #include "celestia/middleend/hir/Modifiers.hpp"
-#include "celestia/module/Module.hpp"
+#include "celestia/module/ModuleId.hpp"
+
 #include <string>
 #include <variant>
 #include <vector>
 
 namespace celestia::hir {
 
+struct GenericInstantiation {
+  semantic::SymbolId function = semantic::SymbolId::invalid();
+  std::vector<semantic::TypeId> arguments;
+  semantic::SymbolId specialized_symbol = semantic::SymbolId::invalid();
+  DeclId specialized_declaration{};
+};
+
 struct NodeInfo {
   SourceSlice slice{};
 };
+
+// ============================================================
+// Names and paths
+// ============================================================
 
 struct Name {
   NodeInfo info{};
   std::string text{};
 };
+
+struct Path {
+  NodeInfo info{};
+  std::vector<Name> segments{};
+
+  bool empty() const { return segments.empty(); }
+
+  std::size_t size() const { return segments.size(); }
+
+  const Name &last() const { return segments.back(); }
+
+  std::string get_str() const {
+    std::string result;
+
+    for (std::size_t i = 0; i < segments.size(); ++i) {
+      if (i > 0) result += "::";
+      result += segments[i].text;
+    }
+
+    return result;
+  }
+};
+
+// ============================================================
+// Patterns
+// ============================================================
 
 struct GenericParameter {
   NodeInfo info{};
@@ -42,10 +81,11 @@ struct NamedPattern {
 
 struct EnumVariantPattern {
   NodeInfo info{};
+  semantic::SymbolId parent = semantic::SymbolId::invalid();
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name{};
+  Path path{};
   std::vector<PatternId> arguments{};
 };
 
@@ -64,7 +104,7 @@ struct NamedType {
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name{};
+  Path path{};
 };
 
 struct GenericType {
@@ -72,7 +112,7 @@ struct GenericType {
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name{};
+  Path path{};
   std::vector<TypeExprId> arguments{};
 };
 
@@ -121,7 +161,7 @@ struct IdentifierExpression {
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 
-  Name name{};
+  Path path{};
 };
 
 struct BinaryExpression {
@@ -142,7 +182,7 @@ struct UnaryExpression {
 };
 
 // Applies generic type arguments to an expression.
-// Example: identity<Int>, Player<Int>.create<String>
+// Example: identity<Int>, math::identity<Int>
 struct GenericApplicationExpression {
   NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
@@ -158,6 +198,8 @@ struct CallExpression {
 
   ExprId callee{};
   std::vector<ExprId> arguments{};
+  // Concrete generic arguments inferred by the TypeChecker for this call.
+  std::vector<semantic::TypeId> inferred_generic_arguments{};
 };
 
 struct AssignmentExpression {
@@ -168,6 +210,8 @@ struct AssignmentExpression {
   ExprId value{};
 };
 
+// Member access uses '.', not '::'.
+// Example: player.position.x
 struct MemberAccessExpression {
   NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
@@ -313,7 +357,15 @@ struct ReturnStatement {
   ExprId value{};
 };
 
-using Statement = std::variant<ExpressionStatement, ReturnStatement>;
+struct BreakStatement {
+  NodeInfo info{};
+};
+
+struct ContinueStatement {
+  NodeInfo info{};
+};
+
+using Statement = std::variant<ExpressionStatement, ReturnStatement, BreakStatement, ContinueStatement>;
 
 // ============================================================
 // Declarations
@@ -410,10 +462,10 @@ struct ImportDeclaration {
   NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
 
-  Name name{};
-  std::string path{};
+  Path path{};
+  std::string source_path{};
+  bool has_source_path = false;
   std::string alias{};
-  bool has_path = false;
   bool has_alias = false;
   Modifiers modifiers{};
 };

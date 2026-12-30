@@ -26,7 +26,8 @@ private:
   void resolve_pattern(hir::PatternId id);
   void resolve_type(hir::TypeExprId id);
 
-  SymbolId require_symbol(const hir::Name &name, ScopeId scope_id);
+  SymbolId require_symbol(const hir::Path &path, ScopeId scope_id);
+  SymbolId resolve_qualified_symbol(const hir::Path &path);
   void set_owner(SymbolId symbol);
   void resolve_module(hir::ModuleDeclaration &node);
   void resolve_import(hir::ImportDeclaration &node);

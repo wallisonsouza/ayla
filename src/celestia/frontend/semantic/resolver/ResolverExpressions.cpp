@@ -33,7 +33,7 @@ void Resolver::resolve_expression(hir::ExprId id) {
         using T = std::decay_t<decltype(node)>;
 
         if constexpr (std::is_same_v<T, hir::IdentifierExpression>) {
-          node.symbol = require_symbol(node.name, stack.current());
+          node.symbol = require_symbol(node.path, stack.current());
           if (node.symbol.is_valid()) {  }
         } else if constexpr (std::is_same_v<T, hir::BinaryExpression>) {
           resolve_expression(node.lhs);
@@ -96,7 +96,6 @@ void Resolver::resolve_expression(hir::ExprId id) {
         }
 
         else if constexpr (std::is_same_v<T, hir::ObjectLiteral>) {
-
           for (const auto &field : node.fields) resolve_expression(field.value);
         }
 

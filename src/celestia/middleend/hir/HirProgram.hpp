@@ -3,14 +3,11 @@
 #include "celestia/middleend/hir/HirArena.hpp"
 #include "celestia/middleend/hir/HirNode.hpp"
 
+#include <unordered_map>
 #include <unordered_set>
 
 namespace celestia::hir {
 
-struct GenericInstantiation {
-  semantic::SymbolId function = semantic::SymbolId::invalid();
-  std::vector<semantic::TypeId> arguments;
-};
 
 struct HIR {
   Arena<Expression, ExprId> expressions;
@@ -20,6 +17,8 @@ struct HIR {
   Arena<TypeExpression, TypeExprId> types;
   std::vector<DeclId> root_modules;
   std::vector<GenericInstantiation> generic_instantiations;
+  // Specialized symbol -> human-readable origin, retained for diagnostics and IR dumps.
+  std::unordered_map<semantic::SymbolId, std::string> specialization_debug_names;
 
   std::unordered_set<DeclId> invalid_declarations;
 

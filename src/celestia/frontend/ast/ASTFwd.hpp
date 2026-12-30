@@ -46,7 +46,7 @@ class NamedType;
 class PatternNode;
 class NamedPattern;
 
-class QualifiedName;
+class Path;
 class GenericName;
 class EnumVariantDeclaration;
 class EnumVariantPattern;

@@ -8,7 +8,15 @@ namespace celestia::ast {
 struct ReturnStatement : Statement {
   Expression *value = nullptr;
 
-  ReturnStatement(Expression *v) : Statement(NodeKind::ReturnStatement), value(v) {}
+  explicit ReturnStatement(Expression *value) : Statement(NodeKind::ReturnStatement), value(value) {}
+};
+
+struct BreakStatement : Statement {
+  BreakStatement() : Statement(NodeKind::BreakStatement) {}
+};
+
+struct ContinueStatement : Statement {
+  ContinueStatement() : Statement(NodeKind::ContinueStatement) {}
 };
 
 } // namespace celestia::ast

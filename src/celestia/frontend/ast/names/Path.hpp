@@ -7,23 +7,23 @@
 
 namespace celestia::ast {
 
-struct QualifiedName : NameNode {
+struct Path : NameNode {
 
-  std::vector<Identifier *> parts;
+  std::vector<Identifier *> segments;
 
   std::string get_str() const override {
     std::string key;
 
-    for (size_t i = 0; i < parts.size(); i++) {
-      if (i > 0) key += ".";
+    for (size_t i = 0; i < segments.size(); i++) {
+      if (i > 0) key += "::";
 
-      key += parts[i]->str;
+      key += segments[i]->str;
     }
 
     return key;
   }
 
-  QualifiedName(std::vector<Identifier *> parts) : NameNode(NodeKind::QualifiedName), parts(std::move(parts)) {}
+  Path(std::vector<Identifier *> parts) : NameNode(NodeKind::Path), segments(std::move(parts)) {}
 };
 
 } // namespace celestia::ast

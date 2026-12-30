@@ -32,6 +32,13 @@ Match<ast::Declaration *> Parser::parse_declaration() {
   default: break;
   }
 
+  // Only an identifier can begin a named declaration. Keywords such as
+  // return, if, and while belong to statement/expression parsing; do not
+  // let the speculative declaration parser turn them into hard errors.
+  if (!tokens.check(TokenKind::IDENTIFIER)) {
+    return Match<ast::Declaration *>::no_match();
+  }
+
   tokens.add_checkpoint();
 
   auto name_result = parse_identifier_name();
@@ -250,7 +257,7 @@ Match<ast::VariableDeclaration *> Parser::parse_variable_declaration(prefix pref
 
     if (!initializer_result.is_ok()) {
 
-      parser::diagnostics::report_expected_expression(context);
+      // parser::diagnostics::report_expected_expression(context);
       return Match<ast::VariableDeclaration *>::fail();
     }
 

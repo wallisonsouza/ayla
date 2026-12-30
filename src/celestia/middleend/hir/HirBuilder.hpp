@@ -31,9 +31,10 @@
 #include "celestia/frontend/ast/expression/WhileExpression.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
 #include "celestia/frontend/ast/names/Name.hpp"
-#include "celestia/frontend/ast/names/Qualified.hpp"
+#include "celestia/frontend/ast/names/Path.hpp"
 #include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
 #include "celestia/frontend/ast/statements/ExpressionStatementNode.hpp"
+#include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
 #include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
 #include "celestia/frontend/ast/types/FunctionType.hpp"
 #include "celestia/frontend/ast/types/GenericType.hpp"
@@ -78,11 +79,43 @@ private:
     return Name{.info = node_info(node), .text = node->get_str()};
   }
 
+  Path build_path(const ast::NameNode *node) const {
+    if (!node) return {};
+
+    Path result{
+        .info = node_info(node),
+    };
+
+    if (node->kind == ast::NodeKind::GenericName) {
+      const auto *generic = static_cast<const ast::GenericName *>(node);
+      return build_path(generic->name);
+    }
+
+    if (node->kind == ast::NodeKind::Identifier) {
+      result.segments.push_back(build_name(node));
+      return result;
+    }
+
+    if (node->kind == ast::NodeKind::Path) {
+      const auto *path = static_cast<const ast::Path *>(node);
+
+      for (const auto *segment : path->segments) {
+        if (segment) { result.segments.push_back(build_name(segment)); }
+      }
+
+      return result;
+    }
+
+    // Fallback para nomes simples.
+    result.segments.push_back(build_name(node));
+    return result;
+  }
+
   Name build_declaration_name(const ast::NameNode *node) const {
     if (!node) return {};
     if (node->kind == ast::NodeKind::GenericName) {
       const auto *generic = static_cast<const ast::GenericName *>(node);
-      return build_name(generic->identifier);
+      return build_name(generic->name);
     }
     return build_name(node);
   }
@@ -135,7 +168,7 @@ private:
       const auto *type = static_cast<const ast::NamedType *>(node);
       return hir_->types.add(NamedType{
           .info = node_info(type),
-          .name = build_name(type->name),
+          .path = build_path(type->name),
       });
     }
 
@@ -143,7 +176,7 @@ private:
       const auto *type = static_cast<const ast::GenericType *>(node);
       GenericType result{
           .info = node_info(type),
-          .name = build_name(type->name),
+          .path = build_path(type->name),
       };
 
       for (const auto *argument : type->arguments) {
@@ -188,7 +221,7 @@ private:
       const auto *pattern = static_cast<const ast::EnumVariantPattern *>(node);
       EnumVariantPattern result{
           .info = node_info(pattern),
-          .name = build_name(pattern->name),
+          .path = build_path(pattern->name),
       };
 
       for (const auto *argument : pattern->arguments) {
@@ -238,7 +271,7 @@ private:
       const auto *expression = static_cast<const ast::IdentifierExpressionNode *>(node);
       return hir_->expressions.add(IdentifierExpression{
           .info = node_info(expression),
-          .name = build_name(expression->name),
+          .path = build_path(expression->name),
       });
     }
 
@@ -361,6 +394,8 @@ private:
         case ast::NodeKind::TypeDeclaration: result.items.push_back(BlockItem{build_declaration(static_cast<const ast::Declaration *>(item))}); break;
 
         case ast::NodeKind::ReturnStatement:
+        case ast::NodeKind::BreakStatement:
+        case ast::NodeKind::ContinueStatement:
         case ast::NodeKind::ExpressionStatement: result.items.push_back(BlockItem{build_statement(item)}); break;
 
         default:
@@ -462,6 +497,16 @@ private:
           .info = node_info(statement),
           .value = build_expression(statement->value),
       });
+    }
+
+    case ast::NodeKind::BreakStatement: {
+      const auto *statement = static_cast<const ast::BreakStatement *>(node);
+      return hir_->statements.add(BreakStatement{.info = node_info(statement)});
+    }
+
+    case ast::NodeKind::ContinueStatement: {
+      const auto *statement = static_cast<const ast::ContinueStatement *>(node);
+      return hir_->statements.add(ContinueStatement{.info = node_info(statement)});
     }
 
     default: return StmtId::invalid();
@@ -607,13 +652,13 @@ private:
       const auto *declaration = static_cast<const ast::ImportDeclaration *>(node);
       ImportDeclaration result{
           .info = node_info(declaration),
-          .name = build_declaration_name(declaration->name),
+          .path = build_path(declaration->name),
           .modifiers = modifiers,
       };
 
       if (declaration->path) {
-        result.path = *declaration->path;
-        result.has_path = true;
+        result.source_path = *declaration->path;
+        result.has_source_path = true;
       }
 
       if (declaration->alias) {

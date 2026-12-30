@@ -23,7 +23,7 @@ void AstDumper::dump_name(const ast::NameNode *node) {
 
   case ast::NodeKind::Identifier: dump_identifier(static_cast<const ast::Identifier *>(node)); break;
 
-  case ast::NodeKind::QualifiedName: dump_qualified_name(static_cast<const ast::QualifiedName *>(node)); break;
+  case ast::NodeKind::Path: dump_qualified_name(static_cast<const ast::Path *>(node)); break;
 
   default: break;
   }

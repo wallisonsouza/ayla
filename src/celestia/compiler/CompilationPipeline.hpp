@@ -3,6 +3,7 @@
 #include "celestia/compiler/CompilationRules.hpp"
 #include "celestia/compiler/CompilationUnit.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -39,6 +40,13 @@ public:
       for (auto *unit : units) {
         if (unit) require(*unit, stage, rules);
       }
+
+      // A stage may report errors in any compilation unit. Do not execute
+      // later stages (especially lowering/transpilation) with invalid HIR.
+      const bool has_errors = std::any_of(units.begin(), units.end(), [](const CompilationUnit *unit) {
+        return unit && unit->diagnostics.has_errors();
+      });
+      if (has_errors) return;
     }
   }
 
@@ -81,6 +89,13 @@ private:
     }
 
     for (const StageId dependency : rule->dependencies) { ensure(unit, dependency, rules); }
+
+    // A dependency may have emitted a diagnostic. Never run a dependent
+    // stage on invalid input.
+    if (unit.diagnostics.has_errors()) {
+      active.erase(target);
+      return;
+    }
 
     if (!completed.contains(target)) {
       rule->stage->run(compiler_, unit);

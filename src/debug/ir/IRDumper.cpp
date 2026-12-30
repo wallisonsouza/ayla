@@ -37,6 +37,14 @@ const char *instruction_kind_name(ir::InstructionKind kind) {
   case ir::InstructionKind::InterfaceCall: return "interface_call";
   case ir::InstructionKind::Call: return "call";
   case ir::InstructionKind::Return: return "return";
+  case ir::InstructionKind::MakeStruct: return "make_struct";
+  case ir::InstructionKind::MakeEnum: return "make_enum";
+  case ir::InstructionKind::GetEnumTag: return "get_enum_tag";
+  case ir::InstructionKind::ExtractEnumPayload: return "extract_enum_payload";
+  case ir::InstructionKind::ExtractField: return "extract_field";
+  case ir::InstructionKind::Branch: return "branch";
+  case ir::InstructionKind::ConditionalBranch: return "cond_branch";
+  case ir::InstructionKind::Phi: return "phi";
   }
   return "unknown";
 }
@@ -113,13 +121,14 @@ void IRDumper::dump_module(const ir::IRProgram &program, const ir::IRModule &mod
     if (function.entry.is_valid()) out << " entry=bb" << function.entry.index();
     out << "\n";
 
-    if (!function.blocks.empty()) {
-      out << "      blocks: ";
-      for (size_t i = 0; i < function.blocks.size(); ++i) {
-        if (i) out << ", ";
-        out << "bb" << function.blocks[i].index();
+    for (const auto block_id : function.blocks) {
+      if (!block_id.is_valid()) continue;
+      const auto &block = module.blocks.get(block_id);
+      out << "      bb" << block.id.index() << ":\n";
+      for (const auto instruction_id : block.instructions) {
+        if (instruction_id.is_valid())
+          dump_instruction(global, module, module.instructions.get(instruction_id));
       }
-      out << "\n";
     }
   }
 
@@ -130,12 +139,6 @@ void IRDumper::dump_module(const ir::IRProgram &program, const ir::IRModule &mod
       dump_type(global, value.type);
       out << "\n";
     }
-    out << "    }\n";
-  }
-
-  if (module.instructions.size() != 0) {
-    out << "    instructions {\n";
-    for (const auto &instruction : module.instructions) dump_instruction(global, module, instruction);
     out << "    }\n";
   }
 
@@ -174,6 +177,11 @@ void IRDumper::dump_type(const ir::IRGlobalContext &global, ir::TypeId id) {
     dump_type(global, function.return_type);
     break;
   }
+  case ir::TypeKind::Enum: {
+    const auto &enumeration = static_cast<const ir::EnumType &>(type);
+    out << "enum<" << enumeration.module.index() << ":" << global.get_string(enumeration.name) << ">";
+    break;
+  }
   case ir::TypeKind::Struct: {
     const auto &structure = static_cast<const ir::StructType &>(type);
     out << "struct<" << structure.module.index() << ":" << structure.id.index() << ">";
@@ -195,10 +203,50 @@ void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRM
   else
     out << "inst#" << instruction.id.index() << " = ";
   out << instruction_kind_name(instruction.kind);
-  if (instruction.kind == ir::InstructionKind::Call && instruction.callee.is_valid())
-    out << " @" << instruction.callee.index();
+  if (instruction.kind == ir::InstructionKind::Call && instruction.callee.is_valid()) {
+    if (instruction.callee_module.is_valid() && instruction.callee_module != module.id)
+      out << " @" << instruction.callee_module.index() << ":" << instruction.callee.index();
+    else
+      out << " @" << instruction.callee.index();
+  }
 
   for (const auto operand : instruction.operands) out << " %" << operand.index();
+  if (instruction.kind == ir::InstructionKind::Branch && instruction.true_target.is_valid())
+    out << " bb" << instruction.true_target.index();
+  if (instruction.kind == ir::InstructionKind::ConditionalBranch) {
+    out << " true=bb" << instruction.true_target.index()
+        << " false=bb" << instruction.false_target.index();
+  }
+  if (instruction.kind == ir::InstructionKind::Phi) {
+    out << " [bb" << instruction.true_target.index() << ":";
+    if (!instruction.operands.empty()) out << " %" << instruction.operands[0].index();
+    out << ", bb" << instruction.false_target.index() << ":";
+    if (instruction.operands.size() > 1) out << " %" << instruction.operands[1].index();
+    out << "]";
+  }
+
+  if (instruction.kind == ir::InstructionKind::MakeEnum) {
+    if (const auto *index = std::get_if<int64_t>(&instruction.data)) {
+      if (instruction.result.is_valid()) {
+        const auto result_type = module.values.get(instruction.result).type;
+        if (result_type.is_valid() && global.get_type(result_type).kind == ir::TypeKind::Enum) {
+          const auto &enumeration = static_cast<const ir::EnumType &>(global.get_type(result_type));
+          if (*index >= 0 && static_cast<size_t>(*index) < enumeration.variants.size())
+            out << " variant=" << global.get_string(enumeration.variants[static_cast<size_t>(*index)].name) << "#" << *index;
+          else out << " variant#" << *index;
+        }
+      }
+    }
+  }
+
+  if (instruction.kind == ir::InstructionKind::ExtractEnumPayload) {
+    if (const auto *index = std::get_if<int64_t>(&instruction.data))
+      out << " payload#" << *index;
+  }
+
+  if (instruction.kind == ir::InstructionKind::ExtractField) {
+    if (const auto *index=std::get_if<int64_t>(&instruction.data)) out << " field#" << *index;
+  }
 
   if (instruction.kind == ir::InstructionKind::Constant) {
     out << " ";

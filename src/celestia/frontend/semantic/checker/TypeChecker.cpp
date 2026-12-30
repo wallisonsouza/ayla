@@ -9,7 +9,7 @@
 
 namespace celestia::semantic {
 
-TypeChecker::TypeChecker(SemanticContext &context) : context(context), hir_(*context.unit.hir) {}
+TypeChecker::TypeChecker(SemanticContext &context) : context(context), hir_(*context.unit.hir), flow_analyzer(context) {}
 
 TypeId TypeChecker::current_function() const { return function_stack.empty() ? TypeId::invalid() : function_stack.back(); }
 
@@ -28,19 +28,19 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
         using T = std::decay_t<decltype(node)>;
 
         if constexpr (std::is_same_v<T, hir::ModuleDeclaration>) {
-          
+
           return check_module(node);
         } else if constexpr (std::is_same_v<T, hir::VariableDeclaration>) {
-          
+
           return check_variable(node);
         } else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
           return check_function(node);
         } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
-          
-          return check_struct(node);
+
+          return node.type;
         } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
-          
-          return check_enum(node);
+
+          return node.type;
         } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
           if (node.body.is_valid()) check_expression(node.body);
           return context.get_env().builtins.void_type;
@@ -55,11 +55,6 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
           for (auto member : node.members) check_declaration(member);
           return context.get_env().builtins.void_type;
         } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
-          if (node.symbol.is_valid() && !node.generic_parameters.empty()) {
-            auto type = context.get_env().types.get_or_create_generic(node.symbol, node.generic_parameters.size());
-            node.type = type;
-            context.get_env().symbols.get(node.symbol).type = type;
-          }
           return context.get_env().builtins.void_type;
         } else {
           return TypeId::invalid();
@@ -68,45 +63,52 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
       hir_.declarations.get(id));
 }
 
-TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
-  
-  // Register nominal types before checking signatures so declarations can refer
-  // to structs and enums declared later in the same module.
-  for (auto declaration : node.declarations) {
-    if (!declaration.is_valid()) continue;
+
+void TypeChecker::check_types(const std::vector<hir::DeclId> &declarations) {
+  for (const auto id : declarations) {
+    if (!id.is_valid() || hir_.is_invalid(id)) continue;
+
     std::visit(
-        [this](auto &decl) {
-          using T = std::decay_t<decltype(decl)>;
-          if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
-            if (decl.symbol.is_valid()) {
-              decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Struct);
-              context.get_env().symbols.get(decl.symbol).type = decl.type;
-            }
+        [this](auto &node) {
+          using T = std::decay_t<decltype(node)>;
+
+          if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
+            check_function_type(node);
+          } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
+            check_struct_type(node);
           } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
-            if (decl.symbol.is_valid()) {
-              decl.type = context.get_env().types.get_or_create(decl.symbol, TypeKind::Enum);
-              context.get_env().symbols.get(decl.symbol).type = decl.type;
-            }
-          } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
-            register_generic_parameters(decl.generic_parameters);
-            if (decl.symbol.is_valid() && !decl.generic_parameters.empty()) {
-              decl.type = context.get_env().types.get_or_create_generic(decl.symbol, decl.generic_parameters.size());
-              context.get_env().symbols.get(decl.symbol).type = decl.type;
-            }
+            check_enum_type(node);
+          } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
+            check_types(node.members);
+          } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
+            resolve_type(node.target);
+            resolve_type(node.capability);
+            check_types(node.members);
           }
         },
-        hir_.declarations.get(declaration));
+        hir_.declarations.get(id));
   }
-  // Function signatures are also available before checking any function body,
-  // allowing calls to functions declared later in the module.
-  for (auto declaration : node.declarations) {
-    if (!declaration.is_valid()) continue;
-    if (hir_.is_invalid(declaration)) continue;
-    if (auto *function = std::get_if<hir::FunctionDeclaration>(&hir_.declarations.get(declaration))) make_function_type(*function);
+}
+
+void TypeChecker::check_declarations(const std::vector<hir::DeclId> &declarations) {
+  for (const auto id : declarations) {
+    if (!id.is_valid() || hir_.is_invalid(id)) continue;
+    check_declaration(id);
   }
-  for (auto declaration : node.declarations) check_declaration(declaration);
-  if (node.module.is_valid()) context.get_env().modules.get(node.module).add_state(module::ModuleState::Checked);
-  
+}
+
+TypeId TypeChecker::check_module(hir::ModuleDeclaration &node) {
+  // Pass 1: make every nominal type and function symbol available.
+  declare_types(node.declarations);
+
+  // Pass 2: resolve all type definitions and function signatures.
+  check_types(node.declarations);
+
+  // Pass 3: check function bodies, initializers and module-level code.
+  check_declarations(node.declarations);
+
+  if (node.module.is_valid()) { context.get_env().modules.get(node.module).add_state(module::ModuleState::Checked); }
+
   return context.get_env().builtins.void_type;
 }
 

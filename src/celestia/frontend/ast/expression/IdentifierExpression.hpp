@@ -2,14 +2,14 @@
 #pragma once
 
 #include "celestia/frontend/ast/expression/Expression.hpp"
-#include "celestia/frontend/ast/names/Identifier.hpp"
+#include "celestia/frontend/ast/names/Name.hpp"
 
 namespace celestia::ast {
 
 struct IdentifierExpressionNode : Expression {
 
-  Identifier *name;
-  explicit IdentifierExpressionNode(Identifier *n) : Expression(NodeKind::IdentifierExpression), name(n){}
+  NameNode *name;
+  explicit IdentifierExpressionNode(NameNode *n) : Expression(NodeKind::IdentifierExpression), name(n){}
 
   
 };

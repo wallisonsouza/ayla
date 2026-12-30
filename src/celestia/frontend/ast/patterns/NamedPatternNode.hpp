@@ -9,10 +9,10 @@
 namespace celestia::ast {
 
 struct EnumVariantPattern : PatternNode {
-  QualifiedName *name;
+  Path *name;
   std::vector<PatternNode *> arguments;
 
-  EnumVariantPattern(QualifiedName *name, std::vector<PatternNode *> arguments) : PatternNode(NodeKind::EnumVariantPattern), name(name), arguments(std::move(arguments)) {}
+  EnumVariantPattern(Path *name, std::vector<PatternNode *> arguments) : PatternNode(NodeKind::EnumVariantPattern), name(name), arguments(std::move(arguments)) {}
 };
 
 // struct LiteralPattern : PatternNode {

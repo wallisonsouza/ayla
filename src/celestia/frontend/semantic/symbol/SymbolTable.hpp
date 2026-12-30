@@ -22,6 +22,8 @@ public:
 
     bool empty() const;
 
+    const std::unordered_map<std::string, celestia::semantic::SymbolId> &entries() const { return m_symbols; }
+
 private:
     std::unordered_map<std::string, celestia::semantic::SymbolId> m_symbols;
 };

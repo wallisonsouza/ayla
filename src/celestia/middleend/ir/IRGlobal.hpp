@@ -97,6 +97,11 @@ public:
     return get_or_create_type(std::make_unique<StructType>(module, id));
   }
 
+  TypeId create_enum_type(ModuleId module, StringId name) {
+    if (!module.is_valid() || !name.is_valid()) return TypeId::invalid();
+    return get_or_create_type(std::make_unique<EnumType>(module, name));
+  }
+
   TypeId create_interface_type(ModuleId module, InterfaceId id) {
 
     if (!module.is_valid() || !id.is_valid()) return TypeId::invalid();

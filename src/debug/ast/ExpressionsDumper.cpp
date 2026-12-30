@@ -97,7 +97,7 @@ void AstDumper::dump_index_acess_expression(const ast::IndexAccessExpressionNode
 
 void AstDumper::dump_identifier_expression(const ast::IdentifierExpressionNode *node) {
   if (node->name) {
-    auto g = context.object(std::format("IdentifierExpression(\"{}\")", node->name->str));
+    auto g = context.object(std::format("IdentifierExpression(\"{}\")", node->name->get_str()));
 
     (void)g;
   } else {

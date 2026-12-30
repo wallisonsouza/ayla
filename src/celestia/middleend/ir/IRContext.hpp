@@ -39,10 +39,13 @@ public:
 
   InstructionId append_instruction(BlockId block_id, InstructionKind kind, ValueId result=ValueId::invalid(),
                                     std::vector<ValueId> operands={}, std::variant<std::monostate,bool,char,int64_t,uint64_t,float,double,std::string> data={},
-                                    FunctionId callee=FunctionId::invalid()) {
+                                    FunctionId callee=FunctionId::invalid(),
+                                    ModuleId callee_module=ModuleId::invalid(),
+                                    BlockId true_target=BlockId::invalid(),
+                                    BlockId false_target=BlockId::invalid()) {
     if (!block_id.is_valid()) return InstructionId::invalid();
     auto id=get_module().instructions.create([&](InstructionId instruction_id) {
-      return Instruction{.id=instruction_id,.kind=kind,.callee=callee,.result=result,.operands=std::move(operands),.data=std::move(data)};
+      return Instruction{.id=instruction_id,.kind=kind,.callee_module=callee_module,.callee=callee,.result=result,.operands=std::move(operands),.true_target=true_target,.false_target=false_target,.data=std::move(data)};
     });
     get_module().blocks.get(block_id).instructions.push_back(id);
     return id;
@@ -57,6 +60,22 @@ public:
   StructId create_struct(StringId name) {
     if(!name.is_valid()) return StructId::invalid();
     return get_module().structs.create([&](StructId id){return Struct{.id=id,.name=name,.fields={}};});
+  }
+
+  // Struct types are lowered by multiple compilation units into the same IR
+  // module. Reuse an existing declaration instead of creating duplicate
+  // StructIds for the same module-local name.
+  std::pair<StructId, bool> get_or_create_struct(StringId name) {
+    if (!name.is_valid()) return {StructId::invalid(), false};
+
+    auto &module = get_module();
+    for (std::size_t i = 0; i < module.structs.size(); ++i) {
+      StructId id{static_cast<uint32_t>(i)};
+      if (module.structs.get(id).name == name) return {id, false};
+    }
+
+    auto id = create_struct(name);
+    return {id, id.is_valid()};
   }
   void add_struct_field(StructId id,StringId name,TypeId type) {
     if(!id.is_valid()||!name.is_valid()||!type.is_valid()) return;

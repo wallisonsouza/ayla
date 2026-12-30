@@ -6,7 +6,7 @@
 
 #include "celestia/frontend/ast/expression/BlockExpression.hpp"
 
-#include "celestia/frontend/ast/names/Qualified.hpp"
+#include "celestia/frontend/ast/names/Path.hpp"
 
 #include <vector>
 
@@ -97,7 +97,7 @@ ast::ModuleDeclaration *Parser::create_implicit_module() {
     parts.push_back(context.get_ast().alloc<ast::Identifier>(name));
   }
 
-  auto *name = context.get_ast().alloc<ast::QualifiedName>(std::move(parts));
+  auto *name = context.get_ast().alloc<ast::Path>(std::move(parts));
 
   return context.get_ast().alloc<ast::ModuleDeclaration>(name);
 }

@@ -9,6 +9,8 @@ namespace celestia::compiler {
 class CTranspileStage : public Stage {
 public:
   void run(Compiler &compiler, CompilationUnit &unit) override {
+    // Never allow backend work to proceed when the IR verifier rejected the program.
+    if (!compiler.ir_verification_errors().empty()) return;
 
     // std::filesystem::path output_dir = "out";
 

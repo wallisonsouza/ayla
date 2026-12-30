@@ -10,6 +10,8 @@
 #include "celestia/frontend/ast/expression/MemberAccessExpression.hpp"
 #include "celestia/frontend/ast/expression/NullLiteral.hpp"
 #include "celestia/frontend/ast/expression/UnaryExpression.hpp"
+#include "celestia/frontend/ast/types/GenericType.hpp"
+#include "celestia/frontend/ast/types/NamedType.hpp"
 
 #include "celestia/frontend/ast/expression/BlockExpression.hpp"
 #include "celestia/frontend/ast/expression/IfExpression.hpp"
@@ -17,6 +19,7 @@
 #include "celestia/frontend/ast/expression/WhileExpression.hpp"
 
 #include "celestia/frontend/ast/statements/ExpressionStatementNode.hpp"
+#include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
 
 #include "celestia/frontend/syntax/parser/Panic.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
@@ -46,26 +49,12 @@ Parser::ExpressionResult Parser::parse_match_expression() {
 
   std::vector<ast::MatchArm *> arms;
 
-  while (!tokens.is_end()) {
-    if (tokens.check(TokenKind::CLOSE_BRACE)) break;
+  while (!tokens.is_end() && !tokens.check(TokenKind::CLOSE_BRACE)) {
+    auto arm_result = parse_match_arm();
 
-    auto pattern_result = parse_pattern();
+    if (!arm_result.is_ok()) { return ExpressionResult::fail(); }
 
-    if (!pattern_result.is_ok()) { return ExpressionResult::fail(); }
-
-    auto *pattern = pattern_result.value();
-
-    tokens.skip_trivia();
-
-    if (!tokens.match(TokenKind::ARROW)) { return ExpressionResult::fail(); }
-
-    tokens.skip_trivia();
-
-    auto body_result = parse_expression();
-
-    if (!body_result.is_ok()) { return ExpressionResult::fail(); }
-
-    arms.push_back(context.get_ast().alloc<ast::MatchArm>(pattern, body_result.value()));
+    arms.push_back(arm_result.value());
 
     tokens.skip_trivia();
   }
@@ -80,6 +69,37 @@ Parser::ExpressionResult Parser::parse_match_expression() {
   node->slice.extend_to(close->slice);
 
   return ExpressionResult::ok(node);
+}
+
+Parser::MatchArmResult Parser::parse_match_arm() {
+  auto &tokens = context.tokens();
+
+  auto *start = tokens.current();
+
+  auto pattern_result = parse_pattern();
+
+  if (!pattern_result.is_ok()) { return MatchArmResult::fail(); }
+
+  auto *pattern = pattern_result.value();
+
+  tokens.skip_trivia();
+
+  if (!tokens.match(TokenKind::ARROW)) { return MatchArmResult::fail(); }
+
+  tokens.skip_trivia();
+
+  auto body_result = parse_expression();
+
+  if (!body_result.is_ok()) { return MatchArmResult::fail(); }
+
+  auto *body = body_result.value();
+
+  auto *arm = context.get_ast().alloc<ast::MatchArm>(pattern, body);
+
+  arm->slice = start->slice;
+  arm->slice.extend_to(body->slice);
+
+  return MatchArmResult::ok(arm);
 }
 
 Parser::ExpressionResult Parser::parse_while_expression() {
@@ -135,17 +155,11 @@ Parser::ExpressionResult Parser::parse_if_expression() {
 
   auto condition_result = parse_expression();
 
-  if (!condition_result.is_ok()) {
-    parser::diagnostics::report_expected_expression(context);
-    return ExpressionResult::fail();
-  }
+  if (!condition_result.is_ok()) { return ExpressionResult::fail(); }
 
   auto *condition = condition_result.value();
 
-  if (condition->kind == ast::NodeKind::Assignment) {
-    // report error
-    return ExpressionResult::fail();
-  }
+  if (condition->kind == ast::NodeKind::Assignment) { return ExpressionResult::fail(); }
 
   tokens.skip_trivia();
 
@@ -155,11 +169,13 @@ Parser::ExpressionResult Parser::parse_if_expression() {
 
   auto *then_block = then_result.value();
 
-  tokens.skip_trivia();
-
   ast::Expression *else_block = nullptr;
 
+  tokens.add_checkpoint();
+  tokens.skip_trivia();
+
   if (tokens.match(TokenKind::ELSE_KEYWORD)) {
+    tokens.discard_checkpoint();
     tokens.skip_trivia();
 
     auto else_result = tokens.check(TokenKind::IF_KEYWORD) ? parse_if_expression() : parse_block_expression();
@@ -167,6 +183,8 @@ Parser::ExpressionResult Parser::parse_if_expression() {
     if (!else_result.is_ok()) { return ExpressionResult::fail(); }
 
     else_block = else_result.value();
+  } else {
+    tokens.rollback_checkpoint();
   }
 
   auto *node = context.get_ast().alloc<ast::IfExpression>(condition, then_block, else_block);
@@ -174,10 +192,11 @@ Parser::ExpressionResult Parser::parse_if_expression() {
   node->keyword_slice = start->slice;
   node->slice = start->slice;
 
-  if (else_block)
+  if (else_block) {
     node->slice.extend_to(else_block->slice);
-  else
+  } else {
     node->slice.extend_to(then_block->slice);
+  }
 
   return ExpressionResult::ok(node);
 }
@@ -208,6 +227,11 @@ Parser::ExpressionResult Parser::parse_block_expression() {
   if (!has_no_value && !parsed.empty()) {
     if (auto *expr = dynamic_cast<ast::Expression *>(parsed.back())) {
       value = expr;
+      parsed.pop_back();
+    } else if (auto *statement = dynamic_cast<ast::ExpressionStatement *>(parsed.back())) {
+      // parse_statement() wraps a trailing expression in ExpressionStatement.
+      // Unwrap it here so the block retains its value for type checking and lowering.
+      value = statement->expression;
       parsed.pop_back();
     }
   }
@@ -248,41 +272,53 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
     const auto item_start = tokens.position();
 
     ast::BlockItem *item = nullptr;
-    auto declaration = parse_declaration();
 
-    if (declaration.is_ok()) {
-      item = declaration.value();
-    } else if (declaration.is_error()) {
-
-      // Do not let a broken declaration consume the rest of the block.
-      // Also guarantee progress if the declaration parser failed without
-      // consuming anything.
-      if (tokens.position() == item_start && !tokens.check(TokenKind::CLOSE_BRACE) && !tokens.check(TokenKind::UNDERSCORE) && !tokens.is_end()) { tokens.consume(); }
-
-      Panic::synchronize_block_item(context);
-      continue;
+    // Dispatch return statements before speculative declaration parsing.
+    // This keeps statement keywords out of the declaration parser entirely.
+    if (tokens.check(TokenKind::RETURN_KEYWORD)) {
+      auto statement = parse_return_statement();
+      if (!statement.is_ok()) {
+        Panic::synchronize_block_item(context);
+        continue;
+      }
+      item = statement.value();
     } else {
-      auto statement = parse_statement();
+      auto declaration = parse_declaration();
 
-      if (statement.is_ok()) {
-        item = statement.value();
-      } else if (statement.is_error()) {
+      if (declaration.is_ok()) {
+        item = declaration.value();
+      } else if (declaration.is_error()) {
+
+        // Do not let a broken declaration consume the rest of the block.
+        // Also guarantee progress if the declaration parser failed without
+        // consuming anything.
+        if (tokens.position() == item_start && !tokens.check(TokenKind::CLOSE_BRACE) && !tokens.check(TokenKind::UNDERSCORE) && !tokens.is_end()) { tokens.consume(); }
 
         Panic::synchronize_block_item(context);
         continue;
       } else {
-        auto expression = parse_expression();
+        auto statement = parse_statement();
 
-        if (expression.is_ok()) {
-          item = expression.value();
-        } else {
-
-          if (expression.is_no_match()) parser::diagnostics::report_unexpected(context);
-
-          if (tokens.position() == item_start && !tokens.check(TokenKind::CLOSE_BRACE) && !tokens.check(TokenKind::UNDERSCORE) && !tokens.is_end()) { tokens.consume(); }
+        if (statement.is_ok()) {
+          item = statement.value();
+        } else if (statement.is_error()) {
 
           Panic::synchronize_block_item(context);
           continue;
+        } else {
+          auto expression = parse_expression();
+
+          if (expression.is_ok()) {
+            item = expression.value();
+          } else {
+
+            if (expression.is_no_match()) parser::diagnostics::report_unexpected(context);
+
+            if (tokens.position() == item_start && !tokens.check(TokenKind::CLOSE_BRACE) && !tokens.check(TokenKind::UNDERSCORE) && !tokens.is_end()) { tokens.consume(); }
+
+            Panic::synchronize_block_item(context);
+            continue;
+          }
         }
       }
     }
@@ -307,7 +343,6 @@ Match<std::vector<ast::BlockItem *>> Parser::parse_block_items() {
 }
 
 Match<ast::Expression *> Parser::parse_expression() {
-
   auto lhs_result = parse_unary_expression();
 
   if (!lhs_result.is_ok()) { return lhs_result; }
@@ -358,7 +393,7 @@ Parser::ExpressionResult Parser::parse_grouped_expression() {
 Parser::ExpressionResult Parser::parse_primary_expression() {
   auto *token = context.tokens().current();
 
-  if (!token) { return ExpressionResult::no_match(); }
+  if (!token) return ExpressionResult::no_match();
 
   switch (token->desc->kind) {
   case TokenKind::NUMBER_LITERAL: return parse_number_literal();
@@ -438,9 +473,11 @@ ast::Expression *Parser::parse_binary_expression(int min_bp, ast::Expression *le
 
     context.tokens().consume();
 
-    auto *right = parse_unary_expression().value();
+    auto right_result = parse_unary_expression();
 
-    if (!right) return nullptr;
+    if (!right_result.is_ok()) { return nullptr; }
+
+    auto *right = right_result.value();
 
     right = parse_binary_expression(info->rbp, right);
 
@@ -487,7 +524,7 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
   while (true) {
     auto *token = tokens.current();
 
-    if (!token) { break; }
+    if (!token) break;
 
     const auto token_kind = token->desc->kind;
 
@@ -503,17 +540,34 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
         auto *operator_info = next ? context.operators().get(next_kind) : nullptr;
 
         const bool valid_follow = next_kind == TokenKind::OPEN_PAREN || next_kind == TokenKind::DOT || next_kind == TokenKind::OPEN_BRACKET || next_kind == TokenKind::COMMA ||
-                                  next_kind == TokenKind::CLOSE_PAREN || next_kind == TokenKind::CLOSE_BRACKET || next_kind == TokenKind::CLOSE_BRACE || next_kind == TokenKind::NEW_LINE ||
-                                  next_kind == TokenKind::EndOfFile || (operator_info && operator_info->kind == core::OperatorKind::Infix);
+                                  next_kind == TokenKind::CLOSE_PAREN || next_kind == TokenKind::CLOSE_BRACKET || next_kind == TokenKind::CLOSE_BRACE || next_kind == TokenKind::OPEN_BRACE ||
+                                  next_kind == TokenKind::NEW_LINE || next_kind == TokenKind::EndOfFile || (operator_info && operator_info->kind == core::OperatorKind::Infix);
 
         if (valid_follow) {
           tokens.discard_checkpoint();
-          expr = generic;
 
+          if (next_kind == TokenKind::OPEN_BRACE) {
+            auto *application = dynamic_cast<ast::GenericApplicationExpressionNode *>(generic);
+
+            auto *identifier = application ? dynamic_cast<ast::IdentifierExpressionNode *>(application->expression) : nullptr;
+
+            if (identifier) {
+              auto *type = context.get_ast().alloc<ast::GenericType>(identifier->name, application->arguments);
+
+              type->slice = generic->slice;
+
+              auto literal = parse_struct_literal(static_cast<ast::Type *>(type));
+
+              if (!literal.is_ok()) { return ExpressionResult::fail(); }
+
+              expr = literal.value();
+              continue;
+            }
+          }
+
+          expr = generic;
           continue;
         }
-
-      } else {
       }
 
       tokens.rollback_checkpoint();
@@ -522,7 +576,7 @@ Parser::ExpressionResult Parser::parse_postfix_expression() {
 
     auto *info = context.operators().get(token_kind);
 
-    if (!info || info->kind != core::OperatorKind::Postfix) { break; }
+    if (!info || info->kind != core::OperatorKind::Postfix) break;
 
     if (!std::holds_alternative<PostfixOperation>(info->op)) { return ExpressionResult::fail(); }
 
@@ -611,13 +665,31 @@ Parser::ExpressionResult Parser::parse_unary_expression() {
 // ------------------------------------------------------------
 
 Parser::ExpressionResult Parser::parse_identifier_expression() {
-  return parse_identifier().map([&](ast::Identifier *identifier) {
-    auto *node = context.get_ast().alloc<ast::IdentifierExpressionNode>(identifier);
 
-    node->slice = identifier->slice;
+  auto &tokens = context.tokens();
 
-    return static_cast<ast::Expression *>(node);
-  });
+  auto name_result = parse_name();
+
+  if (!name_result.is_ok()) {
+    return name_result.map([](ast::NameNode *) -> ast::Expression * { return nullptr; });
+  }
+
+  auto *name = name_result.value();
+
+  if (tokens.check(TokenKind::OPEN_BRACE)) {
+    auto *type = context.get_ast().alloc<ast::NamedType>(name);
+    type->slice = name->slice;
+
+    auto struct_result = parse_struct_literal(type);
+
+    if (struct_result.is_ok() || struct_result.is_error()) { return struct_result; }
+  }
+
+  auto *node = context.get_ast().alloc<ast::IdentifierExpressionNode>(name);
+
+  node->slice = name->slice;
+
+  return ExpressionResult::ok(static_cast<ast::Expression *>(node));
 }
 // ------------------------------------------------------------
 // index access
@@ -703,9 +775,17 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee) {
 
   std::vector<ast::Expression *> args;
 
+  // Newlines and comments are allowed around call arguments.
+  tokens.skip_trivia();
+
+  bool closed = false;
+
   while (!tokens.is_end()) {
 
-    if (tokens.match(TokenKind::CLOSE_PAREN)) { break; }
+    if (tokens.match(TokenKind::CLOSE_PAREN)) {
+      closed = true;
+      break;
+    }
 
     auto argument_result = parse_expression();
 
@@ -713,12 +793,25 @@ ast::CallExpressionNode *Parser::parse_call(ast::Expression *callee) {
 
     args.push_back(argument_result.value());
 
-    if (tokens.match(TokenKind::COMMA)) { continue; }
+    tokens.skip_trivia();
 
-    if (tokens.match(TokenKind::CLOSE_PAREN)) { break; }
+    if (tokens.match(TokenKind::CLOSE_PAREN)) {
+      closed = true;
+      break;
+    }
 
-    return nullptr;
+    if (!tokens.match(TokenKind::COMMA)) { return nullptr; }
+
+    tokens.skip_trivia();
+
+    // Allow a trailing comma.
+    if (tokens.match(TokenKind::CLOSE_PAREN)) {
+      closed = true;
+      break;
+    }
   }
+
+  if (!closed) { return nullptr; }
 
   auto *close = tokens.previous();
 
