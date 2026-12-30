@@ -358,20 +358,15 @@ ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
     const auto arm_block = context_.ir.create_block(context_.function);
     if (!arm_block.is_valid()) return ir::ValueId::invalid();
 
-    ir::BlockId next_arm = ir::BlockId::invalid();
-    if (i + 1 < node.arms.size()) {
-      next_arm = context_.ir.create_block(context_.function);
-      if (!next_arm.is_valid()) return ir::ValueId::invalid();
-      if (!lower_pattern_test(arm.pattern, scrutinee, arm_block, next_arm))
-        return ir::ValueId::invalid();
-      context_.block = arm_block;
-    } else {
-      // Exhaustiveness is checked by the TypeChecker. The last arm is the
-      // fallback for all values not handled by previous arms.
-      if (!lower_pattern_bind(arm.pattern, scrutinee, arm_block))
-        return ir::ValueId::invalid();
-      context_.block = arm_block;
-    }
+    // Every arm is tested in source order. Even the final arm may have a
+    // refutable pattern; exhaustiveness guarantees that its failure path is
+    // impossible, so terminate that path explicitly with Unreachable.
+    const auto next_arm = context_.ir.create_block(context_.function);
+    if (!next_arm.is_valid()) return ir::ValueId::invalid();
+    if (!lower_pattern_test(arm.pattern, scrutinee, arm_block, next_arm))
+      return ir::ValueId::invalid();
+
+    context_.block = arm_block;
 
     const auto value = lower_expression(arm.body);
     const auto end_block = context_.block;
@@ -382,7 +377,11 @@ ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
     // partially tested nested patterns) become visible in later arms.
     context_.values = outer_values;
 
-    if (next_arm.is_valid()) context_.block = next_arm;
+    if (i + 1 < node.arms.size()) {
+      context_.block = next_arm;
+    } else {
+      context_.ir.append_instruction(next_arm, ir::InstructionKind::Unreachable);
+    }
   }
 
   if (incoming.empty()) return ir::ValueId::invalid();
