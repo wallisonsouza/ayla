@@ -32,6 +32,8 @@ struct Type {
 
     case TypeKind::Function: return "Function";
 
+    case TypeKind::Reference: return "Reference";
+
     case TypeKind::Object: return "Object";
 
     case TypeKind::Struct: return "Struct";
@@ -113,6 +115,18 @@ struct EnumVariant {
   std::string name;
   SymbolId symbol;
   std::vector<TypeId> payload;
+};
+
+struct ReferenceType : Type {
+  TypeId target = TypeId::invalid();
+  bool is_mutable = false;
+
+  ReferenceType(TypeId target, bool is_mutable)
+      : Type(TypeKind::Reference), target(target), is_mutable(is_mutable) {}
+
+  std::string to_string() const override {
+    return std::string(is_mutable ? "&mut " : "&") + "type";
+  }
 };
 
 struct FunctionType : Type {
