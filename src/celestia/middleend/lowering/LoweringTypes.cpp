@@ -29,6 +29,9 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
 
   case semantic::TypeKind::Generic:
   case semantic::TypeKind::GenericDefinition: return ir::TypeId::invalid();
+  case semantic::TypeKind::Unknown:
+  case semantic::TypeKind::Never:
+  case semantic::TypeKind::Object: break;
   }
 
   return ir::TypeId::invalid();
