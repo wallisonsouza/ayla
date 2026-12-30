@@ -3,6 +3,7 @@
 #include "celestia/frontend/semantic/checker/TypeCheckerDiagnostic.hpp"
 #include "celestia/frontend/semantic/types/type.hpp"
 
+#include <algorithm>
 #include <functional>
 #include <type_traits>
 #include <variant>
@@ -261,10 +262,34 @@ FlowResult FlowAnalyzer::analyze_expression(hir::ExprId id) {
 
   if (auto *match = std::get_if<hir::MatchExpression>(&expression)) {
     FlowResult result{.falls_through = false};
+    bool has_irrefutable_arm = false;
+    std::vector<SymbolId> covered_variants;
 
     for (const auto &arm : match->arms) {
-      const FlowResult arm_flow = analyze_expression(arm.body);
+      const auto &pattern = hir_.patterns.get(arm.pattern);
+      if (has_irrefutable_arm) continue;
 
+      if (std::holds_alternative<hir::NamedPattern>(pattern) ||
+          std::holds_alternative<hir::WildcardPattern>(pattern)) {
+        has_irrefutable_arm = true;
+      } else if (const auto *variant =
+                     std::get_if<hir::EnumVariantPattern>(&pattern)) {
+        const bool covers_variant =
+            std::all_of(variant->arguments.begin(), variant->arguments.end(),
+                        [this](hir::PatternId argument) {
+                          const auto &payload = hir_.patterns.get(argument);
+                          return std::holds_alternative<hir::NamedPattern>(payload) ||
+                                 std::holds_alternative<hir::WildcardPattern>(payload);
+                        });
+        if (covers_variant) {
+          if (std::find(covered_variants.begin(), covered_variants.end(),
+                        variant->symbol) != covered_variants.end())
+            continue;
+          covered_variants.push_back(variant->symbol);
+        }
+      }
+
+      const FlowResult arm_flow = analyze_expression(arm.body);
       result.falls_through |= arm_flow.falls_through;
       result.returns |= arm_flow.returns;
       result.diverges |= arm_flow.diverges;
@@ -272,8 +297,8 @@ FlowResult FlowAnalyzer::analyze_expression(hir::ExprId id) {
       result.continues |= arm_flow.continues;
     }
 
-    // The TypeChecker guarantees that every value selects an arm.
-    // Therefore the match falls through iff at least one arm does.
+    // The TypeChecker guarantees exhaustiveness. Only reachable arms
+    // contribute to the resulting control flow.
     return result;
   }
 
