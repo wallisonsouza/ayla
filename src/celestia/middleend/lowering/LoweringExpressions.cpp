@@ -486,8 +486,9 @@ ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
     const auto arm_block = context_.ir.create_block(context_.function);
     if (!arm_block.is_valid()) return ir::ValueId::invalid();
 
+    ir::BlockId next_arm = ir::BlockId::invalid();
     if (i + 1 < node.arms.size()) {
-      const auto next_arm = context_.ir.create_block(context_.function);
+      next_arm = context_.ir.create_block(context_.function);
       if (!next_arm.is_valid()) return ir::ValueId::invalid();
       if (!emit_pattern_test(emit_pattern_test, arm.pattern, scrutinee,
                              arm_block, next_arm))
@@ -507,12 +508,7 @@ ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
     if (!block_terminated(end_block))
       incoming.push_back({.block = end_block, .value = value});
 
-    if (i + 1 < node.arms.size()) {
-      // The failure edge of this arm is the block created immediately after
-      // its body block in the current function's block list.
-      const auto &blocks = context_.ir.get_module().functions.get(context_.function).blocks;
-      context_.block = blocks.back();
-    }
+    if (next_arm.is_valid()) context_.block = next_arm;
   }
 
   if (incoming.empty()) return ir::ValueId::invalid();
