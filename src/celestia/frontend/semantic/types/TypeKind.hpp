@@ -7,6 +7,7 @@ enum class TypeKind {
     Primitive,
     Never,
     Function,
+    Reference,
     GenericDefinition,
     GenericInstance,
     Generic,
