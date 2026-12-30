@@ -10,7 +10,7 @@
 namespace celestia::ir {
 namespace {
 
-bool is_terminator(InstructionKind kind) { return kind == InstructionKind::Return || kind == InstructionKind::Branch || kind == InstructionKind::ConditionalBranch; }
+bool is_terminator(InstructionKind kind) { return kind == InstructionKind::Return || kind == InstructionKind::Branch || kind == InstructionKind::ConditionalBranch || kind == InstructionKind::Unreachable; }
 
 struct FunctionVerifier {
   const IRProgram &program;
@@ -323,6 +323,12 @@ struct FunctionVerifier {
       }
       break;
     }
+
+    case InstructionKind::Unreachable:
+      if (instruction.result.is_valid()) error(where + " unreachable must not define a result");
+      if (!instruction.operands.empty()) error(where + " unreachable must not have operands");
+      if (!std::holds_alternative<std::monostate>(instruction.data)) error(where + " unreachable must not have immediate data");
+      break;
 
     case InstructionKind::Branch:
       if (!instruction.operands.empty()) error(where + " branch must not have operands");
