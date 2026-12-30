@@ -98,6 +98,12 @@ void hash_type(StableHasher &hasher, semantic::TypeId id, const CompilerEnvironm
     hash_symbol(hasher, environment.symbols.get(symbol_id), environment);
     break;
   }
+  case semantic::TypeKind::Reference: {
+    const auto &reference = static_cast<const semantic::ReferenceType &>(type);
+    hasher.add_u64(reference.is_mutable ? 1 : 0);
+    hash_type(hasher, reference.target, environment);
+    break;
+  }
   case semantic::TypeKind::GenericInstance: {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
     hash_type(hasher, instance.constructor, environment);
@@ -148,6 +154,10 @@ std::string display_type_name(semantic::TypeId id, const CompilerEnvironment &en
   if (type.kind == semantic::TypeKind::Primitive) return std::string(semantic::primitive_kind_name(static_cast<const semantic::PrimitiveType &>(type).primitive));
   if (type.kind == semantic::TypeKind::Struct) return environment.symbols.get(static_cast<const semantic::StructType &>(type).symbol).name;
   if (type.kind == semantic::TypeKind::Enum) return environment.symbols.get(static_cast<const semantic::EnumType &>(type).symbol).name;
+  if (type.kind == semantic::TypeKind::Reference) {
+    const auto &reference = static_cast<const semantic::ReferenceType &>(type);
+    return std::string(reference.is_mutable ? "&mut " : "&") + display_type_name(reference.target, environment);
+  }
   if (type.kind == semantic::TypeKind::GenericInstance) {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
     const auto &constructor_type = environment.types.get(instance.constructor);
@@ -210,6 +220,11 @@ semantic::TypeId substitute_type(semantic::TypeId id, TypeMap &substitutions, se
   if (const auto found = substitutions.find(id); found != substitutions.end()) return found->second;
 
   const auto &type = types.get(id);
+  if (type.kind == semantic::TypeKind::Reference) {
+    const auto &reference = static_cast<const semantic::ReferenceType &>(type);
+    const auto target = substitute_type(reference.target, substitutions, types);
+    if (target != reference.target) return types.get_or_create_reference(target, reference.is_mutable);
+  }
   if (type.kind == semantic::TypeKind::GenericInstance) {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
     std::vector<semantic::TypeId> arguments;
@@ -353,6 +368,8 @@ struct Cloner {
             copy.type = type(node.type);
             if constexpr (std::is_same_v<T, hir::GenericType>) {
               for (auto &argument : copy.arguments) argument = clone_type_expression(argument);
+            } else if constexpr (std::is_same_v<T, hir::ReferenceType>) {
+              copy.target = clone_type_expression(node.target);
             } else if constexpr (std::is_same_v<T, hir::FunctionType>) {
               for (auto &parameter : copy.parameters) parameter = clone_type_expression(parameter);
               copy.return_type = clone_type_expression(node.return_type);
@@ -512,6 +529,7 @@ bool is_concrete_type(semantic::TypeId id, const semantic::TypeManager &types) {
   if (!id.is_valid()) return false;
   const auto &type = types.get(id);
   if (type.kind == semantic::TypeKind::Generic || type.kind == semantic::TypeKind::GenericDefinition) return false;
+  if (type.kind == semantic::TypeKind::Reference) return is_concrete_type(static_cast<const semantic::ReferenceType &>(type).target, types);
   if (type.kind == semantic::TypeKind::GenericInstance) {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
     return std::all_of(instance.arguments.begin(), instance.arguments.end(), [&](semantic::TypeId argument) { return is_concrete_type(argument, types); });
@@ -528,6 +546,7 @@ bool structurally_contains(semantic::TypeId container, semantic::TypeId target, 
   if (container == target) return true;
   if (!container.is_valid() || !target.is_valid()) return false;
   const auto &type = types.get(container);
+  if (type.kind == semantic::TypeKind::Reference) return structurally_contains(static_cast<const semantic::ReferenceType &>(type).target, target, types);
   if (type.kind == semantic::TypeKind::GenericInstance) {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
     return std::any_of(instance.arguments.begin(), instance.arguments.end(), [&](semantic::TypeId argument) { return structurally_contains(argument, target, types); });
