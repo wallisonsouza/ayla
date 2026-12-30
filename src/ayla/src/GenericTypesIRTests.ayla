@@ -14,4 +14,9 @@ main: fun() {
         Option.None -> {
         }
     }
+
+    let selected = match a {
+        Option.Some(value) -> value
+        Option.None -> 0
+    }
 }
