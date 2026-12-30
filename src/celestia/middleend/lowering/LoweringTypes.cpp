@@ -21,6 +21,15 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
 
   case semantic::TypeKind::Function: return lower_function_type(id, static_cast<const semantic::FunctionType &>(type));
 
+  case semantic::TypeKind::Reference: {
+    const auto &reference = static_cast<const semantic::ReferenceType &>(type);
+    const auto target = lower_type(reference.target);
+    if (!target.is_valid()) return ir::TypeId::invalid();
+    const auto result = context_.ir.get_global().create_pointer_type(target);
+    if (result.is_valid()) context_.types.emplace(id, result);
+    return result;
+  }
+
   case semantic::TypeKind::Enum: return lower_enum_type(id, static_cast<const semantic::EnumType &>(type));
 
   case semantic::TypeKind::Struct: return lower_struct_type(id, static_cast<const semantic::StructType &>(type));
@@ -47,6 +56,8 @@ bool Lowering::has_unresolved_generic(semantic::TypeId id) const {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
     for (const auto argument : instance.arguments)
       if (has_unresolved_generic(argument)) return true;
+  } else if (type.kind == semantic::TypeKind::Reference) {
+    return has_unresolved_generic(static_cast<const semantic::ReferenceType &>(type).target);
   } else if (type.kind == semantic::TypeKind::Function) {
     const auto &function = static_cast<const semantic::FunctionType &>(type);
     for (const auto parameter : function.params)
