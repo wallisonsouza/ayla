@@ -116,6 +116,14 @@ struct GenericType {
   std::vector<TypeExprId> arguments{};
 };
 
+struct ReferenceType {
+  NodeInfo info{};
+  semantic::TypeId type = semantic::TypeId::invalid();
+
+  TypeExprId target{};
+  bool is_mutable = false;
+};
+
 struct FunctionType {
   NodeInfo info{};
   semantic::TypeId type = semantic::TypeId::invalid();
@@ -124,7 +132,7 @@ struct FunctionType {
   TypeExprId return_type{};
 };
 
-using TypeExpression = std::variant<NamedType, GenericType, FunctionType>;
+using TypeExpression = std::variant<NamedType, GenericType, ReferenceType, FunctionType>;
 
 // ============================================================
 // Expressions
