@@ -260,11 +260,12 @@ FlowResult FlowAnalyzer::analyze_expression(hir::ExprId id) {
   }
 
   if (auto *match = std::get_if<hir::MatchExpression>(&expression)) {
-    FlowResult result;
+    FlowResult result{.falls_through = false};
 
     for (const auto &arm : match->arms) {
-      FlowResult arm_flow = analyze_expression(arm.body);
+      const FlowResult arm_flow = analyze_expression(arm.body);
 
+      result.falls_through |= arm_flow.falls_through;
       result.returns |= arm_flow.returns;
       result.diverges |= arm_flow.diverges;
       result.breaks |= arm_flow.breaks;
@@ -272,16 +273,7 @@ FlowResult FlowAnalyzer::analyze_expression(hir::ExprId id) {
     }
 
     // The TypeChecker guarantees that every value selects an arm.
-    // Therefore the match can fall through exactly when at least one
-    // reachable arm can fall through.
-    result.falls_through = false;
-    for (const auto &arm : match->arms) {
-      if (analyze_expression(arm.body).falls_through) {
-        result.falls_through = true;
-        break;
-      }
-    }
-
+    // Therefore the match falls through iff at least one arm does.
     return result;
   }
 
