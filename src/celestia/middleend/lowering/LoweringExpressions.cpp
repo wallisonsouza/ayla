@@ -29,6 +29,8 @@ ir::ValueId Lowering::lower_expression(hir::ExprId id) {
           return lower_member_access(node);
         else if constexpr (std::is_same_v<T, hir::IfExpression>)
           return lower_if(node);
+        else if constexpr (std::is_same_v<T, hir::MatchExpression>)
+          return lower_match(node);
         else if constexpr (std::is_same_v<T, hir::BlockExpression>)
           return lower_block(node);
         else
@@ -323,6 +325,236 @@ ir::ValueId Lowering::lower_if(const hir::IfExpression &node) {
 
   context_.ir.append_instruction(context_.block, ir::InstructionKind::Phi, result, {then_value, else_value}, {}, ir::FunctionId::invalid(), ir::ModuleId::invalid(), then_end, else_end);
   return result;
+}
+
+ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
+  if (!node.value.is_valid() || node.arms.empty()) return ir::ValueId::invalid();
+
+  const auto scrutinee = lower_expression(node.value);
+  if (!scrutinee.is_valid()) return ir::ValueId::invalid();
+
+  const auto append_branch = [&](ir::BlockId from, ir::BlockId to) {
+    return context_.ir.append_instruction(from, ir::InstructionKind::Branch,
+                                          ir::ValueId::invalid(), {}, {},
+                                          ir::FunctionId::invalid(),
+                                          ir::ModuleId::invalid(), to);
+  };
+
+  const auto pattern_type = [&](hir::PatternId id) -> semantic::TypeId {
+    if (!id.is_valid()) return semantic::TypeId::invalid();
+    return std::visit(
+        [](const auto &pattern) -> semantic::TypeId {
+          if constexpr (requires { pattern.type; }) return pattern.type;
+          return semantic::TypeId::invalid();
+        },
+        context_.hir.patterns.get(id));
+  };
+
+  const auto variant_index = [&](const hir::EnumVariantPattern &pattern) -> size_t {
+    const auto *enumeration =
+        semantic::get_type_definition<semantic::EnumType>(
+            context_.compiler.environment().types, pattern.type);
+    if (!enumeration) return static_cast<size_t>(-1);
+
+    for (size_t i = 0; i < enumeration->variants.size(); ++i) {
+      const auto &variant = enumeration->variants[i];
+      if (pattern.symbol.is_valid() && variant.symbol == pattern.symbol)
+        return i;
+      if (!pattern.symbol.is_valid() && !pattern.path.empty() &&
+          variant.name == pattern.path.last().text)
+        return i;
+    }
+    return static_cast<size_t>(-1);
+  };
+
+  // Emits a test for a pattern and branches to success/failure. Bindings are
+  // created only on the path where all tests in the pattern have succeeded.
+  auto emit_pattern_test = [&](auto &&self, hir::PatternId id, ir::ValueId value,
+                               ir::BlockId success, ir::BlockId failure) -> bool {
+    if (!id.is_valid() || !value.is_valid() || !context_.block.is_valid())
+      return false;
+
+    const auto &pattern = context_.hir.patterns.get(id);
+    if (const auto *named = std::get_if<hir::NamedPattern>(&pattern)) {
+      if (named->symbol.is_valid()) context_.values[named->symbol] = value;
+      append_branch(context_.block, success);
+      return true;
+    }
+    if (std::holds_alternative<hir::WildcardPattern>(pattern)) {
+      append_branch(context_.block, success);
+      return true;
+    }
+
+    const auto *enumeration_pattern =
+        std::get_if<hir::EnumVariantPattern>(&pattern);
+    if (!enumeration_pattern) return false;
+
+    const size_t index = variant_index(*enumeration_pattern);
+    if (index == static_cast<size_t>(-1)) return false;
+
+    const auto tag = lower_enum_tag(value);
+    if (!tag.is_valid()) return false;
+
+    const auto tag_type = context_.ir.get_module().values.get(tag).type;
+    const auto expected_tag = context_.ir.create_value(tag_type);
+    if (!expected_tag.is_valid()) return false;
+    emit(ir::InstructionKind::Constant, expected_tag, {},
+         static_cast<int64_t>(index));
+
+    const auto bool_type =
+        context_.ir.get_global().create_primitive_type(ir::TypeKind::Bool);
+    const auto condition = context_.ir.create_value(bool_type);
+    if (!condition.is_valid()) return false;
+    emit(ir::InstructionKind::Equal, condition, {tag, expected_tag});
+
+    const auto variant_block = context_.ir.create_block(context_.function);
+    if (!variant_block.is_valid()) return false;
+    context_.ir.append_instruction(
+        context_.block, ir::InstructionKind::ConditionalBranch,
+        ir::ValueId::invalid(), {condition}, {}, ir::FunctionId::invalid(),
+        ir::ModuleId::invalid(), variant_block, failure);
+    context_.block = variant_block;
+
+    for (size_t i = 0; i < enumeration_pattern->arguments.size(); ++i) {
+      const auto argument_pattern = enumeration_pattern->arguments[i];
+      if (std::holds_alternative<hir::WildcardPattern>(
+              context_.hir.patterns.get(argument_pattern)))
+        continue;
+
+      const auto payload_type = pattern_type(argument_pattern);
+      if (!payload_type.is_valid()) return false;
+      const auto payload =
+          lower_enum_payload(value, tag, static_cast<int64_t>(i), payload_type);
+      if (!payload.is_valid()) return false;
+
+      const auto next = context_.ir.create_block(context_.function);
+      if (!next.is_valid()) return false;
+      if (!self(self, argument_pattern, payload, next, failure)) return false;
+      context_.block = next;
+    }
+
+    append_branch(context_.block, success);
+    return true;
+  };
+
+  // Used for the final arm, which is the exhaustive fallback after the
+  // preceding arms have failed. It extracts and binds payloads without
+  // repeating a tag test.
+  auto bind_pattern_values = [&](auto &&self, hir::PatternId id,
+                                 ir::ValueId value) -> bool {
+    if (!id.is_valid() || !value.is_valid()) return false;
+    const auto &pattern = context_.hir.patterns.get(id);
+
+    if (const auto *named = std::get_if<hir::NamedPattern>(&pattern)) {
+      if (named->symbol.is_valid()) context_.values[named->symbol] = value;
+      return true;
+    }
+    if (std::holds_alternative<hir::WildcardPattern>(pattern)) return true;
+
+    const auto *enumeration_pattern =
+        std::get_if<hir::EnumVariantPattern>(&pattern);
+    if (!enumeration_pattern) return false;
+
+    const auto tag = lower_enum_tag(value);
+    if (!tag.is_valid()) return false;
+    for (size_t i = 0; i < enumeration_pattern->arguments.size(); ++i) {
+      const auto argument_pattern = enumeration_pattern->arguments[i];
+      if (std::holds_alternative<hir::WildcardPattern>(
+              context_.hir.patterns.get(argument_pattern)))
+        continue;
+
+      const auto payload_type = pattern_type(argument_pattern);
+      if (!payload_type.is_valid()) return false;
+      const auto payload =
+          lower_enum_payload(value, tag, static_cast<int64_t>(i), payload_type);
+      if (!payload.is_valid() ||
+          !self(self, argument_pattern, payload))
+        return false;
+    }
+    return true;
+  };
+
+  struct Incoming {
+    ir::BlockId block;
+    ir::ValueId value;
+  };
+  std::vector<Incoming> incoming;
+  incoming.reserve(node.arms.size());
+
+  for (size_t i = 0; i < node.arms.size(); ++i) {
+    const auto &arm = node.arms[i];
+    const auto arm_block = context_.ir.create_block(context_.function);
+    if (!arm_block.is_valid()) return ir::ValueId::invalid();
+
+    if (i + 1 < node.arms.size()) {
+      const auto next_arm = context_.ir.create_block(context_.function);
+      if (!next_arm.is_valid()) return ir::ValueId::invalid();
+      if (!emit_pattern_test(emit_pattern_test, arm.pattern, scrutinee,
+                             arm_block, next_arm))
+        return ir::ValueId::invalid();
+      context_.block = arm_block;
+    } else {
+      // Exhaustiveness is checked by the TypeChecker. The last arm is the
+      // fallback for all values not handled by previous arms.
+      if (!bind_pattern_values(bind_pattern_values, arm.pattern, scrutinee))
+        return ir::ValueId::invalid();
+      append_branch(context_.block, arm_block);
+      context_.block = arm_block;
+    }
+
+    const auto value = lower_expression(arm.body);
+    const auto end_block = context_.block;
+    if (!block_terminated(end_block))
+      incoming.push_back({.block = end_block, .value = value});
+
+    if (i + 1 < node.arms.size()) {
+      // The failure edge of this arm is the block created immediately after
+      // its body block in the current function's block list.
+      const auto &blocks = context_.ir.get_module().functions.get(context_.function).blocks;
+      context_.block = blocks.back();
+    }
+  }
+
+  if (incoming.empty()) return ir::ValueId::invalid();
+  if (incoming.size() == 1) {
+    context_.block = incoming.front().block;
+    return incoming.front().value;
+  }
+
+  const auto result_type = lower_type(node.type);
+  if (!result_type.is_valid()) return ir::ValueId::invalid();
+  const bool produces_value =
+      context_.ir.get_global().get_type(result_type).kind != ir::TypeKind::Void;
+
+  auto merged_block = incoming.front().block;
+  auto merged_value = incoming.front().value;
+
+  for (size_t i = 1; i < incoming.size(); ++i) {
+    const auto join = context_.ir.create_block(context_.function);
+    if (!join.is_valid()) return ir::ValueId::invalid();
+
+    append_branch(merged_block, join);
+    append_branch(incoming[i].block, join);
+
+    if (produces_value) {
+      if (!merged_value.is_valid() || !incoming[i].value.is_valid())
+        return ir::ValueId::invalid();
+      const auto phi = context_.ir.create_value(result_type);
+      if (!phi.is_valid()) return ir::ValueId::invalid();
+      context_.ir.append_instruction(
+          join, ir::InstructionKind::Phi, phi,
+          {merged_value, incoming[i].value}, {}, ir::FunctionId::invalid(),
+          ir::ModuleId::invalid(), merged_block, incoming[i].block);
+      merged_value = phi;
+    } else {
+      merged_value = ir::ValueId::invalid();
+    }
+
+    merged_block = join;
+  }
+
+  context_.block = merged_block;
+  return merged_value;
 }
 
 ir::ValueId Lowering::lower_number(const hir::NumberLiteral &node) {
