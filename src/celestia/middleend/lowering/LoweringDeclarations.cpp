@@ -13,7 +13,8 @@ bool Lowering::block_terminated(ir::BlockId block) const {
   const auto kind = context_.ir.get_module().instructions.get(instructions.back()).kind;
   return kind == ir::InstructionKind::Return ||
          kind == ir::InstructionKind::Branch ||
-         kind == ir::InstructionKind::ConditionalBranch;
+         kind == ir::InstructionKind::ConditionalBranch ||
+         kind == ir::InstructionKind::Unreachable;
 }
 
 
