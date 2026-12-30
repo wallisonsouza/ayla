@@ -488,6 +488,12 @@ ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
 
   for (size_t i = 0; i < node.arms.size(); ++i) {
     const auto &arm = node.arms[i];
+
+    // Pattern bindings are local to this arm. Pattern testing may assign
+    // bindings before a later nested test fails, so preserve the incoming
+    // environment and restore it after lowering the arm body.
+    const auto outer_values = context_.values;
+
     const auto arm_block = context_.ir.create_block(context_.function);
     if (!arm_block.is_valid()) return ir::ValueId::invalid();
 
@@ -512,6 +518,10 @@ ir::ValueId Lowering::lower_match(const hir::MatchExpression &node) {
     const auto end_block = context_.block;
     if (!block_terminated(end_block))
       incoming.push_back({.block = end_block, .value = value});
+
+    // Do not let symbols introduced by this arm (including bindings from
+    // partially tested nested patterns) become visible in later arms.
+    context_.values = outer_values;
 
     if (next_arm.is_valid()) context_.block = next_arm;
   }
