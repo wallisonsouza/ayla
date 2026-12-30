@@ -392,13 +392,22 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
               return TypeId::invalid();
 
             const auto &pattern = hir_.patterns.get(arm.pattern);
-            if (std::holds_alternative<hir::NamedPattern>(pattern) ||
-                std::holds_alternative<hir::WildcardPattern>(pattern)) {
+            const bool is_irrefutable =
+                std::holds_alternative<hir::NamedPattern>(pattern) ||
+                std::holds_alternative<hir::WildcardPattern>(pattern);
+
+            // Once an irrefutable pattern has appeared, later arms can never
+            // be selected. Keep checking their types so diagnostics remain
+            // complete, but report the unreachable arm.
+            if (has_irrefutable_arm) {
+              diagnostics::report_unreachable_code(context, arm.info.slice);
+            } else if (is_irrefutable) {
               has_irrefutable_arm = true;
             } else if (const auto *variant_pattern =
                            std::get_if<hir::EnumVariantPattern>(&pattern)) {
-              // A variant arm covers the whole variant only when its payload
-              // patterns are irrefutable bindings or wildcards.
+              // A variant arm covers the entire variant only when every
+              // payload position is itself irrefutable. Nested refutable
+              // patterns are deliberately not counted as full coverage.
               const bool payload_is_irrefutable =
                   std::all_of(variant_pattern->arguments.begin(),
                               variant_pattern->arguments.end(),
@@ -462,7 +471,6 @@ TypeId TypeChecker::check_expression(hir::ExprId id, ExpectedType expected) {
               }
             }
           }
-
           return common;
         }
         return TypeId::invalid();
