@@ -62,7 +62,7 @@ inline void print_header(const Diagnostic &diagnostic, const core::source::Sourc
   const auto message = get_message(diagnostic.code);
   const auto severity = diagnostic.severity == Severity::Warning ? "warning" : "error";
 
-  debug::Console::write(debug::Color::MediumSlateBlue, severity, ": ", debug::Color::SoftRed, message.title);
+  debug::Console::write(debug::Color::MediumSlateBlue, severity,"[", message.origin, "]",  ": ", debug::Color::SoftRed, message.title);
 
   // Binary-operation diagnostics already show their detailed explanation at the operator.
   if (diagnostic.code != DiagnosticCode::InvalidBinaryOperation) {

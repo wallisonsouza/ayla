@@ -7,6 +7,7 @@ enum class TokenKind : uint8_t {
   STATIC_KEYWORD,
   INVALID,
   COMMENT,
+  AMPERSAND,
 
   EXTERN_KEYWORD,
   MODULE_KEYWORD,
@@ -14,6 +15,8 @@ enum class TokenKind : uint8_t {
   MUT_KEYWORD,
   LET_KEYWORD,
   FOR_KEYWORD,
+  SELF_KEYWORD,
+  SELF_TYPE_KEYWORD,
   CAP_KEYWORD,
   IMPL_KEYWORD,
   TYPE_KEYWORD,

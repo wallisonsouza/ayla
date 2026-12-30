@@ -8,6 +8,10 @@
 
 namespace celestia::ast {
 
+struct SelfPattern : PatternNode {
+  SelfPattern() : PatternNode(NodeKind::SelfPattern) {}
+};
+
 struct EnumVariantPattern : PatternNode {
   Path *name;
   std::vector<PatternNode *> arguments;

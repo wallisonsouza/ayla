@@ -5,6 +5,7 @@
 #include "celestia/frontend/ast/names/Generic.hpp"
 #include "celestia/frontend/ast/statements/ReturnStatementNode.hpp"
 #include "celestia/frontend/ast/statements/StatementNode.hpp"
+#include "celestia/frontend/ast/types/ReferenceType.hpp"
 #include "celestia/frontend/ast/types/Type.hpp"
 #include "celestia/frontend/syntax/parser/Match.hpp"
 #include "celestia/frontend/syntax/parser/ParserContext.hpp"
@@ -48,9 +49,10 @@ public:
   // types
   Match<ast::Type *> parse_type();
 
+  Match<ast::ReferenceType *> parse_reference_type();
   Match<ast::GenericType *> parse_generic_type(ast::NameNode *name);
 
-  Match<ast::NamedType *> parse_named_type();
+  Match<ast::Type *> parse_named_type();
 
   Match<ast::FunctionType *> parse_function_type();
 
@@ -73,13 +75,11 @@ public:
 
   Match<ast::EnumDeclaration *> parse_enum_declaration(ast::Identifier *name, std::vector<ast::GenericParameter *> generic_parameters, prefix prefixes);
 
-  Match<std::vector<ast::PatternNode *>> parse_function_parameters();
+  Match<std::vector<ast::PatternNode *>> parse_function_parameters(bool allow_self);
 
   Match<ast::Type *> parse_function_return_type();
 
-  Match<ast::BlockExpression *> parse_function_body(bool required);
-
-  Match<ast::FunctionDeclaration *> parse_function_declaration(ast::Identifier *name, prefix prefixes, bool require_body = true);
+  Match<ast::FunctionDeclaration *> parse_function_declaration(ast::Identifier *name, prefix prefixes, bool require_body = true, bool allow_self = false);
 
   Match<ast::Declaration *> parse_capability_member(prefix prefixes);
 

@@ -24,10 +24,11 @@ void register_tokens(celestia::LanguageDefinition &def) {
   def.tokens.add(TokenKind::TYPE_KEYWORD, "type", TokenGroup::Keyword);
   def.tokens.add(TokenKind::ENUM_KEYWORD, "enum", TokenGroup::Keyword);
   def.tokens.add(TokenKind::MATCH, "match", TokenGroup::Keyword);
-
   def.tokens.add(TokenKind::CAP_KEYWORD, "cap", TokenGroup::Keyword);
   def.tokens.add(TokenKind::IMPL_KEYWORD, "impl", TokenGroup::Keyword);
   def.tokens.add(TokenKind::FOR_KEYWORD, "for", TokenGroup::Keyword);
+  def.tokens.add(TokenKind::SELF_KEYWORD, "self", TokenGroup::Keyword);
+  def.tokens.add(TokenKind::SELF_TYPE_KEYWORD, "Self", TokenGroup::Keyword);
 
   // var
   def.tokens.add(TokenKind::STATIC_KEYWORD, "static", TokenGroup::Keyword);

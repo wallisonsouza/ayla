@@ -35,9 +35,7 @@ Match<ast::Declaration *> Parser::parse_declaration() {
   // Only an identifier can begin a named declaration. Keywords such as
   // return, if, and while belong to statement/expression parsing; do not
   // let the speculative declaration parser turn them into hard errors.
-  if (!tokens.check(TokenKind::IDENTIFIER)) {
-    return Match<ast::Declaration *>::no_match();
-  }
+  if (!tokens.check(TokenKind::IDENTIFIER)) { return Match<ast::Declaration *>::no_match(); }
 
   tokens.add_checkpoint();
 
@@ -310,7 +308,7 @@ Match<ast::Declaration *> Parser::parse_capability_member(prefix prefixes) {
   }
 
   case TokenKind::FUN_KEYWORD: {
-    auto result = parse_function_declaration(name, prefixes, false);
+    auto result = parse_function_declaration(name, prefixes, false, true);
 
     if (result.is_error()) { return Match<ast::Declaration *>::fail(); }
 

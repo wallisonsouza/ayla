@@ -11,18 +11,25 @@ Match<ast::PatternNode *> Parser::parse_pattern() {
 
   if (!current) return Match<ast::PatternNode *>::no_match();
 
+  // _ wildcard
   if (auto *wildcard = tokens.match(TokenKind::UNDERSCORE)) {
     auto *pattern = context.get_ast().alloc<ast::WildcardPattern>();
     pattern->slice = wildcard->slice;
     return Match<ast::PatternNode *>::ok(pattern);
   }
 
-  if (current->kind() != TokenKind::IDENTIFIER) return Match<ast::PatternNode *>::no_match();
+  // self
+  if (auto *self = tokens.match(TokenKind::SELF_KEYWORD)) {
+    auto *pattern = context.get_ast().alloc<ast::SelfPattern>();
+    pattern->slice = self->slice;
+    return Match<ast::PatternNode *>::ok(pattern);
+  }
+
+  if (current->kind() != TokenKind::IDENTIFIER) { return Match<ast::PatternNode *>::no_match(); }
 
   auto name_result = parse_identifier();
 
   if (name_result.is_error()) return Match<ast::PatternNode *>::fail();
-
   if (name_result.is_no_match()) return Match<ast::PatternNode *>::no_match();
 
   auto *name = name_result.value();
@@ -31,7 +38,6 @@ Match<ast::PatternNode *> Parser::parse_pattern() {
   if (tokens.current()->kind() == TokenKind::DOT) { return upcast<ast::PatternNode>(parse_enum_variant_pattern(name)); }
 
   // Named pattern:
-  //
   // x
   // x: Int
   return upcast<ast::PatternNode>(parse_named_pattern(name));
