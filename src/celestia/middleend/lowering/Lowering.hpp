@@ -34,6 +34,7 @@ private:
   ir::ValueId lower_identifier(const hir::IdentifierExpression &node);
   ir::ValueId lower_binary(const hir::BinaryExpression &node);
   ir::ValueId lower_if(const hir::IfExpression &node);
+  ir::ValueId lower_match(const hir::MatchExpression &node);
   ir::ValueId lower_call(const hir::CallExpression &node);
   ir::ValueId lower_struct_literal(const hir::StructLiteral &node);
   ir::ValueId lower_member_access(const hir::MemberAccessExpression &node);
