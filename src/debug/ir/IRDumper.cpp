@@ -44,6 +44,7 @@ const char *instruction_kind_name(ir::InstructionKind kind) {
   case ir::InstructionKind::ExtractField: return "extract_field";
   case ir::InstructionKind::Branch: return "branch";
   case ir::InstructionKind::ConditionalBranch: return "cond_branch";
+  case ir::InstructionKind::Unreachable: return "unreachable";
   case ir::InstructionKind::Phi: return "phi";
   }
   return "unknown";
