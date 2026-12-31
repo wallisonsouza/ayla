@@ -481,10 +481,10 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   }
 
   std::vector<hir::ExprId> call_arguments;
-  call_arguments.reserve(call_arguments.size() + 1);
+  call_arguments.reserve(node.arguments.size() + 1);
   if (auto *member = std::get_if<hir::MemberAccessExpression>(&callee_expression))
     call_arguments.push_back(member->base);
-  call_arguments.insert(call_arguments.end(), call_arguments.begin(), call_arguments.end());
+  call_arguments.insert(call_arguments.end(), node.arguments.begin(), node.arguments.end());
 
   const TypeId callee = check_expression(node.callee);
   if (auto *member = std::get_if<hir::MemberAccessExpression>(&callee_expression)) node.symbol = member->symbol;
