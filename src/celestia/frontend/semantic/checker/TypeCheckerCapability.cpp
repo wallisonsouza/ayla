@@ -6,6 +6,8 @@ namespace celestia::semantic {
 
 TypeId TypeChecker::check_capability(hir::CapabilityDeclaration &node) {
 
+  if (!register_generic_parameters(node.generic_parameters, node.info.slice)) return TypeId::invalid();
+
   const TypeId self_type = node.symbol.is_valid() ? context.get_env().types.create_generic_parameter(node.symbol) : TypeId::invalid();
 
   if (self_type.is_valid()) self_type_stack.push_back(self_type);
@@ -16,6 +18,8 @@ TypeId TypeChecker::check_capability(hir::CapabilityDeclaration &node) {
 }
 
 void TypeChecker::check_capability_types(hir::CapabilityDeclaration &node) {
+
+  if (!register_generic_parameters(node.generic_parameters, node.info.slice)) return;
 
   const TypeId self_type = node.symbol.is_valid() ? context.get_env().types.create_generic_parameter(node.symbol) : TypeId::invalid();
 
