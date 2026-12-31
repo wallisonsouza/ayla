@@ -37,6 +37,11 @@ void Lowering::declare_module_functions(hir::DeclId module_id) {
     if (const auto *function = std::get_if<hir::FunctionDeclaration>(&node)) {
       declare_function(*function);
     } else if (const auto *implementation = std::get_if<hir::ImplementationDeclaration>(&node)) {
+      // Generic implementation members are templates. Their concrete clones
+      // are appended to the module by the monomorphizer and declared through
+      // the ordinary FunctionDeclaration path. Never emit the unspecialized
+      // template as an IR function.
+      if (!implementation->generic_parameters.empty()) continue;
       for (const auto member : implementation->members)
         if (const auto *function = std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(member)))
           declare_function(*function);
@@ -53,6 +58,9 @@ void Lowering::lower_module(hir::DeclId module_id) {
     if (const auto *function = std::get_if<hir::FunctionDeclaration>(&node)) {
       lower_function_body(*function);
     } else if (const auto *implementation = std::get_if<hir::ImplementationDeclaration>(&node)) {
+      // The generic implementation body is lowered only through its
+      // monomorphized declarations, not through the template member.
+      if (!implementation->generic_parameters.empty()) continue;
       for (const auto member : implementation->members)
         if (const auto *function = std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(member)))
           lower_function_body(*function);
