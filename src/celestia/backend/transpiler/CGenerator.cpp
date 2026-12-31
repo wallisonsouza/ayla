@@ -121,6 +121,14 @@ void CGenerator::collect_type(ir::TypeId id, std::unordered_set<ir::TypeId> &see
     const auto &function = static_cast<const ir::FunctionType &>(type);
     for (auto parameter : function.parameters) collect_type(parameter, seen, ordered);
     collect_type(function.return_type, seen, ordered);
+  } else if (type.kind == ir::TypeKind::Struct) {
+    const auto &structure_type = static_cast<const ir::StructType &>(type);
+    const auto &structure = program.get_module(structure_type.module).structs.get(structure_type.id);
+    for (const auto &field : structure.fields) collect_type(field.type, seen, ordered);
+  } else if (type.kind == ir::TypeKind::Enum) {
+    const auto &enumeration = static_cast<const ir::EnumType &>(type);
+    for (const auto &variant : enumeration.variants)
+      for (auto payload_type : variant.payload) collect_type(payload_type, seen, ordered);
   }
 }
 
