@@ -238,6 +238,25 @@ void CGenerator::generate() {
     for (const auto &function : module_ptr->functions)
       generate_function(module_ptr->id, function);
   }
+
+  // Expose the Ayla main function as the C process entry point.
+  for (const auto &module_ptr : program.get_modules()) {
+    if (!module_ptr) continue;
+    for (const auto &function : module_ptr->functions) {
+      if (!function.name.is_valid() || program.get_global().get_string(function.name) != "main" ||
+          !function.parameters.empty()) continue;
+
+      const auto &return_type = program.get_global().get_type(function.return_type);
+      const auto c_name = function_name(module_ptr->id, function.name);
+      if (return_type.kind == ir::TypeKind::Void) {
+        out << "int main(void) { " << c_name << "(); return 0; }\\n";
+      } else if (return_type.kind == ir::TypeKind::Int || return_type.kind == ir::TypeKind::Int32 ||
+                 return_type.kind == ir::TypeKind::Int64) {
+        out << "int main(void) { return (int)" << c_name << "(); }\\n";
+      }
+      return;
+    }
+  }
 }
 
 void CGenerator::generate_function_declaration(ir::ModuleId module, const ir::Function &function) {
