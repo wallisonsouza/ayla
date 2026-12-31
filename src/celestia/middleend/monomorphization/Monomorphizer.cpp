@@ -648,6 +648,13 @@ bool find_function(hir::HIR &program, hir::DeclId id, semantic::SymbolId symbol,
         return true;
       }
     }
+  } else if (auto *implementation = std::get_if<hir::ImplementationDeclaration>(&declaration)) {
+    // Methods are declarations owned by an implementation, not direct module
+    // children. They must be discoverable so generic impl methods can be
+    // specialized just like generic free functions.
+    for (const auto member : implementation->members) {
+      if (find_function(program, member, symbol, result, owner)) return true;
+    }
   } else if (auto *function = std::get_if<hir::FunctionDeclaration>(&declaration)) {
     if (function->symbol == symbol) {
       result = *function;
