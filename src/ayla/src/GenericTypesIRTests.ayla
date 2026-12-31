@@ -88,7 +88,7 @@ identity: fun<T>(value: T) -> T {
     return value
 }
 
-read_value: fun<T>(container: &Box<T>) -> T {
+read_value: fun<T>(container: Box<T>) -> T {
     return container.get()
 }
 
@@ -142,7 +142,7 @@ main: fun() -> Int {
 
     let another = make_box<Int>(200)
 
-    let copied = read_value<Int>(&another)
+    let copied = read_value<Int>(another)
 
     // Nested generic types
     let pair = Pair<Int, String> {
