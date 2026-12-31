@@ -4,19 +4,29 @@ Player: struct {
 }
 
 Movable: cap {
-    move: fun(self)
+    move: fun(self) -> Int
+    move_by: fun(self, amount: Int) -> Int
 }
 
 Player: impl Movable {
     move: fun(self) -> Int {
-        return 0
+        return self.x
+    }
+
+    move_by: fun(self, amount: Int) -> Int {
+        return self.x + amount
     }
 }
 
 main: fun() {
-   let player = Player { x: 10, y: 20 }
+    let player = Player { x: 10, y: 20 }
 
-   let x = player.x
+    // Test 1: method call with only the implicit receiver.
+    let total = player.move()
 
-   let result = player.move()
+    // Test 2: receiver followed by an explicit argument.
+    let moved = player.move_by(5)
+
+    // Test 3: multiple calls on the same receiver.
+    let another = player.move_by(15)
 }
