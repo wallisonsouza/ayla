@@ -632,17 +632,22 @@ TypeId TypeChecker::check_if(hir::IfExpression &node, ExpectedType expected) {
 
 TypeId TypeChecker::check_block(hir::BlockExpression &node, ExpectedType expected) {
   for (const auto &item : node.items) {
-    std::visit(
-        [this](auto id) {
+    const TypeId item_type = std::visit(
+        [this](auto id) -> TypeId {
           using T = decltype(id);
           if constexpr (std::is_same_v<T, hir::DeclId>)
-            check_declaration(id);
+            return check_declaration(id);
           else if constexpr (std::is_same_v<T, hir::StmtId>)
-            check_statement(id);
+            return check_statement(id);
           else if constexpr (std::is_same_v<T, hir::ExprId>)
-            check_expression(id);
+            return check_expression(id);
+          return TypeId::invalid();
         },
         item.value);
+
+    // Do not swallow semantic errors from declarations, statements, or
+    // expressions inside a block.
+    if (!item_type.is_valid()) return TypeId::invalid();
   }
   TypeId result = node.value.is_valid() ? check_expression(node.value, expected) : context.get_env().builtins.void_type;
   node.type = result;
