@@ -256,9 +256,11 @@ ir::ValueId Lowering::lower_enum_payload(ir::ValueId value, ir::ValueId tag, int
 
 
 ir::ValueId Lowering::lower_assignment(const hir::AssignmentExpression &node) {
-  // Field writes are represented explicitly in IR; they must not be lowered
-  // as a field read or disappear from the generated program.
-  const auto *target = std::get_if<hir::MemberAccessExpression>(&context_.hir.expressions.get(node.target));
+  return lower_field_assignment(node.target, node.value);
+}
+
+ir::ValueId Lowering::lower_field_assignment(hir::ExprId target_id, hir::ExprId value_id) {
+  const auto *target = std::get_if<hir::MemberAccessExpression>(&context_.hir.expressions.get(target_id));
   if (!target) return ir::ValueId::invalid();
 
   const auto base_expr = context_.hir.expressions.get(target->base);
@@ -276,7 +278,7 @@ ir::ValueId Lowering::lower_assignment(const hir::AssignmentExpression &node) {
   if (found == structure.fields.end()) return ir::ValueId::invalid();
 
   const auto base = lower_expression(target->base);
-  const auto value = lower_expression(node.value);
+  const auto value = lower_expression(value_id);
   if (!base.is_valid() || !value.is_valid()) return ir::ValueId::invalid();
 
   const auto index = static_cast<int64_t>(std::distance(structure.fields.begin(), found));
@@ -303,7 +305,7 @@ ir::ValueId Lowering::lower_binary(const hir::BinaryExpression &node) {
   case BinaryOperation::LessEqual: kind = ir::InstructionKind::LessEqual; break;
   case BinaryOperation::Greater: kind = ir::InstructionKind::Greater; break;
   case BinaryOperation::GreaterEqual: kind = ir::InstructionKind::GreaterEqual; break;
-  case BinaryOperation::Assign: return rhs;
+  case BinaryOperation::Assign: return lower_field_assignment(node.lhs, node.rhs);
   }
   auto type = lower_type(node.type);
   if (!type.is_valid()) return ir::ValueId::invalid();
