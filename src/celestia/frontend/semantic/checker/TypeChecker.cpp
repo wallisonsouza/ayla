@@ -52,16 +52,16 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
           const TypeId self_type = node.symbol.is_valid()
               ? context.get_env().types.get_or_create_generic_parameter(node.symbol)
               : TypeId::invalid();
-          if (self_type.is_valid()) implementation_target_stack.push_back(self_type);
+          if (self_type.is_valid()) self_type_stack.push_back(self_type);
           for (auto member : node.members) check_declaration(member);
-          if (self_type.is_valid()) implementation_target_stack.pop_back();
+          if (self_type.is_valid()) self_type_stack.pop_back();
           return context.get_env().builtins.void_type;
         } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
           const TypeId target_type = resolve_type(node.target);
           resolve_type(node.capability);
-          if (target_type.is_valid()) implementation_target_stack.push_back(target_type);
+          if (target_type.is_valid()) self_type_stack.push_back(target_type);
           for (auto member : node.members) check_declaration(member);
-          if (target_type.is_valid()) implementation_target_stack.pop_back();
+          if (target_type.is_valid()) self_type_stack.pop_back();
           return context.get_env().builtins.void_type;
         } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
           return context.get_env().builtins.void_type;
@@ -91,15 +91,15 @@ void TypeChecker::check_types(const std::vector<hir::DeclId> &declarations) {
             const TypeId self_type = node.symbol.is_valid()
                 ? context.get_env().types.get_or_create_generic_parameter(node.symbol)
                 : TypeId::invalid();
-            if (self_type.is_valid()) implementation_target_stack.push_back(self_type);
+            if (self_type.is_valid()) self_type_stack.push_back(self_type);
             check_types(node.members);
-            if (self_type.is_valid()) implementation_target_stack.pop_back();
+            if (self_type.is_valid()) self_type_stack.pop_back();
           } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
             const TypeId target_type = resolve_type(node.target);
             resolve_type(node.capability);
-            if (target_type.is_valid()) implementation_target_stack.push_back(target_type);
+            if (target_type.is_valid()) self_type_stack.push_back(target_type);
             check_types(node.members);
-            if (target_type.is_valid()) implementation_target_stack.pop_back();
+            if (target_type.is_valid()) self_type_stack.pop_back();
           }
         },
         hir_.declarations.get(id));
