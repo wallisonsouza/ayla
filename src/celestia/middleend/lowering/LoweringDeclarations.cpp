@@ -118,30 +118,27 @@ void Lowering::lower_function_body(const hir::FunctionDeclaration &node) {
   const auto &semantic_type = context_.compiler.environment().types.get(node.type);
   if (semantic_type.kind == semantic::TypeKind::Function) {
     const auto &function_type = static_cast<const semantic::FunctionType &>(semantic_type);
-    for (size_t i = 0; i < node.parameters.size(); ++i) {
+    for (size_t i = 0; i < node.parameters.size() && i < function_type.params.size(); ++i) {
       const auto &pattern = context_.hir.patterns.get(node.parameters[i]);
       semantic::SymbolId parameter_symbol = semantic::SymbolId::invalid();
-      std::string parameter_text;
-      semantic::TypeId parameter_type = semantic::TypeId::invalid();
+      std::string parameter_text = "arg" + std::to_string(i);
       if (const auto *parameter = std::get_if<hir::NamedPattern>(&pattern)) {
         parameter_symbol = parameter->symbol;
         parameter_text = parameter->name.text;
-        parameter_type = parameter->type;
       } else if (const auto *receiver = std::get_if<hir::SelfPattern>(&pattern)) {
         parameter_symbol = receiver->symbol;
         parameter_text = "self";
-        parameter_type = receiver->type;
-      } else {
-        continue;
       }
-      if (!parameter_symbol.is_valid()) continue;
-      if (i < function_type.params.size()) parameter_type = function_type.params[i];
-      auto type = lower_type(parameter_type);
+
+      // Every declared parameter must exist in the IR signature, even when
+      // its pattern has no bindable symbol (for example, an unresolved or
+      // wildcard receiver). Symbol validity only controls local name binding.
+      const auto type = lower_type(function_type.params[i]);
       if (!type.is_valid()) continue;
-      auto parameter_name = context_.ir.get_global().intern_string(parameter_text);
-      auto value = context_.ir.create_value(type);
+      const auto parameter_name = context_.ir.get_global().intern_string(parameter_text);
+      const auto value = context_.ir.create_value(type);
       context_.ir.add_function_parameter(context_.function, parameter_name, value);
-      context_.values[parameter_symbol] = value;
+      if (parameter_symbol.is_valid()) context_.values[parameter_symbol] = value;
     }
   }
 
