@@ -414,6 +414,18 @@ void CGenerator::generate_instruction(ir::ModuleId module_id, const ir::Instruct
     assign(expression);
     break;
   }
+  case ir::InstructionKind::StoreField: {
+    if (instruction.operands.size() != 2) break;
+    const auto base_type = module.values.get(instruction.operands[0]).type;
+    const auto &structure_type = static_cast<const ir::StructType &>(program.get_global().get_type(base_type));
+    const auto &structure = program.get_module(structure_type.module).structs.get(structure_type.id);
+    const auto index = std::get_if<int64_t>(&instruction.data);
+    if (index && *index >= 0 && static_cast<std::size_t>(*index) < structure.fields.size()) {
+      out << "  " << operand(0) << "." << identifier(program.get_global().get_string(structure.fields[static_cast<std::size_t>(*index)].name))
+          << " = " << operand(1) << ";\n";
+    }
+    break;
+  }
   case ir::InstructionKind::ExtractField: {
     if (instruction.operands.empty()) break;
     const auto base_type = module.values.get(instruction.operands[0]).type;
