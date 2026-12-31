@@ -23,6 +23,8 @@ ir::ValueId Lowering::lower_expression(hir::ExprId id) {
           return lower_binary(node);
         else if constexpr (std::is_same_v<T, hir::CallExpression>)
           return lower_call(node);
+        else if constexpr (std::is_same_v<T, hir::AssignmentExpression>)
+          return lower_assignment(node);
         else if constexpr (std::is_same_v<T, hir::StructLiteral>)
           return lower_struct_literal(node);
         else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>)
@@ -250,6 +252,36 @@ ir::ValueId Lowering::lower_enum_payload(ir::ValueId value, ir::ValueId tag, int
   if (!result.is_valid()) return ir::ValueId::invalid();
   emit(ir::InstructionKind::ExtractEnumPayload, result, {value, tag}, payload_index);
   return result;
+}
+
+
+ir::ValueId Lowering::lower_assignment(const hir::AssignmentExpression &node) {
+  // Field writes are represented explicitly in IR; they must not be lowered
+  // as a field read or disappear from the generated program.
+  const auto *target = std::get_if<hir::MemberAccessExpression>(&context_.hir.expressions.get(node.target));
+  if (!target) return ir::ValueId::invalid();
+
+  const auto base_expr = context_.hir.expressions.get(target->base);
+  const auto semantic_type = std::visit([](const auto &value) { return value.type; }, base_expr);
+  const auto base_type = lower_type(semantic_type);
+  if (!base_type.is_valid() || context_.ir.get_global().get_type(base_type).kind != ir::TypeKind::Struct)
+    return ir::ValueId::invalid();
+
+  const auto &structure_type = static_cast<const ir::StructType &>(context_.ir.get_global().get_type(base_type));
+  ir::IRContext structure_context(context_.ir.get_program(), structure_type.module);
+  const auto &structure = structure_context.get_struct(structure_type.id);
+  const auto found = std::find_if(structure.fields.begin(), structure.fields.end(), [&](const ir::StructField &field) {
+    return context_.ir.get_global().get_string(field.name) == target->member.text;
+  });
+  if (found == structure.fields.end()) return ir::ValueId::invalid();
+
+  const auto base = lower_expression(target->base);
+  const auto value = lower_expression(node.value);
+  if (!base.is_valid() || !value.is_valid()) return ir::ValueId::invalid();
+
+  const auto index = static_cast<int64_t>(std::distance(structure.fields.begin(), found));
+  emit(ir::InstructionKind::StoreField, ir::ValueId::invalid(), {base, value}, index);
+  return value;
 }
 
 ir::ValueId Lowering::lower_binary(const hir::BinaryExpression &node) {
