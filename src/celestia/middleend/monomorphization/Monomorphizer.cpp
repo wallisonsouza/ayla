@@ -450,6 +450,7 @@ struct Cloner {
           } else if constexpr (std::is_same_v<T, hir::MemberAccessExpression>) {
             copy.base = clone_expression(node.base);
             copy.symbol = symbol(node.symbol);
+            for (auto &argument : copy.inferred_generic_arguments) argument = type(argument);
           } else if constexpr (std::is_same_v<T, hir::IndexAccessExpression>) {
             copy.base = clone_expression(node.base);
             copy.index = clone_expression(node.index);
@@ -656,6 +657,27 @@ bool find_function(hir::HIR &program, hir::DeclId id, semantic::SymbolId symbol,
   return false;
 }
 
+bool find_implementation_parameters(hir::HIR &program,
+                                    hir::DeclId id,
+                                    semantic::SymbolId symbol,
+                                    std::vector<hir::GenericParameter> &parameters) {
+  auto &declaration = program.declarations.get(id);
+  if (auto *module = std::get_if<hir::ModuleDeclaration>(&declaration)) {
+    for (const auto child : module->declarations)
+      if (find_implementation_parameters(program, child, symbol, parameters)) return true;
+  } else if (auto *implementation = std::get_if<hir::ImplementationDeclaration>(&declaration)) {
+    for (const auto member_id : implementation->members) {
+      if (!member_id.is_valid()) continue;
+      const auto *function = std::get_if<hir::FunctionDeclaration>(&program.declarations.get(member_id));
+      if (function && function->symbol == symbol) {
+        parameters = implementation->generic_parameters;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 } // namespace
 
 void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) const {
@@ -699,8 +721,13 @@ void Monomorphizer::run(hir::HIR &program, CompilerEnvironment &environment) con
     }
     if (!located || !owner.is_valid() || !owner_program) continue;
 
+    std::vector<hir::GenericParameter> generic_parameters = original.generic_parameters;
+    if (generic_parameters.empty())
+      find_implementation_parameters(*owner_program, owner, instantiation.function, generic_parameters);
+
     TypeMap substitutions;
-    for (std::size_t i = 0; i < original.generic_parameters.size() && i < instantiation.arguments.size(); ++i) substitutions[original.generic_parameters[i].type] = instantiation.arguments[i];
+    for (std::size_t i = 0; i < generic_parameters.size() && i < instantiation.arguments.size(); ++i)
+      substitutions[generic_parameters[i].type] = instantiation.arguments[i];
 
     const auto &source_type = environment.types.get(original.type);
     semantic::TypeId function_definition = original.type;
