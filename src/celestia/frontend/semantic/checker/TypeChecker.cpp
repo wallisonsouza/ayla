@@ -46,16 +46,26 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
 
           return node.type;
         } else if constexpr (std::is_same_v<T, hir::ModuleInitDeclaration>) {
+
           if (node.body.is_valid()) check_expression(node.body);
           return context.get_env().builtins.void_type;
+
         } else if constexpr (std::is_same_v<T, hir::ImportDeclaration>) {
+
           return context.get_env().builtins.void_type;
+
         } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
+
           return check_capability(node);
+
         } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
+
           return check_implementation(node);
+          
         } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
+
           return context.get_env().builtins.void_type;
+
         } else {
           return TypeId::invalid();
         }
@@ -74,9 +84,9 @@ void TypeChecker::check_types(const std::vector<hir::DeclId> &declarations) {
           if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
             check_function_type(node);
           } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
-            check_struct(node);
+            check_struct_type(node);
           } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
-            check_enum(node);
+            check_enum_type(node);
           } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
             check_capability_types(node);
           } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {

@@ -118,7 +118,7 @@ TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
   return node.type;
 }
 
-TypeId TypeChecker::check_struct(hir::StructDeclaration &node) {
+TypeId TypeChecker::check_struct_type(hir::StructDeclaration &node) {
   if (!node.type.is_valid()) return TypeId::invalid();
 
   auto &env = context.get_env();
@@ -174,7 +174,7 @@ TypeId TypeChecker::check_struct(hir::StructDeclaration &node) {
   return node.type;
 }
 
-TypeId TypeChecker::check_enum(hir::EnumDeclaration &node) {
+TypeId TypeChecker::check_enum_type(hir::EnumDeclaration &node) {
   if (!node.type.is_valid()) return TypeId::invalid();
 
   auto &env = context.get_env();
