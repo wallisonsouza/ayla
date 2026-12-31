@@ -16,6 +16,10 @@ TypeId TypeChecker::check_implementation(hir::ImplementationDeclaration &node) {
   for (const auto member : node.members) check_declaration(member);
   if (target_type.is_valid()) self_type_stack.pop_back();
 
+  // Run conformance after declaration/type checking has populated method
+  // signatures and receiver patterns with their final semantic information.
+  if (node.capability.is_valid()) check_implementation_conformance(node);
+
   return context.get_env().builtins.void_type;
 }
 
@@ -53,7 +57,6 @@ void TypeChecker::check_implementation_types(hir::ImplementationDeclaration &nod
   check_types(node.members);
   if (target_type.is_valid()) self_type_stack.pop_back();
 
-  if (node.capability.is_valid()) check_implementation_conformance(node);
 }
 
 void TypeChecker::check_implementation_conformance(hir::ImplementationDeclaration &node) {
