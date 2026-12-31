@@ -21,7 +21,7 @@ std::string escape_c_string(std::string_view value) {
     switch (c) {
     case '\\': result << "\\\\"; break;
     case '"': result << "\\\""; break;
-    case '\n': result << "\\n"; break;
+    case '\n': result << "\n"; break;
     case '\r': result << "\\r"; break;
     case '\t': result << "\\t"; break;
     default:
@@ -141,7 +141,7 @@ void CGenerator::generate_type_declarations(const std::vector<ir::TypeId> &types
     for (const auto &structure : module_ptr->structs) {
       const auto name = struct_name(module_ptr->id, structure.id);
       if (forward_declared.insert(name).second)
-        out << "typedef struct " << name << " " << name << ";\\n";
+        out << "typedef struct " << name << " " << name << ";\n";
     }
   }
   for (auto id : types) {
@@ -150,10 +150,10 @@ void CGenerator::generate_type_declarations(const std::vector<ir::TypeId> &types
       const auto &enumeration = static_cast<const ir::EnumType &>(type);
       const auto name = enum_name(enumeration.module, enumeration.name);
       if (forward_declared.insert(name).second)
-        out << "typedef struct " << name << " " << name << ";\\n";
+        out << "typedef struct " << name << " " << name << ";\n";
     }
   }
-  out << "\\n";
+  out << "\n";
 
   std::unordered_set<std::string> emitted;
   for (const auto &module_ptr : program.get_modules()) {
@@ -171,7 +171,7 @@ void CGenerator::generate_type_declarations(const std::vector<ir::TypeId> &types
       if (emitted.insert(name).second) generate_enum(enumeration);
     }
   }
-  out << "\\n";
+  out << "\n";
 }
 
 void CGenerator::generate_struct(ir::ModuleId module, const ir::Struct &structure) {
@@ -249,10 +249,10 @@ void CGenerator::generate() {
       const auto &return_type = program.get_global().get_type(function.return_type);
       const auto c_name = function_name(module_ptr->id, function.name);
       if (return_type.kind == ir::TypeKind::Void) {
-        out << "int main(void) { " << c_name << "(); return 0; }\\n";
+        out << "int main(void) { " << c_name << "(); return 0; }\n";
       } else if (return_type.kind == ir::TypeKind::Int || return_type.kind == ir::TypeKind::Int32 ||
                  return_type.kind == ir::TypeKind::Int64) {
-        out << "int main(void) { return (int)" << c_name << "(); }\\n";
+        out << "int main(void) { return (int)" << c_name << "(); }\n";
       }
       return;
     }
@@ -390,7 +390,11 @@ void CGenerator::generate_instruction(ir::ModuleId module_id, const ir::Instruct
       call += operand(i);
     }
     call += ")";
-    assign(call);
+    if (program.get_module(callee_module).functions.get(instruction.callee).return_type.is_valid() &&
+        program.get_global().get_type(callee.return_type).kind == ir::TypeKind::Void)
+      out << "  " << call << ";\\n";
+    else
+      assign(call);
     break;
   }
   case ir::InstructionKind::Return:
