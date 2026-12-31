@@ -1,4 +1,3 @@
-
 Player: struct {
     x: Int
     y: Int
@@ -6,4 +5,8 @@ Player: struct {
 
 Movable: cap {
     move: fun(self)
+}
+
+Player: impl Movable {
+   
 }
