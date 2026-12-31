@@ -288,9 +288,11 @@ void CGenerator::generate_function(ir::ModuleId module_id, const ir::Function &f
     for (auto instruction_id : block.instructions) {
       if (!instruction_id.is_valid()) continue;
       const auto &instruction = module.instructions.get(instruction_id);
-      if (instruction.result.is_valid() && declared.insert(instruction.result).second) {
+      if (instruction.result.is_valid()) {
         const auto type = module.values.get(instruction.result).type;
-        out << "  " << type_name(type) << " " << value_name(instruction.result) << ";\n";
+        if (program.get_global().get_type(type).kind != ir::TypeKind::Void &&
+            declared.insert(instruction.result).second)
+          out << "  " << type_name(type) << " " << value_name(instruction.result) << ";\n";
       }
     }
   }
@@ -390,9 +392,8 @@ void CGenerator::generate_instruction(ir::ModuleId module_id, const ir::Instruct
       call += operand(i);
     }
     call += ")";
-    if (program.get_module(callee_module).functions.get(instruction.callee).return_type.is_valid() &&
-        program.get_global().get_type(callee.return_type).kind == ir::TypeKind::Void)
-      out << "  " << call << ";\\n";
+    if (program.get_global().get_type(callee.return_type).kind == ir::TypeKind::Void)
+      out << "  " << call << ";\n";
     else
       assign(call);
     break;
