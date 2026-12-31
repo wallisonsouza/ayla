@@ -53,8 +53,12 @@ TypeId TypeChecker::check_function_type(hir::FunctionDeclaration &node) {
   auto &function = static_cast<FunctionType &>(types.get(definition));
   function.params.clear();
 
-  for (auto parameter : node.parameters) {
-    const TypeId parameter_type = check_pattern(parameter, ExpectedType::none());
+  for (std::size_t i = 0; i < node.parameters.size(); ++i) {
+    const auto parameter = node.parameters[i];
+    const bool is_receiver = std::holds_alternative<hir::SelfPattern>(hir_.patterns.get(parameter));
+    const TypeId receiver_type = implementation_target_stack.empty() ? TypeId::invalid() : implementation_target_stack.back();
+    const TypeId parameter_type = is_receiver ? check_pattern(parameter, ExpectedType{receiver_type, node.info.slice})
+                                              : check_pattern(parameter, ExpectedType::none());
     if (!parameter_type.is_valid()) {
       diagnostics::report_invalid_type(context, node.info.slice, "could not determine function parameter type");
       return TypeId::invalid();
