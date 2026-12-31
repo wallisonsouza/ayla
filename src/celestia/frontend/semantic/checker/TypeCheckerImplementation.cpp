@@ -72,9 +72,18 @@ void TypeChecker::check_implementation_conformance(hir::ImplementationDeclaratio
       },
       hir_.types.get(node.capability));
 
-  if (!capability_symbol.is_valid()) return;
+  const std::string capability_name = std::visit(
+      [](const auto &type_node) -> std::string {
+        using T = std::decay_t<decltype(type_node)>;
+        if constexpr (std::is_same_v<T, hir::NamedType> ||
+                      std::is_same_v<T, hir::GenericType>)
+          return type_node.path.empty() ? std::string{} : type_node.path.last().text;
+        return {};
+      },
+      hir_.types.get(node.capability));
 
-  // Locate the capability declaration by its resolved symbol.
+  // Prefer symbol identity. The name fallback keeps conformance checking
+  // effective when a type expression has not retained its resolved symbol.
   std::function<hir::DeclId(hir::DeclId)> find_capability =
       [&](hir::DeclId id) -> hir::DeclId {
     if (!id.is_valid()) return hir::DeclId::invalid();
@@ -82,7 +91,11 @@ void TypeChecker::check_implementation_conformance(hir::ImplementationDeclaratio
         [&](const auto &declaration) -> hir::DeclId {
           using T = std::decay_t<decltype(declaration)>;
           if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
-            return declaration.symbol == capability_symbol ? id : hir::DeclId::invalid();
+            const bool symbol_matches =
+                capability_symbol.is_valid() && declaration.symbol == capability_symbol;
+            const bool name_matches =
+                !capability_name.empty() && declaration.name.text == capability_name;
+            return symbol_matches || name_matches ? id : hir::DeclId::invalid();
           } else if constexpr (std::is_same_v<T, hir::ModuleDeclaration>) {
             for (const auto child : declaration.declarations) {
               const auto found = find_capability(child);
