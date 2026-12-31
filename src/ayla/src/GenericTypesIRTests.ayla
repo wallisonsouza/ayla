@@ -8,5 +8,10 @@ Movable: cap {
 }
 
 Player: impl Movable {
-   
+    move: fun(self) {
+    }
+}
+
+main: fun() {
+    player = Player { x: 10, y: 20 }
 }

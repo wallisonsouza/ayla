@@ -8,8 +8,8 @@
 #include "celestia/frontend/ast/declaration/StructDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/TypeDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
-#include "celestia/frontend/ast/types/NamedType.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
+#include "celestia/frontend/ast/types/NamedType.hpp"
 #include "celestia/frontend/syntax/parser/Panic.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 #include "celestia/frontend/syntax/parser/ParserContext.hpp"
@@ -27,8 +27,6 @@ Match<ast::Declaration *> Parser::parse_declaration() {
 
   case TokenKind::LET_KEYWORD:
   case TokenKind::CONST_KEYWORD: return upcast<ast::Declaration>(parse_variable_declaration(prefixes));
-
-  case TokenKind::IMPL_KEYWORD: return upcast<ast::Declaration>(parse_impl_declaration(prefixes));
 
   default: break;
   }
@@ -86,13 +84,9 @@ Match<ast::Declaration *> Parser::parse_declaration() {
     auto *target = context.get_ast().alloc<ast::NamedType>(name);
     target->slice = name->slice;
 
-    auto generic_parameters = generic_result.is_ok()
-                                  ? std::move(generic_result.value())
-                                  : std::vector<ast::GenericParameter *>{};
+    auto generic_parameters = generic_result.is_ok() ? std::move(generic_result.value()) : std::vector<ast::GenericParameter *>{};
 
-    auto *declaration = context.get_ast().alloc<ast::ImplDeclaration>(
-        std::move(generic_parameters), target, capability_result.value(),
-        std::move(members_result.value()));
+    auto *declaration = context.get_ast().alloc<ast::ImplDeclaration>(std::move(generic_parameters), target, capability_result.value(), std::move(members_result.value()));
 
     return upcast<ast::Declaration>(Match<ast::ImplDeclaration *>::ok(declaration));
   }
