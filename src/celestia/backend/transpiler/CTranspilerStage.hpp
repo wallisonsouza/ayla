@@ -1,34 +1,27 @@
-#include "celestia/backend/transpiler/CGenerator.hpp"
-#include "celestia/compiler/CompilationUnit.hpp"
-#include "celestia/compiler/Compiler.hpp"
-#include "celestia/compiler/Stage.hpp"
+#include "celestia/backend/transpiler/CTranspilerStage.hpp"
+
 #include <filesystem>
 #include <fstream>
 
 namespace celestia::compiler {
-class CTranspileStage : public Stage {
-public:
-  void run(Compiler &compiler, CompilationUnit &unit) override {
-    // Never allow backend work to proceed when the IR verifier rejected the program.
-    if (!compiler.ir_verification_errors().empty()) return;
 
-    // std::filesystem::path output_dir = "out";
+void CTranspileStage::run(Compiler &compiler, CompilationUnit &) {
+  if (compiler.c_transpilation_done()) return;
+  if (!compiler.ir_verification_errors().empty()) return;
 
-    // std::filesystem::create_directories(output_dir);
+  const std::filesystem::path output_directory = "out";
+  std::error_code error;
+  std::filesystem::create_directories(output_directory, error);
+  if (error) return;
 
-    // std::filesystem::path source = unit.source.path;
+  const auto output_path = output_directory / "ayla_generated.c";
+  std::ofstream output(output_path);
+  if (!output) return;
 
-    // std::filesystem::path output = output_dir / source.filename();
+  celestia::codegen::CGenerator generator(output, compiler.ir_program());
+  generator.generate();
+  output.flush();
+  if (output) compiler.mark_c_transpilation_done();
+}
 
-    // output.replace_extension(".c");
-
-    // std::ofstream out(output);
-
-    // if (!out) return;
-
-    // celestia::codegen::CGenerator generator(out, compiler.program);
-
-    // generator.generate();
-  }
-};
 } // namespace celestia::compiler
