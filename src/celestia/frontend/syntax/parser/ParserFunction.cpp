@@ -34,7 +34,8 @@ Match<std::vector<ast::PatternNode *>> Parser::parse_function_parameters(bool al
 
     Match<ast::PatternNode *> result = Match<ast::PatternNode *>::no_match();
     if (is_receiver) {
-      auto *self = tokens.match(TokenKind::SELF_KEYWORD);
+      const auto *self = tokens.current();
+      tokens.match(TokenKind::SELF_KEYWORD);
       auto *pattern = context.get_ast().alloc<ast::SelfPattern>(by_reference);
       pattern->slice = self->slice;
       result = Match<ast::PatternNode *>::ok(pattern);
