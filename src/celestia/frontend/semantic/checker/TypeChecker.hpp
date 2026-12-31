@@ -77,6 +77,8 @@ private:
   TypeId check_function_type(hir::FunctionDeclaration &node);
   void declare_struct_type(hir::StructDeclaration &node);
   void declare_enum_type(hir::EnumDeclaration &node);
+  void declare_capability_type(hir::CapabilityDeclaration &node);
+  bool is_capability_type(TypeId type) const;
   // void declare_generic_type(hir::TypeDeclaration &node);
   TypeId check_expected(TypeId actual, ExpectedType expected, SourceSlice actual_slice);
   TypeId binary_result_type(BinaryOperation operation, TypeId lhs, TypeId rhs) const;

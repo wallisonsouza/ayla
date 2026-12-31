@@ -26,6 +26,7 @@ public:
     case TypeKind::Struct: type = arena.alloc<StructType>(symbol); break;
 
     case TypeKind::Enum: type = arena.alloc<EnumType>(symbol); break;
+    case TypeKind::Capability: type = arena.alloc<CapabilityType>(symbol); break;
 
     case TypeKind::Function: type = arena.alloc<FunctionType>(); break;
 
@@ -49,6 +50,7 @@ public:
     switch (kind) {
     case TypeKind::Struct: type = arena.alloc<StructType>(symbol); break;
     case TypeKind::Enum: type = arena.alloc<EnumType>(symbol); break;
+    case TypeKind::Capability: type = arena.alloc<CapabilityType>(symbol); break;
     case TypeKind::Function: type = arena.alloc<FunctionType>(); break;
     default: return TypeId::invalid();
     }

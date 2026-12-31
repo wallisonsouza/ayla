@@ -22,7 +22,10 @@ void TypeChecker::declare_types(const std::vector<hir::DeclId> &declarations) {
             declare_enum_type(node);
           } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
             // declare_generic_type(node);
-          } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration> || std::is_same_v<T, hir::ImplementationDeclaration>) {
+          } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
+            declare_capability_type(node);
+            declare_types(node.members);
+          } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
             declare_types(node.members);
           }
         },
@@ -74,6 +77,21 @@ void TypeChecker::declare_enum_type(hir::EnumDeclaration &node) {
   node.type = declare_generic_type(node.symbol, definition, node.generic_parameters, node.info.slice);
 
   if (node.type.is_valid()) { env.symbols.get(node.symbol).type = node.type; }
+}
+
+void TypeChecker::declare_capability_type(hir::CapabilityDeclaration &node) {
+  if (!node.symbol.is_valid()) {
+    diagnostics::report_invalid_type(context, node.info.slice, "capability declaration has no symbol");
+    return;
+  }
+
+  auto &env = context.get_env();
+  auto &types = env.types;
+  const TypeId definition = node.generic_parameters.empty()
+                                ? types.get_or_create(node.symbol, TypeKind::Capability)
+                                : types.get_or_create_definition(node.symbol, TypeKind::Capability);
+  node.type = declare_generic_type(node.symbol, definition, node.generic_parameters, node.info.slice);
+  if (node.type.is_valid()) env.symbols.get(node.symbol).type = node.type;
 }
 
 } // namespace celestia::semantic

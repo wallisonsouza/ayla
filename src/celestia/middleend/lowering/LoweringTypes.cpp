@@ -23,6 +23,9 @@ ir::TypeId Lowering::lower_type(semantic::TypeId id) {
 
   case semantic::TypeKind::Enum: return lower_enum_type(id, static_cast<const semantic::EnumType &>(type));
 
+  // Capabilities constrain declarations but have no runtime representation.
+  case semantic::TypeKind::Capability: return ir::TypeId::invalid();
+
   case semantic::TypeKind::Struct: return lower_struct_type(id, static_cast<const semantic::StructType &>(type));
 
   case semantic::TypeKind::GenericInstance: return lower_generic_instance_type(id, static_cast<const semantic::GenericInstanceType &>(type));

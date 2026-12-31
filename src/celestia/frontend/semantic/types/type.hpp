@@ -36,6 +36,7 @@ struct Type {
 
     case TypeKind::Struct: return "Struct";
     case TypeKind::Enum: return "Enum";
+    case TypeKind::Capability: return "Capability";
 
     case TypeKind::GenericInstance: return "GenericInstance";
 
@@ -151,6 +152,12 @@ struct StructType : Type {
 
     member_lookup.emplace(members[index].name, index);
   }
+};
+
+struct CapabilityType : Type {
+  SymbolId symbol;
+
+  explicit CapabilityType(SymbolId symbol) : Type(TypeKind::Capability), symbol(symbol) {}
 };
 
 struct EnumType : Type {

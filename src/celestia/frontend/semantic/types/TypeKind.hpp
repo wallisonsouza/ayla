@@ -12,6 +12,7 @@ enum class TypeKind {
     Generic,
     Struct,
     Enum,
+    Capability,
     Object,
  
 };

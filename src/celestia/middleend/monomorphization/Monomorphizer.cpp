@@ -98,6 +98,11 @@ void hash_type(StableHasher &hasher, semantic::TypeId id, const CompilerEnvironm
     hash_symbol(hasher, environment.symbols.get(symbol_id), environment);
     break;
   }
+  case semantic::TypeKind::Capability: {
+    const auto symbol_id = static_cast<const semantic::CapabilityType &>(type).symbol;
+    hash_symbol(hasher, environment.symbols.get(symbol_id), environment);
+    break;
+  }
   case semantic::TypeKind::GenericInstance: {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
     hash_type(hasher, instance.constructor, environment);
@@ -148,6 +153,7 @@ std::string display_type_name(semantic::TypeId id, const CompilerEnvironment &en
   if (type.kind == semantic::TypeKind::Primitive) return std::string(semantic::primitive_kind_name(static_cast<const semantic::PrimitiveType &>(type).primitive));
   if (type.kind == semantic::TypeKind::Struct) return environment.symbols.get(static_cast<const semantic::StructType &>(type).symbol).name;
   if (type.kind == semantic::TypeKind::Enum) return environment.symbols.get(static_cast<const semantic::EnumType &>(type).symbol).name;
+  if (type.kind == semantic::TypeKind::Capability) return environment.symbols.get(static_cast<const semantic::CapabilityType &>(type).symbol).name;
   if (type.kind == semantic::TypeKind::GenericInstance) {
     const auto &instance = static_cast<const semantic::GenericInstanceType &>(type);
     const auto &constructor_type = environment.types.get(instance.constructor);
