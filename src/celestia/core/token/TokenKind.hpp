@@ -175,7 +175,7 @@ constexpr std::string_view token_kind_name(TokenKind kind) noexcept {
   case TokenKind::UNDERSCORE: return "UNDERSCORE";
   case TokenKind::BREAK_KEYWORD: return "BREAK_KEYWORD";
   case TokenKind::CONTINUE_KEYWORD: return "CONTINUE_KEYWORD";
-  case TokenKind::AMPERSAND:
+  case TokenKind::AMPERSAND: return "AMPERSAND";
   case TokenKind::SELF_KEYWORD:
   case TokenKind::SELF_TYPE_KEYWORD: break;
   }
