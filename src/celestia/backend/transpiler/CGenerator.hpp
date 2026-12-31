@@ -6,6 +6,8 @@
 #include "celestia/middleend/ir/Value.hpp"
 
 #include <ostream>
+#include <string_view>
+#include <vector>
 #include <string>
 #include <unordered_set>
 
