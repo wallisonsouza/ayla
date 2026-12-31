@@ -39,6 +39,7 @@
 #include "celestia/frontend/ast/types/FunctionType.hpp"
 #include "celestia/frontend/ast/types/GenericType.hpp"
 #include "celestia/frontend/ast/types/NamedType.hpp"
+#include "celestia/frontend/ast/types/ReferenceType.hpp"
 #include "celestia/frontend/semantic/id/ids.hpp"
 #include "celestia/middleend/hir/HirNode.hpp"
 #include "celestia/middleend/hir/HirProgram.hpp"
@@ -183,6 +184,23 @@ private:
         if (argument) result.arguments.push_back(build_type(argument));
       }
 
+      return hir_->types.add(std::move(result));
+    }
+
+    case ast::NodeKind::ReferenceType: {
+      const auto *type = static_cast<const ast::ReferenceType *>(node);
+
+      // References are represented in semantic HIR using the builtin ref<T>
+      // constructor. This keeps reference types in the canonical type model
+      // instead of dropping them during AST -> HIR conversion.
+      GenericType result{
+          .info = node_info(type),
+          .path = Path{
+              .info = node_info(type),
+              .segments = {Name{.info = node_info(type), .text = "ref"}},
+          },
+      };
+      result.arguments.push_back(build_type(type->target));
       return hir_->types.add(std::move(result));
     }
 
