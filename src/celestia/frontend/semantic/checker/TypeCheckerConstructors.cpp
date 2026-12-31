@@ -87,9 +87,7 @@ void TypeChecker::declare_capability_type(hir::CapabilityDeclaration &node) {
 
   auto &env = context.get_env();
   auto &types = env.types;
-  const TypeId definition = node.generic_parameters.empty()
-                                ? types.get_or_create(node.symbol, TypeKind::Capability)
-                                : types.get_or_create_definition(node.symbol, TypeKind::Capability);
+  const TypeId definition = node.generic_parameters.empty() ? types.get_or_create(node.symbol, TypeKind::Capability) : types.get_or_create_definition(node.symbol, TypeKind::Capability);
   node.type = declare_generic_type(node.symbol, definition, node.generic_parameters, node.info.slice);
   if (node.type.is_valid()) env.symbols.get(node.symbol).type = node.type;
 }

@@ -40,13 +40,13 @@ SymbolId Resolver::resolve_qualified_symbol(const hir::Path &path) {
   auto &env = context.get_env();
 
   module::ModuleId target = module::ModuleId::invalid();
-  std::size_t prefix_size = 0;
+  // std::size_t prefix_size = 0;
 
   // Check whether the first segment is an imported module alias.
   if (current_module.is_valid()) {
     target = env.semantic_links.get_module_alias(current_module, path.segments.front().text);
 
-    if (target.is_valid()) prefix_size = 1;
+    // if (target.is_valid()) prefix_size = 1;
   }
 
   // Find the longest registered module prefix.
@@ -58,7 +58,7 @@ SymbolId Resolver::resolve_qualified_symbol(const hir::Path &path) {
       target = env.modules.find(prefix.get_str());
 
       if (target.is_valid()) {
-        prefix_size = count;
+        // prefix_size = count;
         break;
       }
     }

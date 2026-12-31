@@ -1,6 +1,7 @@
 #include "celestia/frontend/semantic/checker/TypeChecker.hpp"
 
 #include "celestia/compiler/CompilerEnvironment.hpp"
+#include "celestia/frontend/semantic/checker/TypeCheckerDiagnostic.hpp"
 
 namespace celestia::semantic {
 
