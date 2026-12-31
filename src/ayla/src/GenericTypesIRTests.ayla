@@ -8,11 +8,15 @@ Movable: cap {
 }
 
 Player: impl Movable {
-    move: fun(self) {
-        let test = self.x
+    move: fun(self) -> Int {
+        return 0
     }
 }
 
 main: fun() {
    let player = Player { x: 10, y: 20 }
+
+   let x = player.x
+
+   let result = player.move()
 }
