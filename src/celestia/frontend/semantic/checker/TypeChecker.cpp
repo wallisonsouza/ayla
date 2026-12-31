@@ -50,9 +50,11 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
           for (auto member : node.members) check_declaration(member);
           return context.get_env().builtins.void_type;
         } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
-          resolve_type(node.target);
+          const TypeId target_type = resolve_type(node.target);
           resolve_type(node.capability);
+          if (target_type.is_valid()) implementation_target_stack.push_back(target_type);
           for (auto member : node.members) check_declaration(member);
+          if (target_type.is_valid()) implementation_target_stack.pop_back();
           return context.get_env().builtins.void_type;
         } else if constexpr (std::is_same_v<T, hir::TypeDeclaration>) {
           return context.get_env().builtins.void_type;
@@ -80,9 +82,11 @@ void TypeChecker::check_types(const std::vector<hir::DeclId> &declarations) {
           } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
             check_types(node.members);
           } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
-            resolve_type(node.target);
+            const TypeId target_type = resolve_type(node.target);
             resolve_type(node.capability);
+            if (target_type.is_valid()) implementation_target_stack.push_back(target_type);
             check_types(node.members);
+            if (target_type.is_valid()) implementation_target_stack.pop_back();
           }
         },
         hir_.declarations.get(id));
