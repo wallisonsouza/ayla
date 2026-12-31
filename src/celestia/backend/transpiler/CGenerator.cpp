@@ -1,5 +1,4 @@
 #include "CGenerator.hpp"
-#include "CAST.hpp"
 
 #include "celestia/middleend/ir/IRGlobal.hpp"
 #include "celestia/middleend/ir/Instruction.hpp"
@@ -9,37 +8,32 @@
 #include <cctype>
 #include <iomanip>
 #include <sstream>
-#include <stdexcept>
 #include <type_traits>
-#include <unordered_set>
 
 namespace celestia::codegen {
 namespace {
-
-std::string escape_c_string(std::string_view value) {
-  std::ostringstream result;
+std::string escape_string(std::string_view value) {
+  std::ostringstream out;
   for (unsigned char c : value) {
     switch (c) {
-    case '\\': result << "\\\\"; break;
-    case '"': result << "\\\""; break;
-    case '\n': result << "\n"; break;
-    case '\r': result << "\\r"; break;
-    case '\t': result << "\\t"; break;
+    case '\\': out << "\\\\"; break;
+    case '"': out << "\\\""; break;
+    case '\n': out << "\\n"; break;
+    case '\r': out << "\\r"; break;
+    case '\t': out << "\\t"; break;
     default:
       if (c < 0x20 || c >= 0x7f)
-        result << "\\x" << std::hex << std::setw(2) << std::setfill('0') << static_cast<unsigned>(c) << std::dec;
-      else
-        result << static_cast<char>(c);
+        out << "\\x" << std::hex << std::setw(2) << std::setfill('0')
+            << static_cast<unsigned>(c) << std::dec;
+      else out << static_cast<char>(c);
     }
   }
-  return result.str();
+  return out.str();
 }
-
-} // namespace
+}
 
 std::string CGenerator::identifier(std::string_view name) const {
   std::string result;
-  result.reserve(name.size() + 1);
   for (unsigned char c : name)
     result.push_back(std::isalnum(c) || c == '_' ? static_cast<char>(c) : '_');
   if (result.empty() || std::isdigit(static_cast<unsigned char>(result.front())))
@@ -47,21 +41,20 @@ std::string CGenerator::identifier(std::string_view name) const {
   return result;
 }
 
-std::string CGenerator::struct_name(ir::ModuleId module, ir::StructId structure) const {
-  const auto &m = program.get_module(module);
-  const auto &s = m.structs.get(structure);
+std::string CGenerator::struct_name(ir::ModuleId module, ir::StructId id) const {
+  const auto &structure = program_.get_module(module).structs.get(id);
   return "ayla_m" + std::to_string(module.index()) + "_" +
-         identifier(program.get_global().get_string(s.name));
+         identifier(program_.get_global().get_string(structure.name));
 }
 
 std::string CGenerator::enum_name(ir::ModuleId module, ir::StringId name) const {
   return "ayla_enum_m" + std::to_string(module.index()) + "_" +
-         identifier(program.get_global().get_string(name));
+         identifier(program_.get_global().get_string(name));
 }
 
 std::string CGenerator::function_name(ir::ModuleId module, ir::StringId name) const {
   return "ayla_m" + std::to_string(module.index()) + "_" +
-         identifier(program.get_global().get_string(name));
+         identifier(program_.get_global().get_string(name));
 }
 
 std::string CGenerator::value_name(ir::ValueId value) const {
@@ -70,39 +63,33 @@ std::string CGenerator::value_name(ir::ValueId value) const {
 
 std::string CGenerator::type_name(ir::TypeId id) const {
   if (!id.is_valid()) return "void";
-  const auto &type = program.get_global().get_type(id);
+  const auto &type = program_.get_global().get_type(id);
   switch (type.kind) {
   case ir::TypeKind::Void: return "void";
   case ir::TypeKind::Bool: return "bool";
   case ir::TypeKind::Char: return "char";
-  case ir::TypeKind::Int: return "int64_t";
-  case ir::TypeKind::UInt: return "uint64_t";
+  case ir::TypeKind::Int: case ir::TypeKind::Int64: return "int64_t";
+  case ir::TypeKind::UInt: case ir::TypeKind::UInt64: return "uint64_t";
   case ir::TypeKind::Int8: return "int8_t";
   case ir::TypeKind::Int16: return "int16_t";
   case ir::TypeKind::Int32: return "int32_t";
-  case ir::TypeKind::Int64: return "int64_t";
   case ir::TypeKind::UInt8: return "uint8_t";
   case ir::TypeKind::UInt16: return "uint16_t";
   case ir::TypeKind::UInt32: return "uint32_t";
-  case ir::TypeKind::UInt64: return "uint64_t";
   case ir::TypeKind::F32: return "float";
   case ir::TypeKind::F64: return "double";
   case ir::TypeKind::String: return "const char *";
-  case ir::TypeKind::Pointer: {
-    const auto &pointer = static_cast<const ir::PointerType &>(type);
-    return type_name(pointer.pointee) + " *";
-  }
-  case ir::TypeKind::Array: {
-    const auto &array = static_cast<const ir::ArrayType &>(type);
-    return type_name(array.element_type) + " *";
-  }
+  case ir::TypeKind::Pointer:
+    return type_name(static_cast<const ir::PointerType &>(type).pointee) + " *";
+  case ir::TypeKind::Array:
+    return type_name(static_cast<const ir::ArrayType &>(type).element_type) + " *";
   case ir::TypeKind::Struct: {
-    const auto &structure = static_cast<const ir::StructType &>(type);
-    return struct_name(structure.module, structure.id);
+    const auto &s = static_cast<const ir::StructType &>(type);
+    return struct_name(s.module, s.id);
   }
   case ir::TypeKind::Enum: {
-    const auto &enumeration = static_cast<const ir::EnumType &>(type);
-    return enum_name(enumeration.module, enumeration.name);
+    const auto &e = static_cast<const ir::EnumType &>(type);
+    return enum_name(e.module, e.name);
   }
   case ir::TypeKind::Interface: return "void *";
   case ir::TypeKind::Function: return "void *";
@@ -114,376 +101,311 @@ void CGenerator::collect_type(ir::TypeId id, std::unordered_set<ir::TypeId> &see
                               std::vector<ir::TypeId> &ordered) {
   if (!id.is_valid() || !seen.insert(id).second) return;
   ordered.push_back(id);
-  const auto &type = program.get_global().get_type(id);
+  const auto &type = program_.get_global().get_type(id);
   if (type.kind == ir::TypeKind::Pointer)
     collect_type(static_cast<const ir::PointerType &>(type).pointee, seen, ordered);
   else if (type.kind == ir::TypeKind::Array)
     collect_type(static_cast<const ir::ArrayType &>(type).element_type, seen, ordered);
-  else if (type.kind == ir::TypeKind::Function) {
-    const auto &function = static_cast<const ir::FunctionType &>(type);
-    for (auto parameter : function.parameters) collect_type(parameter, seen, ordered);
-    collect_type(function.return_type, seen, ordered);
-  } else if (type.kind == ir::TypeKind::Struct) {
-    const auto &structure_type = static_cast<const ir::StructType &>(type);
-    const auto &structure = program.get_module(structure_type.module).structs.get(structure_type.id);
-    for (const auto &field : structure.fields) collect_type(field.type, seen, ordered);
+  else if (type.kind == ir::TypeKind::Struct) {
+    const auto &s = static_cast<const ir::StructType &>(type);
+    for (const auto &field : program_.get_module(s.module).structs.get(s.id).fields)
+      collect_type(field.type, seen, ordered);
   } else if (type.kind == ir::TypeKind::Enum) {
-    const auto &enumeration = static_cast<const ir::EnumType &>(type);
-    for (const auto &variant : enumeration.variants)
-      for (auto payload_type : variant.payload) collect_type(payload_type, seen, ordered);
+    const auto &e = static_cast<const ir::EnumType &>(type);
+    for (const auto &variant : e.variants)
+      for (auto payload : variant.payload) collect_type(payload, seen, ordered);
+  } else if (type.kind == ir::TypeKind::Function) {
+    const auto &f = static_cast<const ir::FunctionType &>(type);
+    for (auto p : f.parameters) collect_type(p, seen, ordered);
+    collect_type(f.return_type, seen, ordered);
   }
 }
 
-void CGenerator::generate_type_declarations(const std::vector<ir::TypeId> &types) {
-  // Forward declarations allow cross-module and mutually-referential types.
-  std::unordered_set<std::string> forward_declared;
-  for (const auto &module_ptr : program.get_modules()) {
-    if (!module_ptr) continue;
-    for (const auto &structure : module_ptr->structs) {
-      const auto name = struct_name(module_ptr->id, structure.id);
-      if (forward_declared.insert(name).second)
-        out << "typedef struct " << name << " " << name << ";\n";
-    }
-  }
-  for (auto id : types) {
-    const auto &type = program.get_global().get_type(id);
-    if (type.kind == ir::TypeKind::Enum) {
-      const auto &enumeration = static_cast<const ir::EnumType &>(type);
-      const auto name = enum_name(enumeration.module, enumeration.name);
-      if (forward_declared.insert(name).second)
-        out << "typedef struct " << name << " " << name << ";\n";
-    }
-  }
-  out << "\n";
-
-  c::TranslationUnit declarations;
-  std::unordered_set<std::string> emitted;
-  for (const auto &module_ptr : program.get_modules()) {
-    if (!module_ptr) continue;
-    for (const auto &structure : module_ptr->structs) {
-      const auto name = struct_name(module_ptr->id, structure.id);
-      if (!emitted.insert(name).second) continue;
-      c::StructDeclaration declaration;
-      declaration.name = name;
-      for (const auto &field : structure.fields)
-        declaration.fields.push_back({type_name(field.type),
-          identifier(program.get_global().get_string(field.name))});
-      declarations.structures.push_back(std::move(declaration));
-    }
-  }
-  c::Emitter(out).emit(declarations);
-  emitted.clear();
-  for (auto id : types) {
-    const auto &type = program.get_global().get_type(id);
-    if (type.kind == ir::TypeKind::Enum) {
-      const auto &enumeration = static_cast<const ir::EnumType &>(type);
-      const auto name = enum_name(enumeration.module, enumeration.name);
-      if (emitted.insert(name).second) generate_enum(enumeration);
-    }
-  }
-  out << "\n";
-}
-
-void CGenerator::generate_struct(ir::ModuleId module, const ir::Struct &structure) {
+void CGenerator::emit_struct(ir::ModuleId module, const ir::Struct &structure) {
   const auto name = struct_name(module, structure.id);
-  out << "struct " << name << " {\n";
-  if (structure.fields.empty()) out << "  uint8_t _empty;\n";
+  output_ << "struct " << name << " {\n";
+  if (structure.fields.empty()) output_ << "  uint8_t _empty;\n";
   for (const auto &field : structure.fields)
-    out << "  " << type_name(field.type) << " " << identifier(program.get_global().get_string(field.name)) << ";\n";
-  out << "};\n\n";
+    output_ << "  " << type_name(field.type) << " "
+            << identifier(program_.get_global().get_string(field.name)) << ";\n";
+  output_ << "};\n\n";
 }
 
-void CGenerator::generate_enum(const ir::EnumType &enumeration) {
+void CGenerator::emit_enum(const ir::EnumType &enumeration) {
   const auto name = enum_name(enumeration.module, enumeration.name);
-  out << "struct " << name << " {\n  int32_t tag;\n";
+  output_ << "struct " << name << " {\n  int32_t tag;\n";
   const bool has_payload = std::any_of(enumeration.variants.begin(), enumeration.variants.end(),
-                                       [](const ir::EnumVariant &variant) { return !variant.payload.empty(); });
+      [](const ir::EnumVariant &v) { return !v.payload.empty(); });
   if (has_payload) {
-    out << "  union {\n";
+    output_ << "  union {\n";
     for (std::size_t i = 0; i < enumeration.variants.size(); ++i) {
       const auto &variant = enumeration.variants[i];
       if (variant.payload.empty()) continue;
-      out << "    struct { ";
+      output_ << "    struct { ";
       for (std::size_t j = 0; j < variant.payload.size(); ++j)
-        out << type_name(variant.payload[j]) << " _" << j << "; ";
-      out << "} v" << i << ";\n";
+        output_ << type_name(variant.payload[j]) << " _" << j << "; ";
+      output_ << "} v" << i << ";\n";
     }
-    out << "  } payload;\n";
+    output_ << "  } payload;\n";
   }
-  out << "};\n\n";
+  output_ << "};\n\n";
+}
+
+void CGenerator::emit_types(const std::vector<ir::TypeId> &types) {
+  // Forward declarations make pointer-recursive and cross-module types legal.
+  std::unordered_set<std::string> declared;
+  for (const auto &m : program_.get_modules()) {
+    if (!m) continue;
+    for (const auto &s : m->structs) {
+      auto n = struct_name(m->id, s.id);
+      if (declared.insert(n).second) output_ << "typedef struct " << n << " " << n << ";\n";
+    }
+  }
+  for (auto id : types) {
+    const auto &t = program_.get_global().get_type(id);
+    if (t.kind != ir::TypeKind::Enum) continue;
+    const auto &e = static_cast<const ir::EnumType &>(t);
+    auto n = enum_name(e.module, e.name);
+    if (declared.insert(n).second) output_ << "typedef struct " << n << " " << n << ";\n";
+  }
+  output_ << "\n";
+  for (const auto &m : program_.get_modules()) {
+    if (!m) continue;
+    for (const auto &s : m->structs) emit_struct(m->id, s);
+  }
+  std::unordered_set<std::string> emitted;
+  for (auto id : types) {
+    const auto &t = program_.get_global().get_type(id);
+    if (t.kind != ir::TypeKind::Enum) continue;
+    const auto &e = static_cast<const ir::EnumType &>(t);
+    if (emitted.insert(enum_name(e.module, e.name)).second) emit_enum(e);
+  }
+}
+
+void CGenerator::emit_function_prototype(ir::ModuleId module, const ir::Function &function) {
+  output_ << type_name(function.return_type) << " " << function_name(module, function.name) << "(";
+  if (function.parameters.empty()) output_ << "void";
+  for (std::size_t i = 0; i < function.parameters.size(); ++i) {
+    if (i) output_ << ", ";
+    output_ << type_name(function.parameters[i].type) << " _arg" << i;
+  }
+  output_ << ")";
 }
 
 void CGenerator::generate() {
-  out << "/* Generated by Ayla. Do not edit. */\n"
-         "#include <stdbool.h>\n#include <stdint.h>\n#include <stddef.h>\n\n";
-
+  output_ << "/* Generated by Ayla. Do not edit. */\n"
+             "#include <stdbool.h>\n#include <stdint.h>\n#include <stddef.h>\n\n";
   std::unordered_set<ir::TypeId> seen;
   std::vector<ir::TypeId> types;
-  for (const auto &module_ptr : program.get_modules()) {
-    if (!module_ptr) continue;
-    const auto &module = *module_ptr;
-    for (const auto &structure : module.structs)
-      for (const auto &field : structure.fields) collect_type(field.type, seen, types);
-    for (const auto &function : module.functions) {
-      collect_type(function.return_type, seen, types);
-      for (const auto &parameter : function.parameters) collect_type(parameter.type, seen, types);
+  for (const auto &m : program_.get_modules()) {
+    if (!m) continue;
+    for (const auto &s : m->structs)
+      for (const auto &field : s.fields) collect_type(field.type, seen, types);
+    for (const auto &f : m->functions) {
+      collect_type(f.return_type, seen, types);
+      for (const auto &p : f.parameters) collect_type(p.type, seen, types);
     }
-    for (const auto &value : module.values) collect_type(value.type, seen, types);
+    for (const auto &v : m->values) collect_type(v.type, seen, types);
   }
+  emit_types(types);
 
-  generate_type_declarations(types);
-
-  // Build typed C function declarations before emitting any function body.
-  c::TranslationUnit prototypes;
-  for (const auto &module_ptr : program.get_modules()) {
-    if (!module_ptr) continue;
-    for (const auto &function : module_ptr->functions) {
-      c::FunctionDeclaration declaration;
-      declaration.return_type = type_name(function.return_type);
-      declaration.name = function_name(module_ptr->id, function.name);
-      for (std::size_t i = 0; i < function.parameters.size(); ++i)
-        declaration.parameters.push_back({type_name(function.parameters[i].type),
-                                          "_arg" + std::to_string(i)});
-      prototypes.prototypes.push_back(std::move(declaration));
+  for (const auto &m : program_.get_modules()) {
+    if (!m) continue;
+    for (const auto &f : m->functions) {
+      emit_function_prototype(m->id, f);
+      output_ << ";\n";
     }
   }
-  c::Emitter(out).emit(prototypes);
+  output_ << "\n";
 
-  for (const auto &module_ptr : program.get_modules()) {
-    if (!module_ptr) continue;
-    for (const auto &function : module_ptr->functions)
-      generate_function(module_ptr->id, function);
+  for (const auto &m : program_.get_modules()) {
+    if (!m) continue;
+    for (const auto &f : m->functions) emit_function(m->id, f);
   }
 
-  // Expose the Ayla main function as the C process entry point.
-  for (const auto &module_ptr : program.get_modules()) {
-    if (!module_ptr) continue;
-    for (const auto &function : module_ptr->functions) {
-      if (!function.name.is_valid() || program.get_global().get_string(function.name) != "main" ||
-          !function.parameters.empty()) continue;
-
-      const auto &return_type = program.get_global().get_type(function.return_type);
-      const auto c_name = function_name(module_ptr->id, function.name);
-      if (return_type.kind == ir::TypeKind::Void) {
-        out << "int main(void) { " << c_name << "(); return 0; }\n";
-      } else if (return_type.kind == ir::TypeKind::Int || return_type.kind == ir::TypeKind::Int32 ||
-                 return_type.kind == ir::TypeKind::Int64) {
-        out << "int main(void) { return (int)" << c_name << "(); }\n";
-      }
+  for (const auto &m : program_.get_modules()) {
+    if (!m) continue;
+    for (const auto &f : m->functions) {
+      if (program_.get_global().get_string(f.name) != "main" || !f.parameters.empty()) continue;
+      const auto kind = program_.get_global().get_type(f.return_type).kind;
+      const auto name = function_name(m->id, f.name);
+      if (kind == ir::TypeKind::Void)
+        output_ << "int main(void) { " << name << "(); return 0; }\n";
+      else if (kind == ir::TypeKind::Int || kind == ir::TypeKind::Int32 || kind == ir::TypeKind::Int64)
+        output_ << "int main(void) { return (int)" << name << "(); }\n";
       return;
     }
   }
 }
 
-void CGenerator::generate_function_declaration(ir::ModuleId module, const ir::Function &function) {
-  out << type_name(function.return_type) << " " << function_name(module, function.name) << "(";
-  if (function.parameters.empty()) {
-    out << "void";
-  } else {
-    for (std::size_t i = 0; i < function.parameters.size(); ++i) {
-      if (i) out << ", ";
-      out << type_name(function.parameters[i].type) << " _arg" << i;
-    }
-  }
-  out << ")";
-}
-
-void CGenerator::generate_function(ir::ModuleId module_id, const ir::Function &function) {
-  const auto &module = program.get_module(module_id);
-  generate_function_declaration(module_id, function);
-  out << " {\n";
-
+void CGenerator::emit_function(ir::ModuleId module_id, const ir::Function &function) {
+  auto &module = program_.get_module(module_id);
+  emit_function_prototype(module_id, function);
+  output_ << " {\n";
   std::unordered_set<ir::ValueId> declared;
-  for (const auto &parameter : function.parameters) {
-    if (parameter.value.is_valid() && declared.insert(parameter.value).second)
-      out << "  " << type_name(parameter.type) << " " << value_name(parameter.value) << ";\n";
+  for (const auto &p : function.parameters) {
+    if (p.value.is_valid() && declared.insert(p.value).second)
+      output_ << "  " << type_name(p.type) << " " << value_name(p.value) << ";\n";
   }
-  for (auto block_id : function.blocks) {
-    if (!block_id.is_valid()) continue;
-    const auto &block = module.blocks.get(block_id);
-    for (auto instruction_id : block.instructions) {
-      if (!instruction_id.is_valid()) continue;
-      const auto &instruction = module.instructions.get(instruction_id);
-      if (instruction.result.is_valid()) {
-        const auto type = module.values.get(instruction.result).type;
-        if (program.get_global().get_type(type).kind != ir::TypeKind::Void &&
-            declared.insert(instruction.result).second)
-          out << "  " << type_name(type) << " " << value_name(instruction.result) << ";\n";
-      }
+  for (auto bid : function.blocks) {
+    if (!bid.is_valid()) continue;
+    const auto &block = module.blocks.get(bid);
+    for (auto iid : block.instructions) {
+      if (!iid.is_valid()) continue;
+      const auto &inst = module.instructions.get(iid);
+      if (!inst.result.is_valid() || !declared.insert(inst.result).second) continue;
+      auto type = module.values.get(inst.result).type;
+      if (program_.get_global().get_type(type).kind != ir::TypeKind::Void)
+        output_ << "  " << type_name(type) << " " << value_name(inst.result) << ";\n";
     }
   }
-  out << "  int32_t _ayla_pred = -1;\n";
+  output_ << "  int32_t _ayla_pred = -1;\n";
   for (std::size_t i = 0; i < function.parameters.size(); ++i)
-    out << "  " << value_name(function.parameters[i].value) << " = _arg" << i << ";\n";
-  if (function.entry.is_valid()) out << "  goto bb" << function.entry.index() << ";\n";
-
-  for (auto block_id : function.blocks) {
-    if (!block_id.is_valid()) continue;
-    const auto &block = module.blocks.get(block_id);
-    current_block_ = block.id;
-    out << "bb" << block.id.index() << ":;\n";
-    for (auto instruction_id : block.instructions) {
-      if (instruction_id.is_valid()) generate_instruction(module_id, module.instructions.get(instruction_id));
-    }
+    output_ << "  " << value_name(function.parameters[i].value) << " = _arg" << i << ";\n";
+  if (function.entry.is_valid()) output_ << "  goto bb" << function.entry.index() << ";\n";
+  for (auto bid : function.blocks) {
+    if (!bid.is_valid()) continue;
+    const auto &block = module.blocks.get(bid);
+    current_block_ = bid;
+    output_ << "bb" << bid.index() << ":;\n";
+    for (auto iid : block.instructions)
+      if (iid.is_valid()) emit_instruction(module_id, module.instructions.get(iid));
   }
-  out << "}\n\n";
+  output_ << "}\n\n";
 }
 
-void CGenerator::generate_enum_construction(ir::ModuleId module_id, const ir::Instruction &instruction) {
-  const auto &module = program.get_module(module_id);
-  const auto result_type = module.values.get(instruction.result).type;
-  const auto &type = static_cast<const ir::EnumType &>(program.get_global().get_type(result_type));
-  const auto index = std::get_if<int64_t>(&instruction.data);
-  if (!index || *index < 0 || static_cast<std::size_t>(*index) >= type.variants.size()) {
-    out << "  /* invalid enum construction */\n";
-    return;
-  }
-  const auto variant_index = static_cast<std::size_t>(*index);
-  out << "  " << value_name(instruction.result) << ".tag = " << variant_index << ";\n";
-  for (std::size_t i = 0; i < instruction.operands.size(); ++i)
-    out << "  " << value_name(instruction.result) << ".payload.v" << variant_index << "._" << i
-        << " = " << value_name(instruction.operands[i]) << ";\n";
+void CGenerator::emit_enum_construction(ir::ModuleId module_id, const ir::Instruction &inst) {
+  const auto &module = program_.get_module(module_id);
+  const auto type_id = module.values.get(inst.result).type;
+  const auto &enumeration = static_cast<const ir::EnumType &>(program_.get_global().get_type(type_id));
+  const auto tag = std::get_if<int64_t>(&inst.data);
+  if (!tag || *tag < 0 || static_cast<std::size_t>(*tag) >= enumeration.variants.size()) return;
+  const auto v = static_cast<std::size_t>(*tag);
+  output_ << "  " << value_name(inst.result) << ".tag = " << v << ";\n";
+  for (std::size_t i = 0; i < inst.operands.size(); ++i)
+    output_ << "  " << value_name(inst.result) << ".payload.v" << v << "._" << i
+            << " = " << value_name(inst.operands[i]) << ";\n";
 }
 
-void CGenerator::generate_enum_payload_extract(ir::ModuleId module_id, const ir::Instruction &instruction) {
-  const auto &module = program.get_module(module_id);
-  if (instruction.operands.size() < 2) return;
-  const auto enum_type_id = module.values.get(instruction.operands[0]).type;
-  const auto &enumeration = static_cast<const ir::EnumType &>(program.get_global().get_type(enum_type_id));
-  const auto payload_index = std::get_if<int64_t>(&instruction.data);
-  if (!payload_index || *payload_index < 0) return;
-  const auto result_type = module.values.get(instruction.result).type;
-  out << "  switch (" << value_name(instruction.operands[1]) << ") {\n";
+void CGenerator::emit_enum_payload_extract(ir::ModuleId module_id, const ir::Instruction &inst) {
+  const auto &module = program_.get_module(module_id);
+  if (inst.operands.size() < 2 || !inst.result.is_valid()) return;
+  const auto enum_id = module.values.get(inst.operands[0]).type;
+  const auto &enumeration = static_cast<const ir::EnumType &>(program_.get_global().get_type(enum_id));
+  const auto index = std::get_if<int64_t>(&inst.data);
+  if (!index || *index < 0) return;
+  const auto result_type = module.values.get(inst.result).type;
+  output_ << "  switch (" << value_name(inst.operands[1]) << ") {\n";
   for (std::size_t i = 0; i < enumeration.variants.size(); ++i) {
-    const auto &variant = enumeration.variants[i];
-    if (static_cast<std::size_t>(*payload_index) >= variant.payload.size() ||
-        variant.payload[static_cast<std::size_t>(*payload_index)] != result_type) continue;
-    out << "  case " << i << ": " << value_name(instruction.result) << " = "
-        << value_name(instruction.operands[0]) << ".payload.v" << i << "._" << *payload_index << "; break;\n";
+    const auto &v = enumeration.variants[i];
+    if (static_cast<std::size_t>(*index) >= v.payload.size() ||
+        v.payload[static_cast<std::size_t>(*index)] != result_type) continue;
+    output_ << "  case " << i << ": " << value_name(inst.result) << " = "
+            << value_name(inst.operands[0]) << ".payload.v" << i << "._" << *index << "; break;\n";
   }
-  out << "  default: __builtin_unreachable();\n  }\n";
+  output_ << "  default: __builtin_unreachable();\n  }\n";
 }
 
-void CGenerator::generate_instruction(ir::ModuleId module_id, const ir::Instruction &instruction) {
-  const auto &module = program.get_module(module_id);
-  const auto result = instruction.result.is_valid() ? value_name(instruction.result) : std::string{};
-  const auto operand = [&](std::size_t i) { return i < instruction.operands.size() ? value_name(instruction.operands[i]) : std::string("0"); };
-  const auto assign = [&](const std::string &expression) {
-    if (instruction.result.is_valid()) out << "  " << result << " = " << expression << ";\n";
-    else out << "  " << expression << ";\n";
+void CGenerator::emit_instruction(ir::ModuleId module_id, const ir::Instruction &inst) {
+  const auto &module = program_.get_module(module_id);
+  const auto result = inst.result.is_valid() ? value_name(inst.result) : std::string{};
+  const auto op = [&](std::size_t i) {
+    return i < inst.operands.size() ? value_name(inst.operands[i]) : std::string("0");
   };
-
-  switch (instruction.kind) {
+  const auto assign = [&](const std::string &expr) {
+    if (inst.result.is_valid()) output_ << "  " << result << " = " << expr << ";\n";
+    else output_ << "  " << expr << ";\n";
+  };
+  switch (inst.kind) {
   case ir::InstructionKind::Constant:
-    assign(std::visit([](const auto &value) -> std::string {
-      using T = std::decay_t<decltype(value)>;
+    assign(std::visit([](const auto &v) -> std::string {
+      using T = std::decay_t<decltype(v)>;
       if constexpr (std::is_same_v<T, std::monostate>) return "0";
-      else if constexpr (std::is_same_v<T, bool>) return value ? "true" : "false";
-      else if constexpr (std::is_same_v<T, char>) return "'" + std::string(1, value) + "'";
-      else if constexpr (std::is_same_v<T, std::string>) return "(const char *)\"" + escape_c_string(value) + "\"";
-      else return std::to_string(value);
-    }, instruction.data));
+      else if constexpr (std::is_same_v<T, bool>) return v ? "true" : "false";
+      else if constexpr (std::is_same_v<T, char>) return std::to_string(static_cast<unsigned char>(v));
+      else if constexpr (std::is_same_v<T, std::string>) return "(const char *)\"" + escape_string(v) + "\"";
+      else return std::to_string(v);
+    }, inst.data));
     break;
-  case ir::InstructionKind::Add: assign(operand(0) + " + " + operand(1)); break;
-  case ir::InstructionKind::Sub: assign(operand(0) + " - " + operand(1)); break;
-  case ir::InstructionKind::Mul: assign(operand(0) + " * " + operand(1)); break;
-  case ir::InstructionKind::Div: assign(operand(0) + " / " + operand(1)); break;
-  case ir::InstructionKind::Mod: assign(operand(0) + " % " + operand(1)); break;
-  case ir::InstructionKind::And: assign(operand(0) + " && " + operand(1)); break;
-  case ir::InstructionKind::Or: assign(operand(0) + " || " + operand(1)); break;
-  case ir::InstructionKind::Equal: assign(operand(0) + " == " + operand(1)); break;
-  case ir::InstructionKind::NotEqual: assign(operand(0) + " != " + operand(1)); break;
-  case ir::InstructionKind::Less: assign(operand(0) + " < " + operand(1)); break;
-  case ir::InstructionKind::LessEqual: assign(operand(0) + " <= " + operand(1)); break;
-  case ir::InstructionKind::Greater: assign(operand(0) + " > " + operand(1)); break;
-  case ir::InstructionKind::GreaterEqual: assign(operand(0) + " >= " + operand(1)); break;
-  case ir::InstructionKind::Negate: assign("-" + operand(0)); break;
-  case ir::InstructionKind::Not: assign("!" + operand(0)); break;
+  case ir::InstructionKind::Add: assign(op(0)+" + "+op(1)); break;
+  case ir::InstructionKind::Sub: assign(op(0)+" - "+op(1)); break;
+  case ir::InstructionKind::Mul: assign(op(0)+" * "+op(1)); break;
+  case ir::InstructionKind::Div: assign(op(0)+" / "+op(1)); break;
+  case ir::InstructionKind::Mod: assign(op(0)+" % "+op(1)); break;
+  case ir::InstructionKind::And: assign(op(0)+" && "+op(1)); break;
+  case ir::InstructionKind::Or: assign(op(0)+" || "+op(1)); break;
+  case ir::InstructionKind::Equal: assign(op(0)+" == "+op(1)); break;
+  case ir::InstructionKind::NotEqual: assign(op(0)+" != "+op(1)); break;
+  case ir::InstructionKind::Less: assign(op(0)+" < "+op(1)); break;
+  case ir::InstructionKind::LessEqual: assign(op(0)+" <= "+op(1)); break;
+  case ir::InstructionKind::Greater: assign(op(0)+" > "+op(1)); break;
+  case ir::InstructionKind::GreaterEqual: assign(op(0)+" >= "+op(1)); break;
+  case ir::InstructionKind::Negate: assign("-"+op(0)); break;
+  case ir::InstructionKind::Not: assign("!"+op(0)); break;
   case ir::InstructionKind::Call: {
-    const auto callee_module = instruction.callee_module.is_valid() ? instruction.callee_module : module_id;
-    const auto &callee = program.get_module(callee_module).functions.get(instruction.callee);
-    std::string call = function_name(callee_module, callee.name) + "(";
-    for (std::size_t i = 0; i < instruction.operands.size(); ++i) {
+    const auto target_module = inst.callee_module.is_valid() ? inst.callee_module : module_id;
+    const auto &callee = program_.get_module(target_module).functions.get(inst.callee);
+    std::string call = function_name(target_module, callee.name) + "(";
+    for (std::size_t i = 0; i < inst.operands.size(); ++i) {
       if (i) call += ", ";
-      call += operand(i);
+      call += op(i);
     }
     call += ")";
-    if (program.get_global().get_type(callee.return_type).kind == ir::TypeKind::Void)
-      out << "  " << call << ";\n";
-    else
-      assign(call);
+    if (program_.get_global().get_type(callee.return_type).kind == ir::TypeKind::Void)
+      output_ << "  " << call << ";\n";
+    else assign(call);
     break;
   }
   case ir::InstructionKind::Return:
-    if (instruction.operands.empty()) out << "  return;\n";
-    else out << "  return " << operand(0) << ";\n";
+    output_ << (inst.operands.empty() ? "  return;\n" : "  return " + op(0) + ";\n");
     break;
   case ir::InstructionKind::MakeStruct: {
-    const auto &type = static_cast<const ir::StructType &>(program.get_global().get_type(module.values.get(instruction.result).type));
-    const auto &structure = program.get_module(type.module).structs.get(type.id);
-    std::string expression = "(" + struct_name(type.module, type.id) + "){";
-    for (std::size_t i = 0; i < instruction.operands.size() && i < structure.fields.size(); ++i) {
-      if (i) expression += ", ";
-      expression += "." + identifier(program.get_global().get_string(structure.fields[i].name)) + " = " + operand(i);
+    const auto &st = static_cast<const ir::StructType &>(program_.get_global().get_type(module.values.get(inst.result).type));
+    const auto &decl = program_.get_module(st.module).structs.get(st.id);
+    std::string expr = "(" + struct_name(st.module, st.id) + "){";
+    for (std::size_t i = 0; i < inst.operands.size() && i < decl.fields.size(); ++i) {
+      if (i) expr += ", ";
+      expr += "." + identifier(program_.get_global().get_string(decl.fields[i].name)) + " = " + op(i);
     }
-    expression += "}";
-    assign(expression);
+    expr += "}";
+    assign(expr);
     break;
   }
+  case ir::InstructionKind::ExtractField:
   case ir::InstructionKind::StoreField: {
-    if (instruction.operands.size() != 2) break;
-    const auto base_type = module.values.get(instruction.operands[0]).type;
-    const auto &structure_type = static_cast<const ir::StructType &>(program.get_global().get_type(base_type));
-    const auto &structure = program.get_module(structure_type.module).structs.get(structure_type.id);
-    const auto index = std::get_if<int64_t>(&instruction.data);
-    if (index && *index >= 0 && static_cast<std::size_t>(*index) < structure.fields.size()) {
-      out << "  " << operand(0) << "." << identifier(program.get_global().get_string(structure.fields[static_cast<std::size_t>(*index)].name))
-          << " = " << operand(1) << ";\n";
-    }
+    if (inst.operands.empty()) break;
+    const auto base_type = module.values.get(inst.operands[0]).type;
+    const auto &st = static_cast<const ir::StructType &>(program_.get_global().get_type(base_type));
+    const auto &decl = program_.get_module(st.module).structs.get(st.id);
+    const auto index = std::get_if<int64_t>(&inst.data);
+    if (!index || *index < 0 || static_cast<std::size_t>(*index) >= decl.fields.size()) break;
+    const auto field = identifier(program_.get_global().get_string(decl.fields[static_cast<std::size_t>(*index)].name));
+    if (inst.kind == ir::InstructionKind::ExtractField) assign(op(0) + "." + field);
+    else if (inst.operands.size() == 2) output_ << "  " << op(0) << "." << field << " = " << op(1) << ";\n";
     break;
   }
-  case ir::InstructionKind::ExtractField: {
-    if (instruction.operands.empty()) break;
-    const auto base_type = module.values.get(instruction.operands[0]).type;
-    const auto &structure_type = static_cast<const ir::StructType &>(program.get_global().get_type(base_type));
-    const auto &structure = program.get_module(structure_type.module).structs.get(structure_type.id);
-    const auto index = std::get_if<int64_t>(&instruction.data);
-    if (index && *index >= 0 && static_cast<std::size_t>(*index) < structure.fields.size())
-      assign(operand(0) + "." + identifier(program.get_global().get_string(structure.fields[static_cast<std::size_t>(*index)].name)));
-    break;
-  }
-  case ir::InstructionKind::MakeEnum:
-    generate_enum_construction(module_id, instruction);
-    break;
-  case ir::InstructionKind::GetEnumTag:
-    assign(operand(0) + ".tag");
-    break;
-  case ir::InstructionKind::ExtractEnumPayload:
-    generate_enum_payload_extract(module_id, instruction);
-    break;
+  case ir::InstructionKind::MakeEnum: emit_enum_construction(module_id, inst); break;
+  case ir::InstructionKind::GetEnumTag: assign(op(0) + ".tag"); break;
+  case ir::InstructionKind::ExtractEnumPayload: emit_enum_payload_extract(module_id, inst); break;
   case ir::InstructionKind::Branch:
-    out << "  _ayla_pred = " << (current_block_.is_valid() ? std::to_string(current_block_.index()) : "-1") << ";\n";
-    if (instruction.true_target.is_valid())
-      out << "  goto bb" << instruction.true_target.index() << ";\n";
+    output_ << "  _ayla_pred = " << current_block_.index() << ";\n";
+    if (inst.true_target.is_valid()) output_ << "  goto bb" << inst.true_target.index() << ";\n";
     break;
   case ir::InstructionKind::ConditionalBranch:
-    if (instruction.true_target.is_valid() && instruction.false_target.is_valid()) {
-      out << "  if (" << operand(0) << ") { _ayla_pred = " << current_block_.index()
-          << "; goto bb" << instruction.true_target.index() << "; } else { _ayla_pred = "
-          << current_block_.index() << "; goto bb" << instruction.false_target.index() << "; }\n";
-    }
+    if (inst.true_target.is_valid() && inst.false_target.is_valid())
+      output_ << "  if (" << op(0) << ") { _ayla_pred = " << current_block_.index()
+              << "; goto bb" << inst.true_target.index() << "; } else { _ayla_pred = "
+              << current_block_.index() << "; goto bb" << inst.false_target.index() << "; }\n";
     break;
   case ir::InstructionKind::Phi:
-    out << "  if (_ayla_pred == " << instruction.true_target.index() << ") " << result << " = " << operand(0)
-        << "; else " << result << " = " << operand(1) << ";\n";
+    output_ << "  if (_ayla_pred == " << inst.true_target.index() << ") " << result << " = "
+            << op(0) << "; else " << result << " = " << op(1) << ";\n";
     break;
-  case ir::InstructionKind::Unreachable:
-    out << "  __builtin_unreachable();\n";
-    break;
+  case ir::InstructionKind::Unreachable: output_ << "  __builtin_unreachable();\n"; break;
   case ir::InstructionKind::MakeInterface:
   case ir::InstructionKind::InterfaceCall:
-    out << "  /* interface dispatch is not yet supported by the C backend */\n";
-    if (instruction.result.is_valid()) out << "  " << result << " = (" << type_name(module.values.get(instruction.result).type) << ")0;\n";
+    output_ << "  /* interface operation is not supported by this C backend yet */\n";
+    if (inst.result.is_valid()) output_ << "  " << result << " = (" << type_name(module.values.get(inst.result).type) << ")0;\n";
     break;
   }
 }
