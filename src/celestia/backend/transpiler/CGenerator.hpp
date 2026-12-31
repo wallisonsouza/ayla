@@ -20,6 +20,7 @@ private:
   std::ostream &out;
   ir::IRProgram &program;
   std::unordered_set<ir::ModuleId> generated;
+  ir::BlockId current_block_ = ir::BlockId::invalid();
 
   void collect_type(ir::TypeId id, std::unordered_set<ir::TypeId> &seen,
                     std::vector<ir::TypeId> &ordered);
