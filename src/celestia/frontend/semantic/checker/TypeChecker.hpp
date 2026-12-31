@@ -40,6 +40,10 @@ private:
   TypeId check_expression(hir::ExprId id, ExpectedType expected = ExpectedType::none());
   TypeId check_statement(hir::StmtId id);
   TypeId check_pattern(hir::PatternId id, ExpectedType expected);
+  TypeId check_named_pattern(hir::NamedPattern &node, ExpectedType expected);
+  TypeId check_self_pattern(hir::SelfPattern &node, ExpectedType expected);
+  TypeId check_enum_variant_pattern(hir::EnumVariantPattern &node, ExpectedType expected);
+  TypeId check_wildcard_pattern(hir::WildcardPattern &node, ExpectedType expected);
   void bind_pattern(hir::PatternId id, TypeId type);
   TypeId resolve_type(hir::TypeExprId id);
 
