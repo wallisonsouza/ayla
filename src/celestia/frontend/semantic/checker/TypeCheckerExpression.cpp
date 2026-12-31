@@ -162,11 +162,38 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
     return base_type;
   }
 
-  const TypeId member_type = get_member_type(base_type, node.member.text);
-  if (!member_type.is_valid()) {
-    diagnostics::report_invalid_type(context, node.member.info.slice, "type '" + diagnostics::describe_type(context, base_type) + "' has no member named '" + node.member.text + "'");
+  const TypeId field_type = get_member_type(base_type, node.member.text);
+  if (field_type.is_valid()) return field_type;
+
+  std::function<const hir::FunctionDeclaration *(const std::vector<hir::DeclId> &)> find_method =
+      [&](const std::vector<hir::DeclId> &declarations) -> const hir::FunctionDeclaration * {
+    for (const auto declaration_id : declarations) {
+      if (!declaration_id.is_valid()) continue;
+      const auto &declaration = hir_.declarations.get(declaration_id);
+      if (const auto *module = std::get_if<hir::ModuleDeclaration>(&declaration)) {
+        if (const auto *found = find_method(module->declarations)) return found;
+      } else if (const auto *implementation = std::get_if<hir::ImplementationDeclaration>(&declaration)) {
+        const TypeId target = resolve_type(implementation->target);
+        if (!target.is_valid() || !is_same_type(target, base_type)) continue;
+        for (const auto member_id : implementation->members) {
+          if (!member_id.is_valid()) continue;
+          const auto *function = std::get_if<hir::FunctionDeclaration>(&hir_.declarations.get(member_id));
+          if (function && function->name.text == node.member.text) return function;
+        }
+      }
+    }
+    return nullptr;
+  };
+
+  for (const auto root : hir_.root_modules) {
+    if (const auto *method = find_method({root})) {
+      node.symbol = method->symbol;
+      return method->type;
+    }
   }
-  return member_type;
+
+  diagnostics::report_invalid_type(context, node.member.info.slice, "type '" + diagnostics::describe_type(context, base_type) + "' has no member named '" + node.member.text + "'");
+  return TypeId::invalid();
 }
 
 void TypeChecker::bind_pattern(hir::PatternId id, TypeId type) {
@@ -453,7 +480,14 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
     if (is_enum) return check_enum_constructor(node, *member, base_type);
   }
 
+  std::vector<hir::ExprId> call_arguments;
+  call_arguments.reserve(call_arguments.size() + 1);
+  if (auto *member = std::get_if<hir::MemberAccessExpression>(&callee_expression))
+    call_arguments.push_back(member->base);
+  call_arguments.insert(call_arguments.end(), call_arguments.begin(), call_arguments.end());
+
   const TypeId callee = check_expression(node.callee);
+  if (auto *member = std::get_if<hir::MemberAccessExpression>(&callee_expression)) node.symbol = member->symbol;
   if (!callee.is_valid()) return TypeId::invalid();
 
   auto &types = context.get_env().types;
@@ -475,7 +509,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   }
 
   const auto &function = static_cast<const FunctionType &>(types.get(function_id));
-  std::vector<SourceSlice> expected_type_slices(node.arguments.size(), node.info.slice);
+  std::vector<SourceSlice> expected_type_slices(call_arguments.size(), node.info.slice);
 
   // Explicit type arguments are attached to the call so monomorphization can
   // specialize the original declaration even though the callee signature is concrete.
@@ -496,7 +530,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
     }
   }
 
-  if (function.params.size() != node.arguments.size()) {
+  if (function.params.size() != call_arguments.size()) {
     diagnostics::report_invalid_type(context, node.info.slice, "wrong number of function arguments");
     return TypeId::invalid();
   }
@@ -504,7 +538,7 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   std::vector<TypeId> generic_arguments(generic_parameters.size(), TypeId::invalid());
   std::vector<TypeId> actual_argument_types;
   if (!generic_parameters.empty()) {
-    actual_argument_types.reserve(node.arguments.size());
+    actual_argument_types.reserve(call_arguments.size());
 
     auto infer = [&](auto &&self, TypeId pattern, TypeId actual) -> bool {
       for (size_t i = 0; i < generic_parameters.size(); ++i) {
@@ -532,13 +566,13 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
       return is_assignable(pattern, actual);
     };
 
-    for (size_t i = 0; i < node.arguments.size(); ++i) {
-      const TypeId actual = check_expression(node.arguments[i]);
+    for (size_t i = 0; i < call_arguments.size(); ++i) {
+      const TypeId actual = check_expression(call_arguments[i]);
       if (!actual.is_valid()) return TypeId::invalid();
       actual_argument_types.push_back(actual);
       if (!infer(infer, function.params[i], actual)) {
         diagnostics::report_type_mismatch(
-            context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.arguments[i])),
+            context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(call_arguments[i])),
             function.params[i], actual, expected_type_slices[i]);
         return TypeId::invalid();
       }
@@ -575,18 +609,18 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
     return TypeId::invalid();
   }
 
-  for (size_t i = 0; i < node.arguments.size(); ++i) {
+  for (size_t i = 0; i < call_arguments.size(); ++i) {
     if (!generic_parameters.empty()) {
       if (!is_assignable(parameter_types[i], actual_argument_types[i])) {
         diagnostics::report_type_mismatch(
-            context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(node.arguments[i])),
+            context, std::visit([](const auto &n) { return n.info.slice; }, hir_.expressions.get(call_arguments[i])),
             parameter_types[i], actual_argument_types[i], expected_type_slices[i]);
         return TypeId::invalid();
       }
       continue;
     }
 
-    const TypeId actual = check_expression(node.arguments[i], ExpectedType{parameter_types[i], expected_type_slices[i]});
+    const TypeId actual = check_expression(call_arguments[i], ExpectedType{parameter_types[i], expected_type_slices[i]});
     if (!actual.is_valid() || !is_assignable(parameter_types[i], actual)) return TypeId::invalid();
   }
 

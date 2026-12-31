@@ -83,7 +83,13 @@ ir::ValueId Lowering::lower_call(const hir::CallExpression &node) {
   const auto function = context_.compiler.find_ir_function(node.symbol);
   if (!function.module.is_valid() || !function.function.is_valid()) return ir::ValueId::invalid();
   std::vector<ir::ValueId> arguments;
-  arguments.reserve(node.arguments.size());
+  const auto *member = std::get_if<hir::MemberAccessExpression>(&context_.hir.expressions.get(node.callee));
+  arguments.reserve(node.arguments.size() + (member ? 1 : 0));
+  if (member) {
+    const auto receiver = lower_expression(member->base);
+    if (!receiver.is_valid()) return ir::ValueId::invalid();
+    arguments.push_back(receiver);
+  }
   for (const auto argument : node.arguments) {
     const auto value = lower_expression(argument);
     if (!value.is_valid()) return ir::ValueId::invalid();
