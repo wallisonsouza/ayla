@@ -33,7 +33,14 @@ void Lowering::declare_module_functions(hir::DeclId module_id) {
   const auto *module = std::get_if<hir::ModuleDeclaration>(&context_.hir.declarations.get(module_id));
   if (!module) return;
   for (const auto declaration : module->declarations) {
-    if (const auto *function = std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(declaration))) declare_function(*function);
+    const auto &node = context_.hir.declarations.get(declaration);
+    if (const auto *function = std::get_if<hir::FunctionDeclaration>(&node)) {
+      declare_function(*function);
+    } else if (const auto *implementation = std::get_if<hir::ImplementationDeclaration>(&node)) {
+      for (const auto member : implementation->members)
+        if (const auto *function = std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(member)))
+          declare_function(*function);
+    }
   }
 }
 
@@ -41,8 +48,15 @@ void Lowering::lower_module(hir::DeclId module_id) {
   const auto *module = std::get_if<hir::ModuleDeclaration>(&context_.hir.declarations.get(module_id));
   if (!module) return;
   for (auto declaration : module->declarations) lower_declaration(declaration);
-  for (auto declaration : module->declarations) {
-    if (const auto *function = std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(declaration))) lower_function_body(*function);
+  for (const auto declaration : module->declarations) {
+    const auto &node = context_.hir.declarations.get(declaration);
+    if (const auto *function = std::get_if<hir::FunctionDeclaration>(&node)) {
+      lower_function_body(*function);
+    } else if (const auto *implementation = std::get_if<hir::ImplementationDeclaration>(&node)) {
+      for (const auto member : implementation->members)
+        if (const auto *function = std::get_if<hir::FunctionDeclaration>(&context_.hir.declarations.get(member)))
+          lower_function_body(*function);
+    }
   }
 }
 
@@ -69,7 +83,26 @@ void Lowering::declare_function(const hir::FunctionDeclaration &node) {
   const auto &function_type = static_cast<const semantic::FunctionType &>(semantic_type);
   auto return_type = lower_type(function_type.return_type);
   if (!return_type.is_valid()) return;
-  auto name = context_.ir.get_global().intern_string(node.name.text);
+  std::string function_name = node.name.text;
+  if (!node.parameters.empty()) {
+    if (const auto *receiver = std::get_if<hir::SelfPattern>(&context_.hir.patterns.get(node.parameters.front()))) {
+      if (receiver->type.is_valid()) {
+        const auto &receiver_type = context_.compiler.environment().types.get(receiver->type);
+        if (receiver_type.kind == semantic::TypeKind::Struct) {
+          const auto &structure = static_cast<const semantic::StructType &>(receiver_type);
+          function_name = context_.compiler.environment().symbols.get(structure.symbol).name + "::" + node.name.text;
+        } else if (receiver_type.kind == semantic::TypeKind::GenericInstance) {
+          const auto &instance = static_cast<const semantic::GenericInstanceType &>(receiver_type);
+          const auto &constructor_type = context_.compiler.environment().types.get(instance.constructor);
+          if (constructor_type.kind == semantic::TypeKind::GenericDefinition) {
+            const auto &constructor = static_cast<const semantic::GenericDeclarationType &>(constructor_type);
+            function_name = context_.compiler.environment().symbols.get(constructor.symbol).name + "::" + node.name.text;
+          }
+        }
+      }
+    }
+  }
+  auto name = context_.ir.get_global().intern_string(std::move(function_name));
   auto function_id = context_.ir.create_function(name, return_type);
   if (!function_id.is_valid()) return;
   context_.compiler.register_ir_function(node.symbol, {context_.ir.module_id, function_id});
@@ -86,16 +119,29 @@ void Lowering::lower_function_body(const hir::FunctionDeclaration &node) {
   if (semantic_type.kind == semantic::TypeKind::Function) {
     const auto &function_type = static_cast<const semantic::FunctionType &>(semantic_type);
     for (size_t i = 0; i < node.parameters.size(); ++i) {
-      const auto *parameter = std::get_if<hir::NamedPattern>(&context_.hir.patterns.get(node.parameters[i]));
-      if (!parameter || !parameter->symbol.is_valid()) continue;
-      semantic::TypeId parameter_type = parameter->type;
+      const auto &pattern = context_.hir.patterns.get(node.parameters[i]);
+      semantic::SymbolId parameter_symbol = semantic::SymbolId::invalid();
+      std::string parameter_text;
+      semantic::TypeId parameter_type = semantic::TypeId::invalid();
+      if (const auto *parameter = std::get_if<hir::NamedPattern>(&pattern)) {
+        parameter_symbol = parameter->symbol;
+        parameter_text = parameter->name.text;
+        parameter_type = parameter->type;
+      } else if (const auto *receiver = std::get_if<hir::SelfPattern>(&pattern)) {
+        parameter_symbol = receiver->symbol;
+        parameter_text = "self";
+        parameter_type = receiver->type;
+      } else {
+        continue;
+      }
+      if (!parameter_symbol.is_valid()) continue;
       if (i < function_type.params.size()) parameter_type = function_type.params[i];
       auto type = lower_type(parameter_type);
       if (!type.is_valid()) continue;
-      auto parameter_name = context_.ir.get_global().intern_string(parameter->name.text);
+      auto parameter_name = context_.ir.get_global().intern_string(parameter_text);
       auto value = context_.ir.create_value(type);
       context_.ir.add_function_parameter(context_.function, parameter_name, value);
-      bind_pattern(node.parameters[i], value);
+      context_.values[parameter_symbol] = value;
     }
   }
 
