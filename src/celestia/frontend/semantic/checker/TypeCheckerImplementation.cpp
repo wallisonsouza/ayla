@@ -181,6 +181,7 @@ void TypeChecker::check_implementation_conformance(hir::ImplementationDeclaratio
       const auto &pattern = hir_.patterns.get(function.parameters.front());
       const auto *self = std::get_if<hir::SelfPattern>(&pattern);
       if (!self) return 0;
+      if (self->mutable_receiver) return 3;
       return self->by_reference ? 2 : 1;
     };
 
