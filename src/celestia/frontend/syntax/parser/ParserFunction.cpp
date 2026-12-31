@@ -2,6 +2,7 @@
 #include "celestia/frontend/ast/ASTFwd.hpp"
 #include "celestia/frontend/ast/declaration/FunctionDeclaration.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
+#include "celestia/frontend/ast/patterns/NamedPatternNode.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
 #include "celestia/frontend/syntax/parser/ParserContext.hpp"
 namespace celestia::syntax {

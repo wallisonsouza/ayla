@@ -4,12 +4,12 @@ Player: struct {
 }
 
 Movable: cap {
-    move: fun(self)
+    move: fun(&self)
 }
 
 Player: impl Movable {
     move: fun(self) {
-        self.x
+        let test = self.x
     }
 }
 
