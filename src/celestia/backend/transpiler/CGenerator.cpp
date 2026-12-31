@@ -1,4 +1,5 @@
 #include "CGenerator.hpp"
+#include "CAST.hpp"
 
 #include "celestia/middleend/ir/IRGlobal.hpp"
 #include "celestia/middleend/ir/Instruction.hpp"
@@ -155,14 +156,23 @@ void CGenerator::generate_type_declarations(const std::vector<ir::TypeId> &types
   }
   out << "\n";
 
+  c::TranslationUnit declarations;
   std::unordered_set<std::string> emitted;
   for (const auto &module_ptr : program.get_modules()) {
     if (!module_ptr) continue;
     for (const auto &structure : module_ptr->structs) {
       const auto name = struct_name(module_ptr->id, structure.id);
-      if (emitted.insert(name).second) generate_struct(module_ptr->id, structure);
+      if (!emitted.insert(name).second) continue;
+      c::StructDeclaration declaration;
+      declaration.name = name;
+      for (const auto &field : structure.fields)
+        declaration.fields.push_back({type_name(field.type),
+          identifier(program.get_global().get_string(field.name))});
+      declarations.structures.push_back(std::move(declaration));
     }
   }
+  c::Emitter(out).emit(declarations);
+  emitted.clear();
   for (auto id : types) {
     const auto &type = program.get_global().get_type(id);
     if (type.kind == ir::TypeKind::Enum) {
@@ -223,15 +233,21 @@ void CGenerator::generate() {
 
   generate_type_declarations(types);
 
-  // Emit every prototype before any body so calls across modules are valid C.
+  // Build typed C function declarations before emitting any function body.
+  c::TranslationUnit prototypes;
   for (const auto &module_ptr : program.get_modules()) {
     if (!module_ptr) continue;
     for (const auto &function : module_ptr->functions) {
-      generate_function_declaration(module_ptr->id, function);
-      out << ";\n";
+      c::FunctionDeclaration declaration;
+      declaration.return_type = type_name(function.return_type);
+      declaration.name = function_name(module_ptr->id, function.name);
+      for (std::size_t i = 0; i < function.parameters.size(); ++i)
+        declaration.parameters.push_back({type_name(function.parameters[i].type),
+                                          "_arg" + std::to_string(i)});
+      prototypes.prototypes.push_back(std::move(declaration));
     }
   }
-  out << "\n";
+  c::Emitter(out).emit(prototypes);
 
   for (const auto &module_ptr : program.get_modules()) {
     if (!module_ptr) continue;
