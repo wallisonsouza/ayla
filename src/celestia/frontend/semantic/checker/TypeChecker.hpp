@@ -26,7 +26,7 @@ private:
   SemanticContext &context;
   hir::HIR &hir_;
   std::vector<TypeId> function_stack;
-  std::vector<TypeId> implementation_target_stack;
+  std::vector<TypeId> self_type_stack;
   std::size_t loop_depth = 0;
   FlowAnalyzer flow_analyzer;
 
