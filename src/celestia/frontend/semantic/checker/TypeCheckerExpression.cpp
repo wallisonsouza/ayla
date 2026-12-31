@@ -163,7 +163,25 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
   }
 
   const TypeId field_type = get_member_type(base_type, node.member.text);
-  if (field_type.is_valid()) return field_type;
+  if (field_type.is_valid()) {
+    // Preserve the declaration identity of struct fields in HIR. Generic
+    // instances share the same nominal field symbol as their generic definition.
+    TypeId structure_id = base_type;
+    const auto &receiver_type = context.get_env().types.get(structure_id);
+    if (receiver_type.kind == TypeKind::GenericInstance) {
+      const auto &instance = static_cast<const GenericInstanceType &>(receiver_type);
+      const auto &constructor = context.get_env().types.get(instance.constructor);
+      if (constructor.kind == TypeKind::GenericDefinition)
+        structure_id = static_cast<const GenericDeclarationType &>(constructor).definition;
+    }
+    if (structure_id.is_valid() && context.get_env().types.get(structure_id).kind == TypeKind::Struct) {
+      const auto &structure = static_cast<const StructType &>(context.get_env().types.get(structure_id));
+      const auto found = structure.member_lookup.find(node.member.text);
+      if (found != structure.member_lookup.end())
+        node.symbol = structure.members[found->second].symbol;
+    }
+    return field_type;
+  }
 
   TypeId specialized_method_type = TypeId::invalid();
   std::function<const hir::FunctionDeclaration *(const std::vector<hir::DeclId> &)> find_method =
