@@ -97,6 +97,7 @@ struct SelfPattern {
   NodeInfo info{};
   semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
+  bool by_reference = false;
 };
 
 using Pattern = std::variant<NamedPattern, EnumVariantPattern, WildcardPattern, SelfPattern>;

@@ -18,14 +18,30 @@ Match<std::vector<ast::PatternNode *>> Parser::parse_function_parameters(bool al
 
   return parse_delimited_list<ast::PatternNode *>(context, TokenKind::OPEN_PAREN, TokenKind::CLOSE_PAREN, TokenKind::COMMA, [&]() -> Match<ast::PatternNode *> {
    
+    const bool by_reference = tokens.match(TokenKind::AMPERSAND);
+    if (by_reference) tokens.skip_trivia();
+
     const bool is_receiver = tokens.check(TokenKind::SELF_KEYWORD);
+    if (by_reference && !is_receiver) {
+      parser::diagnostics::report_expected_pattern(context);
+      return Match<ast::PatternNode *>::fail();
+    }
 
     if (is_receiver && (!allow_self || !first_parameter)) {
       parser::diagnostics::report_expected_pattern(context);
       return Match<ast::PatternNode *>::fail();
     }
 
-    auto result = parse_pattern();
+    Match<ast::PatternNode *> result = Match<ast::PatternNode *>::no_match();
+    if (is_receiver) {
+      auto *self = tokens.current();
+      tokens.advance();
+      auto *pattern = context.get_ast().alloc<ast::SelfPattern>(by_reference);
+      pattern->slice = self->slice;
+      result = Match<ast::PatternNode *>::ok(pattern);
+    } else {
+      result = parse_pattern();
+    }
 
     if (result.is_error()) return Match<ast::PatternNode *>::fail();
 

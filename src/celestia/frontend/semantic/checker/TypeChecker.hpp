@@ -56,6 +56,7 @@ private:
   TypeId check_implementation(hir::ImplementationDeclaration &node);
   void check_capability_types(hir::CapabilityDeclaration &node);
   void check_implementation_types(hir::ImplementationDeclaration &node);
+  void check_implementation_conformance(hir::ImplementationDeclaration &node);
 
   TypeId check_member_access(hir::MemberAccessExpression &node);
   TypeId get_member_type(TypeId type, std::string_view name);

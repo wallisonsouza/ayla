@@ -233,7 +233,13 @@ private:
 
     case ast::NodeKind::WildcardPattern: return hir_->patterns.add(WildcardPattern{.info = node_info(node)});
 
-    case ast::NodeKind::SelfPattern: return hir_->patterns.add(SelfPattern{.info = node_info(node)});
+    case ast::NodeKind::SelfPattern: {
+      const auto *pattern = static_cast<const ast::SelfPattern *>(node);
+      return hir_->patterns.add(SelfPattern{
+          .info = node_info(pattern),
+          .by_reference = pattern->by_reference,
+      });
+    }
 
     default: return PatternId::invalid();
     }

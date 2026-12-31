@@ -9,7 +9,10 @@
 namespace celestia::ast {
 
 struct SelfPattern : PatternNode {
-  SelfPattern() : PatternNode(NodeKind::SelfPattern) {}
+  bool by_reference = false;
+
+  explicit SelfPattern(bool by_reference = false)
+      : PatternNode(NodeKind::SelfPattern), by_reference(by_reference) {}
 };
 
 struct EnumVariantPattern : PatternNode {
