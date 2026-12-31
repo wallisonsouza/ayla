@@ -93,7 +93,12 @@ struct WildcardPattern {
   NodeInfo info{};
 };
 
-using Pattern = std::variant<NamedPattern, EnumVariantPattern, WildcardPattern>;
+struct SelfPattern {
+  NodeInfo info{};
+  semantic::TypeId type = semantic::TypeId::invalid();
+};
+
+using Pattern = std::variant<NamedPattern, EnumVariantPattern, WildcardPattern, SelfPattern>;
 
 // ============================================================
 // Types
