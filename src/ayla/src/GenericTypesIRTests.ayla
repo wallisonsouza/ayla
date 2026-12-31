@@ -30,8 +30,8 @@ Writable: cap<T> {
     write: fun(self, value: T)
 }
 
-Resettable: cap {
-    reset: fun(self)
+Resettable: cap<T> {
+    reset: fun(self, value: T)
 }
 
 Comparable: cap<T> {
@@ -62,14 +62,14 @@ Box: impl<T> Writable<T> {
     }
 }
 
-Box: impl<Int> Resettable {
-    reset: fun(self) {
-        self.value = 0
+Box: impl<T> Resettable<T> {
+    reset: fun(self, value: T) {
+        self.value = value
     }
 }
 
-Box: impl<Int> Comparable<Int> {
-    equals: fun(&self, other: Int) -> Bool {
+Box: impl<T> Comparable<T> {
+    equals: fun(&self, other: T) -> Bool {
         return self.value == other
     }
 }
@@ -133,7 +133,7 @@ main: fun() -> Int {
     // Specialized capability
     let equal = box.equals(30)
 
-    box.reset()
+    box.reset(0)
 
     let reset_value = box.get()
 
@@ -158,7 +158,7 @@ main: fun() -> Int {
     let bool_box = Box<Bool> { value: true }
 
     // Enum construction and pattern matching
-    //let result = Result<Int, String>::Ok(123)
+    let result = Result<Int, String>::Ok(123)
 
     let result_value = match result {
         Result::Ok(value) => value
