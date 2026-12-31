@@ -238,6 +238,7 @@ private:
       return hir_->patterns.add(SelfPattern{
           .info = node_info(pattern),
           .by_reference = pattern->by_reference,
+          .mutable_receiver = pattern->mutable_receiver,
       });
     }
 
