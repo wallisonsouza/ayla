@@ -49,8 +49,8 @@ private:
 
   TypeId check_variable(hir::VariableDeclaration &node);
   TypeId check_function(hir::FunctionDeclaration &node);
-  TypeId check_struct_type(hir::StructDeclaration &node);
-  TypeId check_enum_type(hir::EnumDeclaration &node);
+  TypeId check_struct(hir::StructDeclaration &node);
+  TypeId check_enum(hir::EnumDeclaration &node);
   TypeId check_module(hir::ModuleDeclaration &node);
   TypeId check_capability(hir::CapabilityDeclaration &node);
   TypeId check_implementation(hir::ImplementationDeclaration &node);

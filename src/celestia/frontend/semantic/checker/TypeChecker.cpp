@@ -74,9 +74,9 @@ void TypeChecker::check_types(const std::vector<hir::DeclId> &declarations) {
           if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
             check_function_type(node);
           } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
-            check_struct_type(node);
+            check_struct(node);
           } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
-            check_enum_type(node);
+            check_enum(node);
           } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
             check_capability_types(node);
           } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
