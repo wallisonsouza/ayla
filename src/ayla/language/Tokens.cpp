@@ -82,6 +82,7 @@ void register_tokens(celestia::LanguageDefinition &def) {
   def.tokens.add(TokenKind::GREATER_EQUAL, ">=", TokenGroup::Operator);
 
   def.tokens.add(TokenKind::NOT, "!", TokenGroup::Operator);
+  def.tokens.add(TokenKind::AMPERSAND, "&", TokenGroup::Operator);
 }
 
 } // namespace ayla::language
