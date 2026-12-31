@@ -324,6 +324,31 @@ struct FunctionVerifier {
       break;
     }
 
+    case InstructionKind::StoreField: {
+      if (instruction.operands.size() != 2 || instruction.result.is_valid()) {
+        error(where + " store_field requires a base and value, and no result");
+        break;
+      }
+      if (!valid_value(instruction.operands[0]) || !valid_value(instruction.operands[1])) break;
+      const auto base_type = module.values.get(instruction.operands[0]).type;
+      if (!valid_type(base_type) || program.get_global().get_type(base_type).kind != TypeKind::Struct) {
+        error(where + " store_field base is not a struct");
+        break;
+      }
+      const auto &type = static_cast<const StructType &>(program.get_global().get_type(base_type));
+      if (!type.module.is_valid() || type.module.index() >= program.module_count() || type.id.index() >= program.get_module(type.module).structs.size()) {
+        error(where + " store_field references an invalid struct declaration");
+        break;
+      }
+      const auto *index = std::get_if<int64_t>(&instruction.data);
+      const auto &fields = program.get_module(type.module).structs.get(type.id).fields;
+      if (!index || *index < 0 || static_cast<size_t>(*index) >= fields.size())
+        error(where + " store_field index is out of range");
+      else if (module.values.get(instruction.operands[1]).type != fields[static_cast<size_t>(*index)].type)
+        error(where + " store_field value type does not match the selected field");
+      break;
+    }
+
     case InstructionKind::Unreachable:
       if (instruction.result.is_valid()) error(where + " unreachable must not define a result");
       if (!instruction.operands.empty()) error(where + " unreachable must not have operands");
