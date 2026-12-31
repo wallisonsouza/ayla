@@ -31,7 +31,8 @@ int AylaApplication::run(const CommandLine &cmd) {
     return 1;
   }
 
-  compiler.require(*user, celestia::compiler::StageId::IRVerify, celestia::compiler::CompilationRules::normal());
+  // Run the complete pipeline, including IR verification and C transpilation.
+  compiler.require(*user, celestia::compiler::StageId::Transpile, celestia::compiler::CompilationRules::normal());
 
   bool has_errors = false;
   for (auto &unit : compiler.environment().units.all()) {
