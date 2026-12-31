@@ -63,7 +63,6 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
       hir_.declarations.get(id));
 }
 
-
 void TypeChecker::check_types(const std::vector<hir::DeclId> &declarations) {
   for (const auto id : declarations) {
     if (!id.is_valid() || hir_.is_invalid(id)) continue;
