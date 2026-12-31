@@ -165,6 +165,7 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
   const TypeId field_type = get_member_type(base_type, node.member.text);
   if (field_type.is_valid()) return field_type;
 
+  TypeId specialized_method_type = TypeId::invalid();
   std::function<const hir::FunctionDeclaration *(const std::vector<hir::DeclId> &)> find_method =
       [&](const std::vector<hir::DeclId> &declarations) -> const hir::FunctionDeclaration * {
     for (const auto declaration_id : declarations) {
@@ -253,8 +254,7 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
           }
           const TypeId result = substitute_generic_type(signature.return_type, generic_parameters, generic_arguments);
           if (!result.is_valid()) return nullptr;
-          // Keep the declaration symbol for lowering; check_call uses the
-          // returned function type to validate arguments and infer the result.
+          specialized_method_type = context.get_env().types.create_function(std::move(parameters), result);
           return function;
         }
       }
@@ -265,7 +265,7 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
   for (const auto root : hir_.root_modules) {
     if (const auto *method = find_method({root})) {
       node.symbol = method->symbol;
-      return method->type;
+      return specialized_method_type.is_valid() ? specialized_method_type : method->type;
     }
   }
 
