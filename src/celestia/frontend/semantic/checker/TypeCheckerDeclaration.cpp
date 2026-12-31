@@ -147,7 +147,7 @@ TypeId TypeChecker::check_struct_type(hir::StructDeclaration &node) {
       diagnostics::report_invalid_type(context, field.info.slice, "duplicate struct field '" + field.name.text + "'");
       return TypeId::invalid();
     }
-    structure.add_member(field.name.text, field_type);
+    structure.add_member(field.name.text, field_type, field.symbol);
     if (field.symbol.is_valid()) env.symbols.get(field.symbol).type = field_type;
   }
 
