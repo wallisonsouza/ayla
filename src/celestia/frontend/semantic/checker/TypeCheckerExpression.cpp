@@ -201,6 +201,10 @@ TypeId TypeChecker::check_pattern(hir::PatternId id, ExpectedType expected) {
               context.get_env().symbols.get(node.symbol).type = type;
           }
           return type;
+        } else if constexpr (std::is_same_v<T, hir::SelfPattern>) {
+          if (!expected.type.is_valid()) return TypeId::invalid();
+          node.type = expected.type;
+          return expected.type;
         } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
           if (!expected.type.is_valid() || node.path.empty()) {
             diagnostics::report_invalid_type(
