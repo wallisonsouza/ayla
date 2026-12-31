@@ -255,6 +255,7 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
           const TypeId result = substitute_generic_type(signature.return_type, generic_parameters, generic_arguments);
           if (!result.is_valid()) return nullptr;
           specialized_method_type = context.get_env().types.create_function(std::move(parameters), result);
+          node.inferred_generic_arguments = generic_arguments;
           return function;
         }
       }
@@ -564,7 +565,10 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
   call_arguments.insert(call_arguments.end(), node.arguments.begin(), node.arguments.end());
 
   const TypeId callee = check_expression(node.callee);
-  if (auto *member = std::get_if<hir::MemberAccessExpression>(&callee_expression)) node.symbol = member->symbol;
+  if (auto *member = std::get_if<hir::MemberAccessExpression>(&callee_expression)) {
+    node.symbol = member->symbol;
+    node.inferred_generic_arguments = member->inferred_generic_arguments;
+  }
   if (!callee.is_valid()) return TypeId::invalid();
 
   auto &types = context.get_env().types;
@@ -662,7 +666,8 @@ TypeId TypeChecker::check_call(hir::CallExpression &node) {
       }
     }
     node.inferred_generic_arguments = generic_arguments;
-  } else if (!std::holds_alternative<hir::GenericApplicationExpression>(callee_expression)) {
+  } else if (!std::holds_alternative<hir::GenericApplicationExpression>(callee_expression) &&
+             !std::holds_alternative<hir::MemberAccessExpression>(callee_expression)) {
     node.inferred_generic_arguments.clear();
   }
 
