@@ -42,6 +42,7 @@ const char *instruction_kind_name(ir::InstructionKind kind) {
   case ir::InstructionKind::GetEnumTag: return "get_enum_tag";
   case ir::InstructionKind::ExtractEnumPayload: return "extract_enum_payload";
   case ir::InstructionKind::ExtractField: return "extract_field";
+  case ir::InstructionKind::StoreField: return "store_field";
   case ir::InstructionKind::Branch: return "branch";
   case ir::InstructionKind::ConditionalBranch: return "cond_branch";
   case ir::InstructionKind::Unreachable: return "unreachable";
@@ -245,7 +246,7 @@ void IRDumper::dump_instruction(const ir::IRGlobalContext &global, const ir::IRM
       out << " payload#" << *index;
   }
 
-  if (instruction.kind == ir::InstructionKind::ExtractField) {
+  if (instruction.kind == ir::InstructionKind::ExtractField || instruction.kind == ir::InstructionKind::StoreField) {
     if (const auto *index=std::get_if<int64_t>(&instruction.data)) out << " field#" << *index;
   }
 
