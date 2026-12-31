@@ -95,6 +95,7 @@ struct WildcardPattern {
 
 struct SelfPattern {
   NodeInfo info{};
+  semantic::SymbolId symbol = semantic::SymbolId::invalid();
   semantic::TypeId type = semantic::TypeId::invalid();
 };
 

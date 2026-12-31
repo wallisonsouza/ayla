@@ -17,6 +17,8 @@ void SymbolCollector::collect_pattern(hir::PatternId id, SymbolKind kind) {
         } else if constexpr (std::is_same_v<T, hir::EnumVariantPattern>) {
           // The variant name is a reference, not a new binding.
           for (const auto argument : node.arguments) collect_pattern(argument, SymbolKind::Variable);
+        } else if constexpr (std::is_same_v<T, hir::SelfPattern>) {
+          node.symbol = declare_symbol("self", SymbolKind::Parameter, false, node.info.slice);
         }
       },
       pattern);

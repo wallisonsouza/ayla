@@ -21,6 +21,8 @@ void Resolver::resolve_pattern(hir::PatternId id) {
           // type. At this stage only resolve nested binding patterns.
           for (const auto argument : node.arguments)
             resolve_pattern(argument);
+        } else if constexpr (std::is_same_v<T, hir::SelfPattern>) {
+          set_owner(node.symbol);
         }
       },
       pattern);
