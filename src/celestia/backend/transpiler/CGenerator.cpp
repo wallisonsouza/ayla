@@ -186,7 +186,9 @@ void CGenerator::generate_struct(ir::ModuleId module, const ir::Struct &structur
 void CGenerator::generate_enum(const ir::EnumType &enumeration) {
   const auto name = enum_name(enumeration.module, enumeration.name);
   out << "struct " << name << " {\n  int32_t tag;\n";
-  if (!enumeration.variants.empty()) {
+  const bool has_payload = std::any_of(enumeration.variants.begin(), enumeration.variants.end(),
+                                       [](const ir::EnumVariant &variant) { return !variant.payload.empty(); });
+  if (has_payload) {
     out << "  union {\n";
     for (std::size_t i = 0; i < enumeration.variants.size(); ++i) {
       const auto &variant = enumeration.variants[i];
@@ -281,6 +283,7 @@ void CGenerator::generate_function(ir::ModuleId module_id, const ir::Function &f
   for (auto block_id : function.blocks) {
     if (!block_id.is_valid()) continue;
     const auto &block = module.blocks.get(block_id);
+    current_block_ = block.id;
     out << "bb" << block.id.index() << ":;\n";
     for (auto instruction_id : block.instructions) {
       if (instruction_id.is_valid()) generate_instruction(module_id, module.instructions.get(instruction_id));
@@ -312,10 +315,12 @@ void CGenerator::generate_enum_payload_extract(ir::ModuleId module_id, const ir:
   const auto &enumeration = static_cast<const ir::EnumType &>(program.get_global().get_type(enum_type_id));
   const auto payload_index = std::get_if<int64_t>(&instruction.data);
   if (!payload_index || *payload_index < 0) return;
+  const auto result_type = module.values.get(instruction.result).type;
   out << "  switch (" << value_name(instruction.operands[1]) << ") {\n";
   for (std::size_t i = 0; i < enumeration.variants.size(); ++i) {
     const auto &variant = enumeration.variants[i];
-    if (static_cast<std::size_t>(*payload_index) >= variant.payload.size()) continue;
+    if (static_cast<std::size_t>(*payload_index) >= variant.payload.size() ||
+        variant.payload[static_cast<std::size_t>(*payload_index)] != result_type) continue;
     out << "  case " << i << ": " << value_name(instruction.result) << " = "
         << value_name(instruction.operands[0]) << ".payload.v" << i << "._" << *payload_index << "; break;\n";
   }
@@ -405,17 +410,15 @@ void CGenerator::generate_instruction(ir::ModuleId module_id, const ir::Instruct
     generate_enum_payload_extract(module_id, instruction);
     break;
   case ir::InstructionKind::Branch:
-    out << "  _ayla_pred = " << (instruction.true_target.is_valid() ? "bb" + std::to_string(instruction.id.index()) : "-1") << ";\n";
-    if (instruction.true_target.is_valid()) {
-      // The predecessor is the current basic block, recovered from the target
-      // instruction's owning block by the caller's block traversal below.
+    out << "  _ayla_pred = " << (current_block_.is_valid() ? std::to_string(current_block_.index()) : "-1") << ";\n";
+    if (instruction.true_target.is_valid())
       out << "  goto bb" << instruction.true_target.index() << ";\n";
-    }
     break;
   case ir::InstructionKind::ConditionalBranch:
     if (instruction.true_target.is_valid() && instruction.false_target.is_valid()) {
-      out << "  _ayla_pred = -1; if (" << operand(0) << ") goto bb" << instruction.true_target.index()
-          << "; else goto bb" << instruction.false_target.index() << ";\n";
+      out << "  if (" << operand(0) << ") { _ayla_pred = " << current_block_.index()
+          << "; goto bb" << instruction.true_target.index() << "; } else { _ayla_pred = "
+          << current_block_.index() << "; goto bb" << instruction.false_target.index() << "; }\n";
     }
     break;
   case ir::InstructionKind::Phi:
