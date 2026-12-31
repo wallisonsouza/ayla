@@ -61,7 +61,7 @@ Match<std::vector<ast::FunctionDeclaration *>> Parser::parse_impl_members() {
 
     tokens.skip_trivia();
 
-    auto function_result = parse_function_declaration(member_name, {}, true);
+    auto function_result = parse_function_declaration(member_name, {}, true, true);
 
     if (function_result.is_error() || function_result.is_no_match()) {
       parser::diagnostics::report_expected(context, TokenKind::FUN_KEYWORD);

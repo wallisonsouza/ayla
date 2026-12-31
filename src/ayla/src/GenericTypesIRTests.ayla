@@ -9,9 +9,10 @@ Movable: cap {
 
 Player: impl Movable {
     move: fun(self) {
+        self.x
     }
 }
 
 main: fun() {
-    player = Player { x: 10, y: 20 }
+   let player = Player { x: 10, y: 20 }
 }
