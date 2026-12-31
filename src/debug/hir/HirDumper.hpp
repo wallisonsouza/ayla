@@ -122,6 +122,8 @@ private:
         for (auto a : n.arguments) {
           dump_pattern(env, p, a, d + 1);
         }
+      } else if constexpr (std::is_same_v<T, hir::SelfPattern>) {
+        line(d, "SelfPattern [type=" + type(env, n.type) + "]");
       } else {
         line(d, "WildcardPattern");
       }
