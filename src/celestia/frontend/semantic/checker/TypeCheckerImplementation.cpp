@@ -209,10 +209,8 @@ void TypeChecker::check_implementation_conformance(hir::ImplementationDeclaratio
       continue;
     }
 
-    bool parameters_match = true;
     for (std::size_t i = 1; i < required_type->params.size(); ++i) {
       if (!is_same_type(required_type->params[i], actual_type->params[i])) {
-        parameters_match = false;
         const SourceSlice parameter_slice =
             i < actual->parameters.size()
                 ? std::visit([](const auto &pattern) { return pattern.info.slice; },
