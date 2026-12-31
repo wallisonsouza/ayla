@@ -107,6 +107,7 @@ struct GenericInstanceType : Type {
 struct StructMember {
   std::string name;
   TypeId type;
+  SymbolId symbol = SymbolId::invalid();
 };
 
 
@@ -144,11 +145,11 @@ struct StructType : Type {
     return members[it->second].type;
   }
 
-  void add_member(std::string name, TypeId type) {
+  void add_member(std::string name, TypeId type, SymbolId symbol = SymbolId::invalid()) {
 
     const size_t index = members.size();
 
-    members.push_back({std::move(name), type});
+    members.push_back({std::move(name), type, symbol});
 
     member_lookup.emplace(members[index].name, index);
   }
