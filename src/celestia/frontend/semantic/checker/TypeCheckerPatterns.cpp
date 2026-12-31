@@ -43,7 +43,7 @@ TypeId TypeChecker::check_self_pattern(hir::SelfPattern &node, ExpectedType expe
   if (!expected.type.is_valid()) {
     diagnostics::report_invalid_type(
         context, node.info.slice,
-        "cannot determine the type of 'self' outside an implementation receiver");
+        "cannot determine the type of 'self' outside a capability or implementation receiver");
     return TypeId::invalid();
   }
 
