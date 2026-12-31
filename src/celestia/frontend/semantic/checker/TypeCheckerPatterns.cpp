@@ -48,6 +48,13 @@ TypeId TypeChecker::check_self_pattern(hir::SelfPattern &node, ExpectedType expe
   }
 
   node.type = expected.type;
+
+  // SelfPattern owns the receiver binding collected by the symbol collector.
+  // Propagate the implementation target type to that symbol so expressions
+  // such as self.field can be checked against the target struct.
+  if (node.symbol.is_valid())
+    context.get_env().symbols.get(node.symbol).type = expected.type;
+
   return expected.type;
 }
 
