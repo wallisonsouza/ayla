@@ -45,6 +45,10 @@ bool TypeChecker::is_capability_type(TypeId id) const {
 }
 
 void TypeChecker::check_implementation_types(hir::ImplementationDeclaration &node) {
+  // Generic parameters belong to the implementation scope and must be
+  // registered before resolving its target, capability, and member signatures.
+  if (!register_generic_parameters(node.generic_parameters, node.info.slice)) return;
+
   const TypeId target_type = resolve_type(node.target);
   if (node.capability.is_valid()) {
     const TypeId capability_type = resolve_type(node.capability);
