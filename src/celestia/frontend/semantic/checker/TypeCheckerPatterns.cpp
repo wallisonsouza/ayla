@@ -4,6 +4,7 @@
 #include "celestia/frontend/semantic/types/type.hpp"
 
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace celestia::semantic {
