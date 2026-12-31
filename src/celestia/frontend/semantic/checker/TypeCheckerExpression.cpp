@@ -173,12 +173,89 @@ TypeId TypeChecker::check_member_access(hir::MemberAccessExpression &node) {
       if (const auto *module = std::get_if<hir::ModuleDeclaration>(&declaration)) {
         if (const auto *found = find_method(module->declarations)) return found;
       } else if (const auto *implementation = std::get_if<hir::ImplementationDeclaration>(&declaration)) {
-        const TypeId target = resolve_type(implementation->target);
-        if (!target.is_valid() || !is_same_type(target, base_type)) continue;
+        TypeId target = resolve_type(implementation->target);
+        std::vector<TypeId> generic_parameters;
+        std::vector<TypeId> generic_arguments;
+        if (target.is_valid() && !implementation->generic_parameters.empty()) {
+          const auto &target_base = context.get_env().types.get(target);
+          if (target_base.kind == TypeKind::GenericDefinition) {
+            for (const auto &parameter : implementation->generic_parameters)
+              generic_parameters.push_back(parameter.type);
+            target = context.get_env().types.get_or_create_generic_instance(target, generic_parameters);
+          }
+        }
+        if (!target.is_valid()) continue;
+
+        // Match open generic implementation targets (Box<T>) with concrete
+        // receiver types (Box<Int>) and retain the inferred substitution.
+        if (!is_same_type(target, base_type)) {
+          const auto &target_type = context.get_env().types.get(target);
+          const auto &receiver_type = context.get_env().types.get(base_type);
+          if (generic_parameters.empty() ||
+              target_type.kind != TypeKind::GenericInstance ||
+              receiver_type.kind != TypeKind::GenericInstance) continue;
+          const auto &pattern = static_cast<const GenericInstanceType &>(target_type);
+          const auto &concrete = static_cast<const GenericInstanceType &>(receiver_type);
+          if (pattern.constructor != concrete.constructor ||
+              pattern.arguments.size() != concrete.arguments.size()) continue;
+          generic_arguments.assign(generic_parameters.size(), TypeId::invalid());
+          auto infer = [&](auto &&self, TypeId expected, TypeId actual) -> bool {
+            for (std::size_t i = 0; i < generic_parameters.size(); ++i) {
+              if (expected != generic_parameters[i]) continue;
+              if (!generic_arguments[i].is_valid()) { generic_arguments[i] = actual; return true; }
+              return is_same_type(generic_arguments[i], actual);
+            }
+            const auto &expected_type = context.get_env().types.get(expected);
+            if (expected_type.kind == TypeKind::GenericInstance) {
+              const auto &expected_instance = static_cast<const GenericInstanceType &>(expected_type);
+              const auto &actual_type = context.get_env().types.get(actual);
+              if (actual_type.kind != TypeKind::GenericInstance) return false;
+              const auto &actual_instance = static_cast<const GenericInstanceType &>(actual_type);
+              if (expected_instance.constructor != actual_instance.constructor ||
+                  expected_instance.arguments.size() != actual_instance.arguments.size()) return false;
+              for (std::size_t i = 0; i < expected_instance.arguments.size(); ++i)
+                if (!self(self, expected_instance.arguments[i], actual_instance.arguments[i])) return false;
+              return true;
+            }
+            return is_same_type(expected, actual);
+          };
+          bool matches = true;
+          for (std::size_t i = 0; i < pattern.arguments.size(); ++i)
+            if (!infer(infer, pattern.arguments[i], concrete.arguments[i])) { matches = false; break; }
+          if (!matches) continue;
+          for (const auto argument : generic_arguments)
+            if (!argument.is_valid()) { matches = false; break; }
+          if (!matches) continue;
+        } else if (!generic_parameters.empty()) {
+          // A concrete type can still be matched when all generic parameters
+          // are unused in the target only if no substitution is needed.
+          generic_arguments = generic_parameters;
+        }
+
         for (const auto member_id : implementation->members) {
           if (!member_id.is_valid()) continue;
           const auto *function = std::get_if<hir::FunctionDeclaration>(&hir_.declarations.get(member_id));
-          if (function && function->name.text == node.member.text) return function;
+          if (!function || function->name.text != node.member.text) continue;
+          if (generic_parameters.empty()) return function;
+
+          TypeId function_definition = function->type;
+          const auto &declared = context.get_env().types.get(function_definition);
+          if (declared.kind == TypeKind::GenericDefinition)
+            function_definition = static_cast<const GenericDeclarationType &>(declared).definition;
+          if (!function_definition.is_valid() ||
+              context.get_env().types.get(function_definition).kind != TypeKind::Function) return nullptr;
+          const auto &signature = static_cast<const FunctionType &>(context.get_env().types.get(function_definition));
+          std::vector<TypeId> parameters;
+          for (const auto parameter : signature.params) {
+            const TypeId specialized = substitute_generic_type(parameter, generic_parameters, generic_arguments);
+            if (!specialized.is_valid()) return nullptr;
+            parameters.push_back(specialized);
+          }
+          const TypeId result = substitute_generic_type(signature.return_type, generic_parameters, generic_arguments);
+          if (!result.is_valid()) return nullptr;
+          // Keep the declaration symbol for lowering; check_call uses the
+          // returned function type to validate arguments and infer the result.
+          return function;
         }
       }
     }
