@@ -10,7 +10,18 @@
 namespace celestia::semantic {
 
 TypeId TypeChecker::check_implementation(hir::ImplementationDeclaration &node) {
-  const TypeId target_type = resolve_type(node.target);
+  TypeId target_type = resolve_type(node.target);
+  // In "Box: impl<T>", the target names the generic definition while the
+  // implementation receiver is Box<T>. Build that open generic instance.
+  if (target_type.is_valid() && !node.generic_parameters.empty()) {
+    const auto &base = context.get_env().types.get(target_type);
+    if (base.kind == TypeKind::GenericDefinition) {
+      std::vector<TypeId> arguments;
+      arguments.reserve(node.generic_parameters.size());
+      for (const auto &parameter : node.generic_parameters) arguments.push_back(parameter.type);
+      target_type = context.get_env().types.get_or_create_generic_instance(target_type, arguments);
+    }
+  }
 
   if (target_type.is_valid()) self_type_stack.push_back(target_type);
   for (const auto member : node.members) check_declaration(member);
@@ -49,7 +60,17 @@ void TypeChecker::check_implementation_types(hir::ImplementationDeclaration &nod
   // registered before resolving its target, capability, and member signatures.
   if (!register_generic_parameters(node.generic_parameters, node.info.slice)) return;
 
-  const TypeId target_type = resolve_type(node.target);
+  TypeId target_type = resolve_type(node.target);
+  // Resolve the target as Box<T>, not the unspecialized Box constructor.
+  if (target_type.is_valid() && !node.generic_parameters.empty()) {
+    const auto &base = context.get_env().types.get(target_type);
+    if (base.kind == TypeKind::GenericDefinition) {
+      std::vector<TypeId> arguments;
+      arguments.reserve(node.generic_parameters.size());
+      for (const auto &parameter : node.generic_parameters) arguments.push_back(parameter.type);
+      target_type = context.get_env().types.get_or_create_generic_instance(target_type, arguments);
+    }
+  }
   if (node.capability.is_valid()) {
     const TypeId capability_type = resolve_type(node.capability);
     if (capability_type.is_valid() && !is_capability_type(capability_type)) {
@@ -213,8 +234,32 @@ void TypeChecker::check_implementation_conformance(hir::ImplementationDeclaratio
       continue;
     }
 
+    // A generic capability declaration has its own parameter identities.
+    // Substitute Container<Tcap> with the arguments used by this impl before
+    // comparing its method signatures against the implementation's Timpl.
+    std::vector<TypeId> capability_parameters;
+    std::vector<TypeId> capability_arguments;
+    const TypeId capability_type_id = resolve_type(node.capability);
+    if (capability_type_id.is_valid()) {
+      const auto &capability_instance_type = context.get_env().types.get(capability_type_id);
+      if (capability_instance_type.kind == TypeKind::GenericInstance) {
+        const auto &instance = static_cast<const GenericInstanceType &>(capability_instance_type);
+        const auto &constructor_type = context.get_env().types.get(instance.constructor);
+        if (constructor_type.kind == TypeKind::GenericDefinition) {
+          capability_parameters = static_cast<const GenericDeclarationType &>(constructor_type).parameters;
+          capability_arguments = instance.arguments;
+        }
+      }
+    }
+    auto specialize_required = [&](TypeId type) {
+      return capability_parameters.empty()
+          ? type
+          : substitute_generic_type(type, capability_parameters, capability_arguments);
+    };
+
     for (std::size_t i = 1; i < required_type->params.size(); ++i) {
-      if (!is_same_type(required_type->params[i], actual_type->params[i])) {
+      const TypeId required_parameter = specialize_required(required_type->params[i]);
+      if (!required_parameter.is_valid() || !is_same_type(required_parameter, actual_type->params[i])) {
         const SourceSlice parameter_slice =
             i < actual->parameters.size()
                 ? std::visit([](const auto &pattern) { return pattern.info.slice; },
@@ -229,9 +274,9 @@ void TypeChecker::check_implementation_conformance(hir::ImplementationDeclaratio
     }
 
     const TypeId required_return =
-        required_type->return_type.is_valid()
+        specialize_required(required_type->return_type.is_valid()
             ? required_type->return_type
-            : context.get_env().builtins.void_type;
+            : context.get_env().builtins.void_type);
     const TypeId actual_return =
         actual_type->return_type.is_valid()
             ? actual_type->return_type
