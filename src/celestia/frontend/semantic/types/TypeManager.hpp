@@ -96,6 +96,13 @@ public:
     return id;
   }
 
+  // Creates an independent Self type. A capability symbol already owns its
+  // CapabilityType, so its receiver placeholder must not share types_by_symbol.
+  TypeId create_generic_parameter(SymbolId symbol) {
+    if (!symbol.is_valid()) return TypeId::invalid();
+    return insert(arena.alloc<GenericParameterType>(symbol));
+  }
+
   TypeId get_or_create_generic(SymbolId symbol, size_t arity) {
     auto it = types_by_symbol.find(symbol);
 
