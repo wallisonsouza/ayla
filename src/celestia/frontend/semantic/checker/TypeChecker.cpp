@@ -47,7 +47,14 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
         } else if constexpr (std::is_same_v<T, hir::ImportDeclaration>) {
           return context.get_env().builtins.void_type;
         } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
+          // A capability receiver is an abstract Self type. Reuse the
+          // capability symbol as the identity of this generic parameter.
+          const TypeId self_type = node.symbol.is_valid()
+              ? context.get_env().types.get_or_create_generic_parameter(node.symbol)
+              : TypeId::invalid();
+          if (self_type.is_valid()) implementation_target_stack.push_back(self_type);
           for (auto member : node.members) check_declaration(member);
+          if (self_type.is_valid()) implementation_target_stack.pop_back();
           return context.get_env().builtins.void_type;
         } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
           const TypeId target_type = resolve_type(node.target);
@@ -80,7 +87,13 @@ void TypeChecker::check_types(const std::vector<hir::DeclId> &declarations) {
           } else if constexpr (std::is_same_v<T, hir::EnumDeclaration>) {
             check_enum_type(node);
           } else if constexpr (std::is_same_v<T, hir::CapabilityDeclaration>) {
+            // Signatures declared in a capability use its abstract Self type.
+            const TypeId self_type = node.symbol.is_valid()
+                ? context.get_env().types.get_or_create_generic_parameter(node.symbol)
+                : TypeId::invalid();
+            if (self_type.is_valid()) implementation_target_stack.push_back(self_type);
             check_types(node.members);
+            if (self_type.is_valid()) implementation_target_stack.pop_back();
           } else if constexpr (std::is_same_v<T, hir::ImplementationDeclaration>) {
             const TypeId target_type = resolve_type(node.target);
             resolve_type(node.capability);
