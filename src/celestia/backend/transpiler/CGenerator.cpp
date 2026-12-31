@@ -134,35 +134,44 @@ void CGenerator::collect_type(ir::TypeId id, std::unordered_set<ir::TypeId> &see
 }
 
 void CGenerator::generate_type_declarations(const std::vector<ir::TypeId> &types) {
-  // Forward declarations allow mutually-referential structs and enums.
-  for (auto id : types) {
-    const auto &type = program.get_global().get_type(id);
-    if (type.kind == ir::TypeKind::Struct) {
-      const auto &s = static_cast<const ir::StructType &>(type);
-      out << "typedef struct " << struct_name(s.module, s.id) << " " << struct_name(s.module, s.id) << ";\n";
-    } else if (type.kind == ir::TypeKind::Enum) {
-      const auto &e = static_cast<const ir::EnumType &>(type);
-      out << "typedef struct " << enum_name(e.module, e.name) << " " << enum_name(e.module, e.name) << ";\n";
+  // Forward declarations allow cross-module and mutually-referential types.
+  std::unordered_set<std::string> forward_declared;
+  for (const auto &module_ptr : program.get_modules()) {
+    if (!module_ptr) continue;
+    for (const auto &structure : module_ptr->structs) {
+      const auto name = struct_name(module_ptr->id, structure.id);
+      if (forward_declared.insert(name).second)
+        out << "typedef struct " << name << " " << name << ";\\n";
     }
   }
-  out << "\n";
+  for (auto id : types) {
+    const auto &type = program.get_global().get_type(id);
+    if (type.kind == ir::TypeKind::Enum) {
+      const auto &enumeration = static_cast<const ir::EnumType &>(type);
+      const auto name = enum_name(enumeration.module, enumeration.name);
+      if (forward_declared.insert(name).second)
+        out << "typedef struct " << name << " " << name << ";\\n";
+    }
+  }
+  out << "\\n";
 
   std::unordered_set<std::string> emitted;
-  for (auto id : types) {
-    const auto &type = program.get_global().get_type(id);
-    if (type.kind == ir::TypeKind::Struct) {
-      const auto &s = static_cast<const ir::StructType &>(type);
-      const auto key = struct_name(s.module, s.id);
-      if (!emitted.insert(key).second) continue;
-      generate_struct(s.module, program.get_module(s.module).structs.get(s.id));
-    } else if (type.kind == ir::TypeKind::Enum) {
-      const auto &e = static_cast<const ir::EnumType &>(type);
-      const auto key = enum_name(e.module, e.name);
-      if (!emitted.insert(key).second) continue;
-      generate_enum(e);
+  for (const auto &module_ptr : program.get_modules()) {
+    if (!module_ptr) continue;
+    for (const auto &structure : module_ptr->structs) {
+      const auto name = struct_name(module_ptr->id, structure.id);
+      if (emitted.insert(name).second) generate_struct(module_ptr->id, structure);
     }
   }
-  out << "\n";
+  for (auto id : types) {
+    const auto &type = program.get_global().get_type(id);
+    if (type.kind == ir::TypeKind::Enum) {
+      const auto &enumeration = static_cast<const ir::EnumType &>(type);
+      const auto name = enum_name(enumeration.module, enumeration.name);
+      if (emitted.insert(name).second) generate_enum(enumeration);
+    }
+  }
+  out << "\\n";
 }
 
 void CGenerator::generate_struct(ir::ModuleId module, const ir::Struct &structure) {
