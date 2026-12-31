@@ -159,13 +159,87 @@ void TypeChecker::check_implementation_conformance(hir::ImplementationDeclaratio
       return self->by_reference ? 2 : 1;
     };
 
+    const auto receiver_slice = [](const hir::FunctionDeclaration &function,
+                                    const hir::HIR &hir) {
+      if (function.parameters.empty()) return function.info.slice;
+      return std::visit([](const auto &pattern) { return pattern.info.slice; },
+                        hir.patterns.get(function.parameters.front()));
+    };
+
     if (receiver_mode(*required) != receiver_mode(*actual)) {
       diagnostics::report_invalid_type(
-          context, actual->parameters.empty() ? actual->info.slice
-                                              : std::visit([](const auto &p) { return p.info.slice; },
-                                                           hir_.patterns.get(actual->parameters.front())),
+          context, receiver_slice(*actual, hir_),
           "method '" + required->name.text +
               "' has an incompatible receiver; capability and implementation must use the same self mode");
+      continue;
+    }
+
+    // Compare the resolved semantic signatures, not the source spelling of
+    // parameter names or type expressions. The receiver is intentionally
+    // excluded: capability Self and the implementation target are different
+    // TypeIds, but represent the same receiver contract.
+    const auto get_function_type = [&](const hir::FunctionDeclaration &function)
+        -> const FunctionType * {
+      if (!function.type.is_valid()) return nullptr;
+      TypeId type_id = function.type;
+      const auto &declared_type = context.get_env().types.get(type_id);
+      if (declared_type.kind == TypeKind::GenericDefinition)
+        type_id = static_cast<const GenericDeclarationType &>(declared_type).definition;
+      if (!type_id.is_valid()) return nullptr;
+      const auto &resolved_type = context.get_env().types.get(type_id);
+      if (resolved_type.kind != TypeKind::Function) return nullptr;
+      return &static_cast<const FunctionType &>(resolved_type);
+    };
+
+    const auto *required_type = get_function_type(*required);
+    const auto *actual_type = get_function_type(*actual);
+    if (!required_type || !actual_type) {
+      diagnostics::report_invalid_type(
+          context, actual->info.slice,
+          "cannot verify the resolved signature of capability method '" +
+              required->name.text + "'");
+      continue;
+    }
+
+    if (required_type->params.size() != actual_type->params.size()) {
+      diagnostics::report_invalid_type(
+          context, actual->info.slice,
+          "method '" + required->name.text +
+              "' has an incompatible number of resolved parameter types");
+      continue;
+    }
+
+    bool parameters_match = true;
+    for (std::size_t i = 1; i < required_type->params.size(); ++i) {
+      if (!is_same_type(required_type->params[i], actual_type->params[i])) {
+        parameters_match = false;
+        const SourceSlice parameter_slice =
+            i < actual->parameters.size()
+                ? std::visit([](const auto &pattern) { return pattern.info.slice; },
+                             hir_.patterns.get(actual->parameters[i]))
+                : actual->info.slice;
+        diagnostics::report_invalid_type(
+            context, parameter_slice,
+            "parameter " + std::to_string(i) + " of method '" +
+                required->name.text +
+                "' has a type incompatible with its capability declaration");
+      }
+    }
+
+    const TypeId required_return =
+        required_type->return_type.is_valid()
+            ? required_type->return_type
+            : context.get_env().builtins.void_type;
+    const TypeId actual_return =
+        actual_type->return_type.is_valid()
+            ? actual_type->return_type
+            : context.get_env().builtins.void_type;
+
+    if (!is_same_type(required_return, actual_return)) {
+      diagnostics::report_invalid_type(
+          context, actual->info.slice,
+          "method '" + required->name.text +
+              "' has a return type incompatible with its capability declaration");
     }
   }
 }
