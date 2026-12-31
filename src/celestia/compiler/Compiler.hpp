@@ -44,6 +44,8 @@ public:
   const std::vector<std::string> &ir_verification_errors() const {
     return ir_verification_errors_;
   }
+  bool c_transpilation_done() const { return c_transpilation_done_; }
+  void mark_c_transpilation_done() { c_transpilation_done_ = true; }
 
 private:
   CompilerEnvironment environment_;
@@ -53,6 +55,7 @@ private:
   std::unordered_map<uint32_t, celestia::ir::ModuleId> ir_modules_;
   std::unordered_map<celestia::semantic::SymbolId, IRFunctionReference> ir_functions_;
   std::vector<std::string> ir_verification_errors_;
+  bool c_transpilation_done_ = false;
 
   celestia::module::ModuleLoader module_loader_;
 
