@@ -1,32 +1,320 @@
-Player: struct {
-    x: Int
-    y: Int
+
+// CapabilityConformanceNegativeTests.ayla
+//
+// Todos os casos deste arquivo devem produzir erros.
+// Cada caso testa uma violação de conformidade entre cap e impl.
+
+// ============================================================
+// 1. RECEIVER
+// ============================================================
+
+// ERROR: capability exige &self, implementação declara self.
+ReceiverValueMismatch: struct {}
+
+ReceiverValueCapability: cap {
+    move: fun(&self) -> Int
 }
 
-Movable: cap {
-    move: fun(self) -> Int
-    move_by: fun(self, amount: Int) -> Int
-}
-
-Player: impl Movable {
+ReceiverValueMismatch: impl ReceiverValueCapability {
     move: fun(self) -> Int {
-        return self.x
-    }
-
-    move_by: fun(self, amount: Int) -> Int {
-        return self.x + amount
+        return 0
     }
 }
 
-main: fun() {
-    let player = Player { x: 10, y: 20 }
+// ERROR: capability exige self, implementação declara &self.
+ReceiverReferenceMismatch: struct {}
 
-    // Test 1: method call with only the implicit receiver.
-    let total = player.move()
+ReceiverReferenceCapability: cap {
+    move: fun(self) -> Int
+}
 
-    // Test 2: receiver followed by an explicit argument.
-    let moved = player.move_by(5)
+ReceiverReferenceMismatch: impl ReceiverReferenceCapability {
+    move: fun(&self) -> Int {
+        return 0
+    }
+}
 
-    // Test 3: multiple calls on the same receiver.
-    let another = player.move_by(15)
+// ============================================================
+// 2. QUANTIDADE DE PARÂMETROS
+// ============================================================
+
+// ERROR: parâmetro obrigatório ausente.
+MissingParameter: struct {}
+
+MissingParameterCap: cap {
+    calculate: fun(self, a: Int, b: Int) -> Int
+}
+
+MissingParameter: impl MissingParameterCap {
+    calculate: fun(self, a: Int) -> Int {
+        return a
+    }
+}
+
+// ERROR: parâmetro adicional.
+ExtraParameter: struct {}
+
+ExtraParameterCap: cap {
+    calculate: fun(self, a: Int) -> Int
+}
+
+ExtraParameter: impl ExtraParameterCap {
+    calculate: fun(self, a: Int, b: Int) -> Int {
+        return a
+    }
+}
+
+// ============================================================
+// 3. TIPOS DOS PARÂMETROS
+// ============================================================
+
+// ERROR: tipo do parâmetro incompatível.
+ParameterTypeMismatch: struct {}
+
+ParameterTypeCap: cap {
+    calculate: fun(self, value: Int) -> Int
+}
+
+ParameterTypeMismatch: impl ParameterTypeCap {
+    calculate: fun(self, value: String) -> Int {
+        return 0
+    }
+}
+
+// ERROR: tipos dos parâmetros invertidos.
+ParameterOrderMismatch: struct {}
+
+ParameterOrderCap: cap {
+    calculate: fun(self, a: Int, b: String) -> Int
+}
+
+ParameterOrderMismatch: impl ParameterOrderCap {
+    calculate: fun(self, a: String, b: Int) -> Int {
+        return 0
+    }
+}
+
+// ERROR: segundo parâmetro incompatível.
+SecondParameterMismatch: struct {}
+
+SecondParameterCap: cap {
+    calculate: fun(self, a: Int, b: Bool) -> Int
+}
+
+SecondParameterMismatch: impl SecondParameterCap {
+    calculate: fun(self, a: Int, b: String) -> Int {
+        return 0
+    }
+}
+
+// ============================================================
+// 4. TIPOS DE RETORNO
+// ============================================================
+
+// ERROR: retorno Int na capability e String na implementação.
+ReturnTypeMismatch: struct {}
+
+ReturnTypeCap: cap {
+    calculate: fun(self) -> Int
+}
+
+ReturnTypeMismatch: impl ReturnTypeCap {
+    calculate: fun(self) -> String {
+        return "hello"
+    }
+}
+
+// ERROR: capability exige retorno Int, implementação retorna void.
+ReturnValueToVoidMismatch: struct {}
+
+ReturnValueToVoidCap: cap {
+    calculate: fun(self) -> Int
+}
+
+ReturnValueToVoidMismatch: impl ReturnValueToVoidCap {
+    calculate: fun(self) {
+        return
+    }
+}
+
+// ERROR: capability exige void, implementação retorna Int.
+ReturnVoidToValueMismatch: struct {}
+
+ReturnVoidToValueCap: cap {
+    reset: fun(self)
+}
+
+ReturnVoidToValueMismatch: impl ReturnVoidToValueCap {
+    reset: fun(self) -> Int {
+        return 0
+    }
+}
+
+// ============================================================
+// 5. MÉTODOS OBRIGATÓRIOS
+// ============================================================
+
+// ERROR: método stop não implementado.
+MissingMethod: struct {}
+
+MissingMethodCap: cap {
+    move: fun(self) -> Int
+    stop: fun(self) -> Int
+}
+
+MissingMethod: impl MissingMethodCap {
+    move: fun(self) -> Int {
+        return 0
+    }
+}
+
+// ERROR: nome do método não corresponde ao declarado.
+WrongMethodName: struct {}
+
+WrongMethodNameCap: cap {
+    move: fun(self) -> Int
+}
+
+WrongMethodName: impl WrongMethodNameCap {
+    walk: fun(self) -> Int {
+        return 0
+    }
+}
+
+// ============================================================
+// 6. TIPOS COMPOSTOS
+// ============================================================
+
+// ERROR: Position esperado, Velocity recebido.
+Position: struct {
+    x: Int
+}
+
+Velocity: struct {
+    x: Int
+}
+
+CompositeParameterMismatch: struct {}
+
+CompositeParameterCap: cap {
+    update: fun(self, position: Position) -> Int
+}
+
+CompositeParameterMismatch: impl CompositeParameterCap {
+    update: fun(self, position: Velocity) -> Int {
+        return position.x
+    }
+}
+
+// ============================================================
+// 7. ENUM COMO PARÂMETRO
+// ============================================================
+
+// ERROR: enum incompatível.
+Status: enum {
+    Active
+    Inactive
+}
+
+OtherStatus: enum {
+    Enabled
+    Disabled
+}
+
+EnumParameterMismatch: struct {}
+
+EnumParameterCap: cap {
+    set_status: fun(self, status: Status)
+}
+
+EnumParameterMismatch: impl EnumParameterCap {
+    set_status: fun(self, status: OtherStatus) {
+    }
+}
+
+// ============================================================
+// 8. GENERICS
+// ============================================================
+
+// ERROR: Box<Int> esperado, Box<String> recebido.
+Box: struct<T> {
+    value: T
+}
+
+GenericParameterMismatch: struct {}
+
+GenericParameterCap: cap {
+    process: fun(self, value: Box<Int>) -> Int
+}
+
+GenericParameterMismatch: impl GenericParameterCap {
+    process: fun(self, value: Box<String>) -> Int {
+        return 0
+    }
+}
+
+// ============================================================
+// 9. CAPABILITY E TIPO INEXISTENTES
+// ============================================================
+
+// ERROR: capability inexistente.
+UnknownCapabilityTarget: struct {}
+
+UnknownCapabilityTarget: impl UnknownCapability {
+    move: fun(self) -> Int {
+        return 0
+    }
+}
+
+// ERROR: tipo de implementação inexistente.
+UnknownImplementationTarget: impl SomeCapability {
+    move: fun(self) -> Int {
+        return 0
+    }
+}
+
+// ============================================================
+// 10. DECLARAÇÕES DUPLICADAS
+// ============================================================
+
+// ERROR: implementação duplicada da mesma capability.
+DuplicateImplementation: struct {}
+
+DuplicateImplementationCap: cap {
+    move: fun(self) -> Int
+}
+
+DuplicateImplementation: impl DuplicateImplementationCap {
+    move: fun(self) -> Int {
+        return 0
+    }
+}
+
+DuplicateImplementation: impl DuplicateImplementationCap {
+    move: fun(self) -> Int {
+        return 1
+    }
+}
+
+// ERROR: método duplicado na implementação.
+DuplicateMethod: struct {}
+
+DuplicateMethodCap: cap {
+    move: fun(self) -> Int
+}
+
+DuplicateMethod: impl DuplicateMethodCap {
+    move: fun(self) -> Int {
+        return 0
+    }
+
+    move: fun(self) -> Int {
+        return 1
+    }
+}
+
+// ERROR: método duplicado na capability.
+DuplicateCapabilityMethod: cap {
+    move: fun(self) -> Int
+    move: fun(self) -> Int
 }
