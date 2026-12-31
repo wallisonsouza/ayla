@@ -30,11 +30,15 @@ TypeId TypeChecker::check_declaration(hir::DeclId id) {
         if constexpr (std::is_same_v<T, hir::ModuleDeclaration>) {
 
           return check_module(node);
+
         } else if constexpr (std::is_same_v<T, hir::VariableDeclaration>) {
 
           return check_variable(node);
+
         } else if constexpr (std::is_same_v<T, hir::FunctionDeclaration>) {
+
           return check_function(node);
+          
         } else if constexpr (std::is_same_v<T, hir::StructDeclaration>) {
 
           return node.type;
