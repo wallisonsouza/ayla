@@ -226,6 +226,8 @@ struct MemberAccessExpression {
 
   ExprId base{};
   Name member{};
+  // Generic arguments inferred from the matching generic implementation.
+  std::vector<semantic::TypeId> inferred_generic_arguments{};
 };
 
 struct IndexAccessExpression {
