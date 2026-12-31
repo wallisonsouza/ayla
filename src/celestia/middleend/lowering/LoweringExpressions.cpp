@@ -287,6 +287,12 @@ ir::ValueId Lowering::lower_field_assignment(hir::ExprId target_id, hir::ExprId 
 }
 
 ir::ValueId Lowering::lower_binary(const hir::BinaryExpression &node) {
+  // Assignment is a place operation, not a value operation. Handle it before
+  // lowering the LHS as an expression; doing so would emit ExtractField and
+  // lose the write target before StoreField is generated.
+  if (node.operation == BinaryOperation::Assign)
+    return lower_field_assignment(node.lhs, node.rhs);
+
   auto lhs = lower_expression(node.lhs);
   auto rhs = lower_expression(node.rhs);
   if (!lhs.is_valid() || !rhs.is_valid()) return ir::ValueId::invalid();
@@ -305,7 +311,7 @@ ir::ValueId Lowering::lower_binary(const hir::BinaryExpression &node) {
   case BinaryOperation::LessEqual: kind = ir::InstructionKind::LessEqual; break;
   case BinaryOperation::Greater: kind = ir::InstructionKind::Greater; break;
   case BinaryOperation::GreaterEqual: kind = ir::InstructionKind::GreaterEqual; break;
-  case BinaryOperation::Assign: return lower_field_assignment(node.lhs, node.rhs);
+  case BinaryOperation::Assign: return ir::ValueId::invalid();
   }
   auto type = lower_type(node.type);
   if (!type.is_valid()) return ir::ValueId::invalid();
