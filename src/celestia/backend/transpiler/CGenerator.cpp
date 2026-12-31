@@ -4,6 +4,7 @@
 #include "celestia/middleend/ir/Instruction.hpp"
 #include "celestia/middleend/ir/Type.hpp"
 
+#include <algorithm>
 #include <cctype>
 #include <iomanip>
 #include <sstream>
