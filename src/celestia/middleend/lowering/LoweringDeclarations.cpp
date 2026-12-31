@@ -118,22 +118,30 @@ void Lowering::lower_function_body(const hir::FunctionDeclaration &node) {
   const auto &semantic_type = context_.compiler.environment().types.get(node.type);
   if (semantic_type.kind == semantic::TypeKind::Function) {
     const auto &function_type = static_cast<const semantic::FunctionType &>(semantic_type);
-    for (size_t i = 0; i < node.parameters.size() && i < function_type.params.size(); ++i) {
+    for (size_t i = 0; i < node.parameters.size(); ++i) {
       const auto &pattern = context_.hir.patterns.get(node.parameters[i]);
       semantic::SymbolId parameter_symbol = semantic::SymbolId::invalid();
+      semantic::TypeId parameter_type = semantic::TypeId::invalid();
       std::string parameter_text = "arg" + std::to_string(i);
+
       if (const auto *parameter = std::get_if<hir::NamedPattern>(&pattern)) {
         parameter_symbol = parameter->symbol;
+        parameter_type = parameter->type;
         parameter_text = parameter->name.text;
       } else if (const auto *receiver = std::get_if<hir::SelfPattern>(&pattern)) {
         parameter_symbol = receiver->symbol;
+        parameter_type = receiver->type;
         parameter_text = "self";
       }
 
-      // Every declared parameter must exist in the IR signature, even when
-      // its pattern has no bindable symbol (for example, an unresolved or
-      // wildcard receiver). Symbol validity only controls local name binding.
-      const auto type = lower_type(function_type.params[i]);
+      // Pattern types are authoritative here. In generic implementations the
+      // FunctionType can still be the unspecialized template signature (and
+      // its parameter list may be empty), while HIR patterns already carry
+      // the resolved receiver and substituted argument types.
+      if (!parameter_type.is_valid() && i < function_type.params.size())
+        parameter_type = function_type.params[i];
+
+      const auto type = lower_type(parameter_type);
       if (!type.is_valid()) continue;
       const auto parameter_name = context_.ir.get_global().intern_string(parameter_text);
       const auto value = context_.ir.create_value(type);
