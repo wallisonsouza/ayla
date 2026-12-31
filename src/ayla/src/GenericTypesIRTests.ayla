@@ -1,14 +1,47 @@
+
+ // Generic structures
+
 Box: struct<T> {
     value: T
 }
 
-Container: cap<T> {
-    get: fun(self) -> T
+Pair: struct<T, U> {
+    first: T
+    second: U
+}
+
+Container: struct<T> {
+    items: Box<T>
+    count: Int
+}
+
+// Generic capabilities
+
+ContainerCap: cap<T> {
+    get: fun(&self) -> T
     set: fun(self, value: T)
 }
 
-Box: impl<T> Container<T> {
-    get: fun(self) -> T {
+Readable: cap<T> {
+    read: fun(&self) -> T
+}
+
+Writable: cap<T> {
+    write: fun(self, value: T)
+}
+
+Resettable: cap {
+    reset: fun(self)
+}
+
+Comparable: cap<T> {
+    equals: fun(&self, other: T) -> Bool
+}
+
+// Implementations
+
+Box: impl<T> ContainerCap<T> {
+    get: fun(&self) -> T {
         return self.value
     }
 
@@ -17,9 +50,143 @@ Box: impl<T> Container<T> {
     }
 }
 
-main: fun() {
+Box: impl<T> Readable<T> {
+    read: fun(&self) -> T {
+        return self.value
+    }
+}
+
+Box: impl<T> Writable<T> {
+    write: fun(self, value: T) {
+        self.value = value
+    }
+}
+
+Box: impl<Int> Resettable {
+    reset: fun(self) {
+        self.value = 0
+    }
+}
+
+Box: impl<Int> Comparable<Int> {
+    equals: fun(&self, other: Int) -> Bool {
+        return self.value == other
+    }
+}
+
+// Nested generic structures
+
+Pair: impl<T, U> Readable<T> {
+    read: fun(&self) -> T {
+        return self.first
+    }
+}
+
+// Generic functions
+
+identity: fun<T>(value: T) -> T {
+    return value
+}
+
+read_value: fun<T>(container: &Box<T>) -> T {
+    return container.get()
+}
+
+replace_value: fun<T>(container: Box<T>, value: T) {
+    container.set(value)
+}
+
+make_box: fun<T>(value: T) -> Box<T> {
+    return Box<T> { value: value }
+}
+
+// Enum tests
+
+Result: enum<T, E> {
+    Ok(T)
+    Err(E)
+}
+
+Maybe: enum<T> {
+    Some(T)
+    None
+}
+
+// Main
+
+main: fun() -> Int {
+
+    // Basic generic construction
     let box = Box<Int> { value: 10 }
 
-    let value = box.get()
+    // Capability method calls
+    let initial = box.get()
+
     box.set(20)
+
+    let current = box.read()
+
+    box.write(30)
+
+    let updated = box.get()
+
+    // Specialized capability
+    let equal = box.equals(30)
+
+    box.reset()
+
+    let reset_value = box.get()
+
+    // Generic function calls
+    let number = identity<Int>(100)
+
+    let another = make_box<Int>(200)
+
+    let copied = read_value<Int>(&another)
+
+    // Nested generic types
+    let pair = Pair<Int, String> {
+        first: 42
+        second: "hello"
+    }
+
+    let first = pair.read()
+
+    // Multiple generic instances
+    let int_box = Box<Int> { value: 50 }
+    let string_box = Box<String> { value: "Ayla" }
+    let bool_box = Box<Bool> { value: true }
+
+    // Enum construction and pattern matching
+    //let result = Result<Int, String>::Ok(123)
+
+    let result_value = match result {
+        Result::Ok(value) => value
+        Result::Err(error) => 0
+    }
+
+    let maybe = Maybe<Int>::Some(999)
+
+    let maybe_value = match maybe {
+        Maybe::Some(value) => value
+        Maybe::None => 0
+    }
+
+    // Nested generic enum
+    let nested = Maybe<Maybe<Int>>::Some(
+        Maybe<Int>::Some(777)
+    )
+
+    let nested_value = match nested {
+        Maybe::Some(Maybe::Some(value)) => value
+        Maybe::Some(Maybe::None) => 0
+        Maybe::None => 0
+    }
+
+    // Combined operations
+    let final_box = make_box<Int>(initial + current + updated)
+
+    final_box.set(final_box.get() + number)
+
+    return final_box.get()
 }
