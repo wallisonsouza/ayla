@@ -37,9 +37,7 @@ int AylaApplication::run(const CommandLine &cmd) {
   for (auto &unit : compiler.environment().units.all()) {
     if (!unit) continue;
     has_errors |= unit->diagnostics.has_errors();
-    for (auto &diag : unit->diagnostics.all()) {
-      diagnostic::print_diagnostic(diag, unit->source, compiler.environment());
-    }
+    for (auto &diag : unit->diagnostics.all()) { diagnostic::print_diagnostic(diag, unit->source, compiler.environment()); }
   }
 
   // Do not print or expose a partial IR when any compilation unit failed.
@@ -59,14 +57,11 @@ int AylaApplication::run(const CommandLine &cmd) {
     celestia::debug::AstDumper ast_dump;
     ast_dump.dump(unit->root);
 
-    //  celestia::debug::HirDumper hir_dump;
-    //   if (unit->hir) hir_dump.dump(compiler.environment(), *unit->hir);
+    celestia::debug::HirDumper hir_dump;
+    if (unit->hir) hir_dump.dump(compiler.environment(), *unit->hir);
 
-    celestia::debug::TokenDumper token_dump;
-
-   
+    // celestia::debug::TokenDumper token_dump;
     // token_dump.dump(unit->tokens, unit->source.buffer);
-
   }
 
   // celestia::debug::AstDumper dump;`
