@@ -172,7 +172,7 @@ TypeId TypeChecker::check_struct_type(hir::StructDeclaration &node) {
         diagnostics::report_invalid_type(context, node.info.slice, "duplicate field '" + member.name + "'");
         return TypeId::invalid();
       }
-      structure.add_member(member.name, member.type);
+      structure.add_member(member.name, member.type, member.symbol);
     }
   }
 
