@@ -6,6 +6,7 @@
 #include "celestia/frontend/ast/expression/Expression.hpp"
 #include "celestia/frontend/ast/expression/GenericApplicationExpression.hpp"
 #include "celestia/frontend/ast/expression/IdentifierExpression.hpp"
+#include "celestia/frontend/ast/names/Identifier.hpp"
 #include "celestia/frontend/ast/expression/IndexAcessExpression.hpp"
 #include "celestia/frontend/ast/expression/MemberAccessExpression.hpp"
 #include "celestia/frontend/ast/expression/NullLiteral.hpp"
@@ -406,6 +407,20 @@ Parser::ExpressionResult Parser::parse_primary_expression() {
   case TokenKind::NULL_LITERAL: return parse_null_literal();
 
   case TokenKind::IDENTIFIER: return parse_identifier_expression();
+
+  case TokenKind::SELF_KEYWORD: {
+    auto &tokens = context.tokens();
+    tokens.consume();
+
+    auto text = context.source().buffer.get_text(token->slice.get_span());
+    auto *name = context.get_ast().alloc<ast::Identifier>(text);
+    name->slice = token->slice;
+
+    auto *node = context.get_ast().alloc<ast::IdentifierExpressionNode>(name);
+    node->slice = token->slice;
+
+    return ExpressionResult::ok(node);
+  }
 
   case TokenKind::OPEN_PAREN: return parse_grouped_expression();
 
