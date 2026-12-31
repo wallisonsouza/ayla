@@ -39,6 +39,7 @@ set(AYLA_MONOMORPHIZATION_SOURCES
 set(AYLA_TRANSPILER_SOURCES
 src/celestia/diagnostic/formatter/DiagnosticValueFormatter.cpp
     src/celestia/backend/transpiler/CGenerator.cpp
+    src/celestia/backend/transpiler/CAST.cpp
    
 )
 
