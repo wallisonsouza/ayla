@@ -81,6 +81,11 @@ TypeId TypeChecker::check_function_type(hir::FunctionDeclaration &node) {
 TypeId TypeChecker::check_function(hir::FunctionDeclaration &node) {
   if (!node.type.is_valid()) return TypeId::invalid();
 
+  // Capability members are function signatures, not function definitions.
+  // Their parameter and return types were checked in check_function_type();
+  // without a body there is no control flow or return path to analyze.
+  if (!node.body.is_valid()) return node.type;
+
   auto &types = context.get_env().types;
   TypeId definition = node.type;
   const auto &declared = types.get(node.type);
