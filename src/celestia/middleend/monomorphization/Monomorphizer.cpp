@@ -378,6 +378,8 @@ struct Cloner {
             copy.type = type(node.type);
             copy.symbol = symbol(node.symbol);
             for (auto &argument : copy.arguments) argument = clone_pattern(argument);
+          } else if constexpr (std::is_same_v<T, hir::SelfPattern>) {
+            copy.type = type(node.type);
           }
           return hir.patterns.add(std::move(copy));
         },
