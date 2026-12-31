@@ -8,6 +8,7 @@
 #include "celestia/frontend/ast/declaration/StructDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/TypeDeclaration.hpp"
 #include "celestia/frontend/ast/declaration/VariableDeclaration.hpp"
+#include "celestia/frontend/ast/types/NamedType.hpp"
 #include "celestia/frontend/ast/names/Generic.hpp"
 #include "celestia/frontend/syntax/parser/Panic.hpp"
 #include "celestia/frontend/syntax/parser/Parser.hpp"
@@ -65,6 +66,36 @@ Match<ast::Declaration *> Parser::parse_declaration() {
   tokens.skip_trivia();
 
   switch (tokens.kind()) {
+
+  case TokenKind::IMPL_KEYWORD: {
+    tokens.consume();
+    tokens.skip_trivia();
+
+    auto generic_result = parse_generic_parameters();
+    if (generic_result.is_error()) return Match<ast::Declaration *>::fail();
+
+    auto capability_result = parse_type();
+    if (capability_result.is_error() || capability_result.is_no_match()) {
+      parser::diagnostics::report_expected_type(context);
+      return Match<ast::Declaration *>::fail();
+    }
+
+    auto members_result = parse_impl_members();
+    if (members_result.is_error()) return Match<ast::Declaration *>::fail();
+
+    auto *target = context.get_ast().alloc<ast::NamedType>(name);
+    target->slice = name->slice;
+
+    auto generic_parameters = generic_result.is_ok()
+                                  ? std::move(generic_result.value())
+                                  : std::vector<ast::GenericParameter *>{};
+
+    auto *declaration = context.get_ast().alloc<ast::ImplDeclaration>(
+        std::move(generic_parameters), target, capability_result.value(),
+        std::move(members_result.value()));
+
+    return upcast<ast::Declaration>(Match<ast::ImplDeclaration *>::ok(declaration));
+  }
 
   case TokenKind::FUN_KEYWORD: return upcast<ast::Declaration>(parse_function_declaration(name, prefixes));
 
