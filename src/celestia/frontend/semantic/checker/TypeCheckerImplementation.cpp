@@ -138,14 +138,14 @@ void TypeChecker::check_implementation_conformance(hir::ImplementationDeclaratio
     const auto *actual = find_method(node.members, required->name.text);
     if (!actual) {
       diagnostics::report_invalid_type(
-          context, node.info.slice,
+          context, required->name.info.slice,
           "implementation is missing capability method '" + required->name.text + "'");
       continue;
     }
 
     if (required->parameters.size() != actual->parameters.size()) {
       diagnostics::report_invalid_type(
-          context, actual->info.slice,
+          context, actual->name.info.slice,
           "method '" + required->name.text +
               "' has an incompatible number of parameters for its capability");
       continue;
@@ -195,7 +195,7 @@ void TypeChecker::check_implementation_conformance(hir::ImplementationDeclaratio
     const auto *actual_type = get_function_type(*actual);
     if (!required_type || !actual_type) {
       diagnostics::report_invalid_type(
-          context, actual->info.slice,
+          context, actual->name.info.slice,
           "cannot verify the resolved signature of capability method '" +
               required->name.text + "'");
       continue;
@@ -203,7 +203,7 @@ void TypeChecker::check_implementation_conformance(hir::ImplementationDeclaratio
 
     if (required_type->params.size() != actual_type->params.size()) {
       diagnostics::report_invalid_type(
-          context, actual->info.slice,
+          context, actual->name.info.slice,
           "method '" + required->name.text +
               "' has an incompatible number of resolved parameter types");
       continue;
@@ -235,7 +235,11 @@ void TypeChecker::check_implementation_conformance(hir::ImplementationDeclaratio
 
     if (!is_same_type(required_return, actual_return)) {
       diagnostics::report_invalid_type(
-          context, actual->info.slice,
+          context,
+          actual->return_type.is_valid()
+              ? std::visit([](const auto &type_node) { return type_node.info.slice; },
+                           hir_.types.get(actual->return_type))
+              : actual->name.info.slice,
           "method '" + required->name.text +
               "' has a return type incompatible with its capability declaration");
     }
